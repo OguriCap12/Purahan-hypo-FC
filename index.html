@@ -74,6 +74,8 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .pitch .tok{position:absolute;transform:translate(-50%,-50%);transition:left .5s cubic-bezier(.3,1.25,.5,1),top .5s cubic-bezier(.3,1.25,.5,1)}
 .shirt{position:relative;width:44px;height:44px;border-radius:50%;background:var(--acc);border:2.5px solid #fff;display:grid;place-items:center;align-content:center;color:#fff;font:800 19px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .15s,opacity .15s}
 .ov{font:700 8px/1 Barlow,sans-serif;letter-spacing:.04em;margin-top:1px;opacity:.9}
+.shirt.off{background:#8a3a2a;border-color:#ffb199}
+.dn{color:#e0462a;font-weight:700}
 .gk .shirt{background:#ffd23f;color:#1c1c1c}
 .bench .shirt{background:#5b6b61}
 .cap{position:absolute;top:-6px;right:-8px;width:19px;height:19px;border-radius:50%;background:#fff;color:#111;font:800 12px/19px "Barlow Condensed",sans-serif;text-align:center;border:1.5px solid #111}
@@ -102,6 +104,7 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
       <rect x="30" y=".6" width="8" height="1.4" stroke-width=".3"/><rect x="30" y="103" width="8" height="1.4" stroke-width=".3"/>
     </svg>
   </div>
+  <p class="hint leg">A dark red shirt means that player is out of position, and ▼ shows how much their rating drops.</p>
   <p class="hint" id="hint">Drag a player onto another to swap. For subs, tap the sub and then a player.</p>
 </section>
 
@@ -183,7 +186,7 @@ ol .n{font-weight:600;text-align:end}
 </style>
 <section class="stats" aria-label="Player stats">
   <div class="sh">
-    <div><h2>Player stats</h2><p>Every player's card. Ratings are made up for fun.</p></div>
+    <div><h2>Player stats</h2><p>Every player's card with the positions they can play. Ratings are made up for fun.</p></div>
   </div>
   <nav class="chips" id="sort" aria-label="Sort players"><button data-s="pos" aria-pressed="true">By position</button><button data-s="ovr" aria-pressed="false">Highest OVR</button><button data-s="sho" aria-pressed="false">Shooting</button><button data-s="pac" aria-pressed="false">Pace</button><button data-s="dri" aria-pressed="false">Dribbling</button><button data-s="def" aria-pressed="false">Defending</button></nav>
   <div class="car" id="car"></div>
@@ -196,7 +199,9 @@ ol .n{font-weight:600;text-align:end}
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
 // No player may appear in more than one team unless Atharv says so (Samz, Leesh, Inju, Anushka are in both, as asked).
 const TEAMS=[
-{id:'purahan',name:'Purahan Hypo FC',mgr:'Namz',cap:'Ojasvi',players:[
+{id:'purahan',name:'Purahan Hypo FC',mgr:'Namz',cap:'Ojasvi',
+alt:{Samz:'LWB LM',Leesh:'RWB',Sanghmitra:'LW RM',Ojasvi:'CAM CDM','Aadya G.':'CAM','Adya S.':'RW','Aadya A.':'CF',Inju:'CF LW'},
+players:[
 ['Talya',82,'GK',[83,80,74,85,55,81],'Right',3,1],
 ['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
 ['Yamz',80,'CB',[70,45,66,64,83,82],'Right',3,2],
@@ -211,7 +216,9 @@ const TEAMS=[
 ['Fatimah',75,'CB',[66,40,62,60,78,78],'Right',2,2],
 ['Shambhuvi',76,'CM',[70,68,77,74,64,70],'Right',3,3],
 ['Nishta',74,'LW',[50,70,66,76,32,90],'Left',3,4]]},
-{id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',players:[
+{id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',
+alt:{Samz:'LWB LM',Leesh:'RWB',Rabiya:'CM CB',Nokotan:'LM RW',Sophs:'RM',Oguri:'ST CAM',Inju:'CF LW'},
+players:[
 ['Kashvi',80,'GK',[81,78,72,83,52,79],'Right',3,1],
 ['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
 ['Keva',78,'CB',[69,44,65,62,81,80],'Right',3,2],
@@ -221,10 +228,14 @@ const TEAMS=[
 ['Rabiya',79,'CDM',[72,62,78,74,79,78],'Right',3,3],
 ['Asa',78,'CM',[74,70,80,78,66,70],'Right',3,3],
 ['Sophs',79,'RW',[86,75,73,81,40,63],'Right',3,4],
-['Oguri',83,'CF',[82,80,84,86,48,66],'Right',4,4],
+['Oguri',86,'CF',[93,92,84,86,48,66],'Right',4,4],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]}
 ];
-let TM,S,CAP,OVR,PRO,KEY;
+let TM,S,CAP,OVR,PRO,KEY,ALT;
+// Rating drop when playing out of position: distance on the pitch between positions.
+const LOC={GK:[0,0],CB:[1,0],LB:[1,-1],RB:[1,1],LWB:[1.5,-1],RWB:[1.5,1],CDM:[2,0],CM:[2.5,0],LM:[2.5,-1],RM:[2.5,1],CAM:[3,0],LW:[3.5,-1],RW:[3.5,1],CF:[3.7,0],ST:[4,0]};
+const drop=(pid,pos)=>{const own=[PRO[pid][0],...ALT[pid]];if(pos==='SUB'||own.includes(pos))return 0;if(pos==='GK'||own.includes('GK'))return 35;return Math.min(...own.map(o=>{const a=LOC[o],b=LOC[pos];return Math.round(Math.abs(a[0]-b[0])*4+Math.abs(a[1]-b[1])*3)}))};
+const eff=(pid,pos)=>Math.max(40,OVR[pid]-drop(pid,pos));
 const B4='GK 50 90|LB 13 71|CB 37 76|CB 63 76|RB 87 71|';
 const B3='GK 50 90|CB 25 75|CB 50 77|CB 75 75|';
 const B5='GK 50 90|LWB 10 66|CB 30 76|CB 50 78|CB 70 76|RWB 90 66|';
@@ -272,7 +283,7 @@ let st;
 const loadTeam=id=>{
   TM=TEAMS.find(t=>t.id===id)||TEAMS[0];
   S=TM.players.map(p=>[p[0],0,p[7]]);OVR=TM.players.map(p=>p[1]);PRO=TM.players.map(p=>[p[2],p[3],p[4],p[5],p[6]]);
-  CAP=TM.players.findIndex(p=>p[0]===TM.cap);
+  CAP=TM.players.findIndex(p=>p[0]===TM.cap);ALT=TM.players.map(p=>((TM.alt||{})[p[0]]||'').split(' ').filter(Boolean));
   KEY=TM.id==='purahan'?'lineup-board-v3':'lineup-board-'+TM.id;
   st=def();
   try{const s=JSON.parse(localStorage.getItem(KEY));const ids=s&&s.xi&&s.bench?[...s.xi,...s.bench].filter(x=>x!==null).sort((a,b)=>a-b):[];
@@ -282,7 +293,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=null,drag=null;
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
-const card=(pid,pos)=>pid==null?`<span class="shirt empty">+</span><span class="nm">Empty</span><span class="ps">${pos}</span>`:`<span class="shirt">${OVR[pid]}<small class="ov">OVR</small>${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
+const card=(pid,pos)=>pid==null?`<span class="shirt empty">+</span><span class="nm">Empty</span><span class="ps">${pos}</span>`:`<span class="shirt${drop(pid,pos)?' off':''}">${eff(pid,pos)}<small class="ov">${drop(pid,pos)?'▼'+(OVR[pid]-eff(pid,pos)):'OVR'}</small>${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
 const toks=[];
 for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
 $('tchips').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t[0]}</button>`).join('');
@@ -298,7 +309,8 @@ function render(){
   $('bars').innerHTML=SL.map((l,i)=>`<div class="bar"><span>${l}</span><i><b style="width:${tc[4][i]}%"></b></i><span>${tc[4][i]}</span></div>`).join('');
   document.querySelectorAll('#tchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.t));
   const on=st.xi.filter(p=>p!=null);
-  $('tovr').textContent=on.length?'Team OVR '+Math.round(on.reduce((a,p)=>a+OVR[p],0)/on.length):'Team OVR —';
+  const xs=st.xi.map((p,i)=>p==null?null:eff(p,f.slots[i].p)).filter(v=>v!=null);
+  $('tovr').textContent=xs.length?'Team OVR '+Math.round(xs.reduce((a,v)=>a+v,0)/xs.length):'Team OVR —';
   $('tname').textContent=TM.name;document.title=TM.name+' lineup';
   $('tsub').textContent=[`${on.length} on the pitch`,`${st.bench.length} on the bench`,TM.cap&&'Captain '+TM.cap,TM.mgr&&'Manager '+TM.mgr].filter(Boolean).join(' · ');
   $('mname').textContent=TM.mgr||'Not chosen yet';$('mb').textContent=TM.mgr?TM.mgr[0].toUpperCase():'?';
@@ -307,7 +319,7 @@ function render(){
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
   f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${full(pid)}, ${FULL[s.p]}`)});
   bench.innerHTML=st.bench.map((pid,i)=>`<button class="tok${sel==='b'+i?' sel':''}" data-k="b${i}" aria-label="${S[pid][0]}, substitute">${card(pid,'SUB')}</button>`).join('');
-  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${full(pid)}${pid!=null&&pid===CAP?' (C)':''}${pid!=null?' · '+OVR[pid]:''}</span></li>`}).join('');
+  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${full(pid)}${pid!=null&&pid===CAP?' (C)':''}${pid!=null?' · '+eff(pid,s.p)+(drop(pid,s.p)?` <span class="dn">▼${OVR[pid]-eff(pid,s.p)}</span>`:''):''}</span></li>`}).join('');
   hint.textContent=sel?`${nm(sel)} picked — tap another player to swap, or tap again to cancel.`:'Drag a player onto another to swap. For subs, tap the sub and then a player.';
 }
 function swap(a,b){const x=get(a),y=get(b);set(a,y);set(b,x);save()}
@@ -354,7 +366,7 @@ const drawCards=()=>{
   else if(sortBy==='ovr')ids.sort((a,b)=>OVR[b]-OVR[a]);
   else{const k=SK[sortBy];ids=ids.filter(i=>PRO[i][0]!=='GK').sort((a,b)=>PRO[b][1][k]-PRO[a][1][k])}
   if(!S.length){car.innerHTML='<p class="none">No players in this team yet.</p>';return}
-  car.innerHTML=ids.map(i=>{const p=S[i],[pos,v,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT;return `<article class="pc${pos==='GK'?' g':''}"><div class="top"><span class="big">${OVR[i]}</span><span><small>${pos} · OVR</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${st.bench.includes(i)?'<b>On the bench</b>':'Starting XI'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i></div>`).join('')}</article>`}).join('');
+  car.innerHTML=ids.map(i=>{const p=S[i],[pos,v,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT;return `<article class="pc${pos==='GK'?' g':''}"><div class="top"><span class="big">${OVR[i]}</span><span><small>${[pos,...ALT[i]].join(' · ')}</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${st.bench.includes(i)?'<b>On the bench</b>':'Starting XI'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i></div>`).join('')}</article>`}).join('');
   document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sortBy));
 };
 $('sort').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;drawCards()});
