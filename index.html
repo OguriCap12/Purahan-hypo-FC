@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purahan Hypo FC lineup</title>
-<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round numbered jersey tokens on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and the cards snap into place; drag a card onto another slot or onto the bench to swap players. Works like a tactics board or a fantasy team sheet.">
+<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round numbered jersey tokens on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. Works like a tactics board or a fantasy team sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -43,8 +43,11 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px}
 .chips button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font:700 18px "Barlow Condensed",sans-serif}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tch button{font-size:16px;min-height:40px;border-radius:10px}
+.tch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 </style>
 <nav class="chips" id="chips" aria-label="Formations"></nav>
+<nav class="chips tch" id="tchips" aria-label="Tactics"></nav>
 
 <style>
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
@@ -89,6 +92,11 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 h2{font-size:24px;margin:0 0 10px;line-height:1.1}
 .bench{display:flex;gap:14px;justify-content:space-around;flex-wrap:wrap;padding-top:6px}
+.tac p{margin:0 0 8px}.tac .fam{color:var(--mut);font-size:14px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;align-items:center;gap:8px;font-size:14px;margin-top:6px}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .5s}
+.bar span:last-child{text-align:end;font-weight:600}
 .mgr{display:flex;align-items:center;gap:14px}
 .mb{flex:none;width:52px;height:52px;border-radius:50%;background:#1f2a44;border:2.5px solid #fff;outline:2px solid #1f2a44;color:#fff;display:grid;place-items:center;font:800 24px/1 "Barlow Condensed",sans-serif}
 .mgr small{display:block;color:var(--mut);font-size:14px}
@@ -103,6 +111,12 @@ ol .f{color:var(--mut);font-size:14px;flex:1}
 ol .n{font-weight:600;text-align:end}
 </style>
 <section class="side">
+  <div class="panel tac">
+    <h2 id="tn">Balanced</h2>
+    <p id="td"></p>
+    <p class="fam" id="tf"></p>
+    <div id="bars"></div>
+  </div>
   <div class="panel mgr">
     <span class="mb">M</span>
     <div><small>Manager</small><b>Namz</b></div>
@@ -147,10 +161,28 @@ const F=[
 ['5-3-2','Strong at the back',B5+'CM 25 48|CM 50 51|CM 75 48|ST 35 19|ST 65 19'],
 ['5-4-1','Park the bus',B5+'LM 12 45|CM 37 48|CM 63 48|RM 88 45|ST 50 18']
 ].map(([n,s,t])=>({n,s,slots:t.split('|').map(x=>{const [p,a,b]=x.split(' ');return {p,x:+a,y:+b}})}));
+const T=[
+['Balanced','Even split between attack and defence. Everyone holds their position.','Most teams, most of the time',[0,1,1,0,0],[50,50,50,50,50,50]],
+['Holding','Sit deeper and stay compact. Let them have the ball, then win it back in your own half.',"Simeone's Atletico Madrid",[8,.8,.85,0,6],[30,25,40,40,55,25]],
+['Park the bus','Everyone defends deep in two tight lines in front of goal. Used to protect a lead.',"Mourinho's Chelsea and Inter",[14,.65,.8,0,12],[15,10,30,30,70,10]],
+['Catenaccio','A rock-solid back line with a spare defender sweeping behind. Strike on the break.',"Helenio Herrera's Inter, 1960s",[12,.75,.85,0,2],[25,15,35,40,60,15]],
+['Counter-attack','Defend deep, then break forward fast into the space the other team leaves.','Leicester City, 2015-16 champions',[8,1.05,.9,0,-4],[40,30,55,85,75,40]],
+['Long ball','Skip midfield and hit long passes up to the strikers to win headers and knock-downs.',"Wimbledon's 'Crazy Gang', Pulis's Stoke",[0,1.15,1,0,-4],[45,45,60,70,95,55]],
+['Wing play','Stretch the pitch wide, get the wingers and full-backs high, and cross into the box.',"Ferguson's Man United with Beckham and Giggs",[-3,1,1.12,12,0],[50,55,100,60,55,60]],
+['Possession','Keep the ball, be patient, and move it until a gap opens.',"Guardiola's Man City, Spain",[-3,.9,1.08,8,2],[60,65,70,35,15,50]],
+['Tiki-taka','Lots of short, quick passes in little triangles. The striker drops in to help.',"Guardiola's Barcelona, Spain 2008-12",[-5,.8,.95,8,6],[80,75,55,45,5,60]],
+['High press','Hunt the ball high up the pitch the moment you lose it. Also called gegenpressing.',"Klopp's Dortmund and Liverpool",[-9,.75,.95,6,0],[100,90,50,90,45,80]],
+['Total football','Everyone can play anywhere. Players swap positions and the whole team attacks and defends together.',"Rinus Michels and Cruyff's Ajax and Netherlands, 1970s",[-6,.85,1,10,3],[85,80,65,70,35,75]],
+['Attacking','Push the team up, full-backs join in, and go looking for goals.',"Keegan's Newcastle 'Entertainers'",[-7,1,1.05,10,0],[65,70,65,65,50,75]],
+['All-out attack','Everyone forward. For when you need a goal late in the game.','Any team chasing a late equaliser',[-12,.9,1.1,16,0],[75,85,75,75,55,95]]
+];
+const SL=['Pressing','Defensive line','Width','Tempo','Directness','Risk'];
+const shift=(s,t)=>{if(s.p==='GK')return s;const [sh,sp,w,fb,fw]=t[3];let y=55+(s.y-55)*sp+sh,x=50+(s.x-50)*w;if(s.y>60&&Math.abs(s.x-50)>30)y-=fb;if(s.y<30)y+=fw;return {p:s.p,x:Math.min(91,Math.max(9,x)),y:Math.min(79,Math.max(12,y))}};
+const relax=ps=>{ps=ps.map(s=>({...s}));for(let it=0;it<60;it++){let mv=0;for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],dx=b.x-a.x,dy=b.y-a.y,px=17-Math.abs(dx),py=12.5-Math.abs(dy);if(px<=0||py<=0)continue;mv++;const ga=a.p==='GK',gb=b.p==='GK',ka=gb?1:ga?0:.5,kb=1-ka;if(px*.68<py*1.05){const sx=dx>=0?1:-1;a.x-=sx*px*ka;b.x+=sx*px*kb}else{const sy=dy>=0?1:-1;a.y-=sy*py*ka;b.y+=sy*py*kb}}for(const s of ps)if(s.p!=='GK'){s.x=Math.min(91,Math.max(9,s.x));s.y=Math.min(79,Math.max(10,s.y))}if(!mv)break}return ps};
 const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:'Left wing-back',RWB:'Right wing-back',CDM:'Defensive mid',CM:'Centre mid',LM:'Left mid',RM:'Right mid',CAM:'Attacking mid',LW:'Left wing',RW:'Right wing',ST:'Striker',CF:'Centre forward'};
 const KEY='lineup-board-v3';
 const NUMS=[1,23,4,15,27,18,10,8,21,9,7,13,16,33];
-const def=()=>({f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13]});
+const def=()=>({t:0,f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13]});
 let st=def();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&F[s.f])st=s}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -160,13 +192,18 @@ const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
 const card=(pid,pos)=>`<span class="shirt">${NUMS[pid]}${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
 const toks=[];
 for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
+$('tchips').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t[0]}</button>`).join('');
 $('chips').innerHTML=F.map((f,i)=>`<button data-i="${i}" aria-pressed="false">${f.n}</button>`).join('');
 const get=k=>k[0]==='x'?st.xi[+k.slice(1)]:st.bench[+k.slice(1)];
 const set=(k,v)=>{if(k[0]==='x')st.xi[+k.slice(1)]=v;else st.bench[+k.slice(1)]=v};
 const nm=k=>S[get(k)][0];
 function render(){
-  const f=F[st.f];
-  $('fname').textContent=f.n;$('fstyle').textContent=f.s;$('lt').textContent='Starting XI · '+f.n;
+  if(!T[st.t])st.t=0;const tc=T[st.t];
+  const f={...F[st.f],slots:relax(F[st.f].slots.map(s=>shift(s,tc)))};
+  $('tn').textContent='Tactic: '+tc[0];$('td').textContent=tc[1];$('tf').textContent='Famous for it: '+tc[2];
+  $('bars').innerHTML=SL.map((l,i)=>`<div class="bar"><span>${l}</span><i><b style="width:${tc[4][i]}%"></b></i><span>${tc[4][i]}</span></div>`).join('');
+  document.querySelectorAll('#tchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.t));
+  $('fname').textContent=f.n;$('fstyle').textContent=f.s+' · '+tc[0];$('lt').textContent='Starting XI · '+f.n;
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
   f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${S[pid][2]||S[pid][0]}, ${FULL[s.p]}`)});
   bench.innerHTML=st.bench.map((pid,i)=>`<button class="tok${sel==='b'+i?' sel':''}" data-k="b${i}" aria-label="${S[pid][0]}, substitute">${card(pid,'SUB')}</button>`).join('');
@@ -204,6 +241,7 @@ document.addEventListener('touchend',e=>{if(drag&&!e.touches.length)end({type:'p
 document.addEventListener('touchcancel',()=>{if(drag)reset()});
 addEventListener('blur',()=>{if(drag)reset()});
 document.addEventListener('visibilitychange',()=>{if(drag)reset()});
+$('tchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.t=+b.dataset.i;sel=null;save();render()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;save();render()});
 $('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
 $('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
