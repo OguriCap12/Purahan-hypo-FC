@@ -33,16 +33,23 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 </style>
 <div class="wrap">
 <style>
+.teams button{font-size:17px}
+.teams button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.emptymsg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:3;margin:0;padding:12px 16px;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;text-align:center;font-weight:600;width:max-content;max-width:85%}
+.shirt.empty{background:rgba(0,0,0,.25);border-style:dashed;font-size:22px}
+.none{color:var(--mut)}
+.bench[data-none="1"]::after{content:"No subs yet";color:var(--mut)}
 .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px;width:fit-content;max-width:100%}
 .tabs a{min-height:44px;display:flex;align-items:center;padding:0 18px;border-radius:10px;color:var(--ink);text-decoration:none;font:700 18px "Barlow Condensed",sans-serif}
 .tabs a[aria-current=page]{background:var(--acc);color:#fff}
 .tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
+<nav class="chips teams" id="teams" aria-label="Teams"></nav>
 <nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a></nav>
 <header>
   <div>
-    <h1>Purahan Hypo FC</h1>
-    <p class="sub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
+    <h1 id="tname">Purahan Hypo FC</h1>
+    <p class="sub" id="tsub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
   </div>
   <div class="form"><b id="fname">4-4-2</b><span class="tovr" id="tovr"></span><span id="fstyle">Classic and balanced</span></div>
 </header>
@@ -83,6 +90,7 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 <div class="grid">
 <section>
   <div class="pitch" id="pitch">
+    <p class="emptymsg" id="empty" hidden>No players in this team yet.<br>Tell Claude who to add.</p>
     <svg viewBox="0 0 68 105" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".35">
       <rect x="2" y="2" width="64" height="101"/>
       <line x1="2" y1="52.5" x2="66" y2="52.5"/>
@@ -128,8 +136,8 @@ ol .n{font-weight:600;text-align:end}
     <div id="bars"></div>
   </div>
   <div class="panel mgr">
-    <span class="mb">M</span>
-    <div><small>Manager</small><b>Namz</b></div>
+    <span class="mb" id="mb">N</span>
+    <div><small>Manager</small><b id="mname">Namz</b></div>
   </div>
   <div class="panel">
     <h2>Substitutes</h2>
@@ -185,8 +193,27 @@ ol .n{font-weight:600;text-align:end}
 
 <script>
 {
-const S=[['Talya',1],['Samz',2],['Yamz',3],['Anushka',4],['Leesh',5],['Sanghmitra',6],['Ojasvi',7],['Aadya G.',8,'Aadya Goyal'],['Adya S.',9,'Adya Shirvastav'],['Aadya A.',10,'Aadya Aarya'],['Inju',11],['Fatimah',12],['Shambhuvi',13],['Nishta',14]];
-const CAP=6;
+// Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
+// No player may appear in more than one team.
+const TEAMS=[
+{id:'purahan',name:'Purahan Hypo FC',mgr:'Namz',cap:'Ojasvi',players:[
+['Talya',82,'GK',[83,80,74,85,55,81],'Right',3,1],
+['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
+['Yamz',80,'CB',[70,45,66,64,83,82],'Right',3,2],
+['Anushka',79,'CB',[68,48,68,62,82,80],'Right',2,2],
+['Leesh',77,'RB',[83,50,70,73,74,70],'Right',3,3],
+['Sanghmitra',86,'LM',[90,80,83,88,49,68],'Left',3,4],
+['Ojasvi',88,'CM',[78,82,90,87,74,79],'Right',4,4],
+['Aadya G.',87,'CM',[75,80,89,87,71,78],'Right',4,4,'Aadya Goyal'],
+['Adya S.',80,'RM',[87,72,76,82,42,62],'Right',3,4,'Adya Shirvastav'],
+['Aadya A.',84,'ST',[86,85,72,82,35,76],'Right',4,4,'Aadya Aarya'],
+['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5],
+['Fatimah',75,'CB',[66,40,62,60,78,78],'Right',2,2],
+['Shambhuvi',76,'CM',[70,68,77,74,64,70],'Right',3,3],
+['Nishta',74,'LW',[50,70,66,76,32,90],'Left',3,4]]},
+{id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',players:[]}
+];
+let TM,S,CAP,OVR,PRO,KEY;
 const B4='GK 50 90|LB 13 71|CB 37 76|CB 63 76|RB 87 71|';
 const B3='GK 50 90|CB 25 75|CB 50 77|CB 75 75|';
 const B5='GK 50 90|LWB 10 66|CB 30 76|CB 50 78|CB 70 76|RWB 90 66|';
@@ -226,53 +253,50 @@ const SL=['Pressing','Defensive line','Width','Tempo','Directness','Risk'];
 const shift=(s,t)=>{if(s.p==='GK')return s;const [sh,sp,w,fb,fw]=t[3];let y=55+(s.y-55)*sp+sh,x=50+(s.x-50)*w;if(s.y>60&&Math.abs(s.x-50)>30)y-=fb;if(s.y<30)y+=fw;return {p:s.p,x:Math.min(91,Math.max(9,x)),y:Math.min(79,Math.max(12,y))}};
 const relax=ps=>{ps=ps.map(s=>({...s}));for(let it=0;it<60;it++){let mv=0;for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],dx=b.x-a.x,dy=b.y-a.y,px=17-Math.abs(dx),py=12.5-Math.abs(dy);if(px<=0||py<=0)continue;mv++;const ga=a.p==='GK',gb=b.p==='GK',ka=gb?1:ga?0:.5,kb=1-ka;if(px*.68<py*1.05){const sx=dx>=0?1:-1;a.x-=sx*px*ka;b.x+=sx*px*kb}else{const sy=dy>=0?1:-1;a.y-=sy*py*ka;b.y+=sy*py*kb}}for(const s of ps)if(s.p!=='GK'){s.x=Math.min(91,Math.max(9,s.x));s.y=Math.min(79,Math.max(10,s.y))}if(!mv)break}return ps};
 const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:'Left wing-back',RWB:'Right wing-back',CDM:'Defensive mid',CM:'Centre mid',LM:'Left mid',RM:'Right mid',CAM:'Attacking mid',LW:'Left wing',RW:'Right wing',ST:'Striker',CF:'Centre forward'};
-const KEY='lineup-board-v3';
-const OVR=[82,78,80,79,77,86,88,87,80,84,85,75,76,74];
-const PRO=[
-['GK',[83,80,74,85,55,81],'Right',3,1],
-['LB',[82,52,72,74,77,73],'Left',3,2],
-['CB',[70,45,66,64,83,82],'Right',3,2],
-['CB',[68,48,68,62,82,80],'Right',2,2],
-['RB',[83,50,70,73,74,70],'Right',3,3],
-['LM',[90,80,83,88,49,68],'Left',3,4],
-['CM',[78,82,90,87,74,79],'Right',4,4],
-['CM',[75,80,89,87,71,78],'Right',4,4],
-['RM',[87,72,76,82,42,62],'Right',3,4],
-['ST',[86,85,72,82,35,76],'Right',4,4],
-['ST',[88,87,70,84,34,77],'Left',4,5],
-['CB',[66,40,62,60,78,78],'Right',2,2],
-['CM',[70,68,77,74,64,70],'Right',3,3],
-['LW',[50,70,66,76,32,90],'Left',3,4]];
 const OUT=['Pace','Shooting','Passing','Dribbling','Defending','Physical'],GKL=['Diving','Handling','Kicking','Reflexes','Speed','Positioning'];
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const cls=v=>v>=80?'hi':v>=70?'md':'lo';
-const def=()=>({t:0,f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13]});
-let st=def();
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&F[s.f])st=s}catch(e){}
+const def=()=>{const n=S.length,xi=[...Array(11)].map((_,i)=>i<n?i:null);return {t:0,f:0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
+let st;
+const loadTeam=id=>{
+  TM=TEAMS.find(t=>t.id===id)||TEAMS[0];
+  S=TM.players.map(p=>[p[0],0,p[7]]);OVR=TM.players.map(p=>p[1]);PRO=TM.players.map(p=>[p[2],p[3],p[4],p[5],p[6]]);
+  CAP=TM.players.findIndex(p=>p[0]===TM.cap);
+  KEY=TM.id==='purahan'?'lineup-board-v3':'lineup-board-'+TM.id;
+  st=def();
+  try{const s=JSON.parse(localStorage.getItem(KEY));const ids=s&&s.xi&&s.bench?[...s.xi,...s.bench].filter(x=>x!==null).sort((a,b)=>a-b):[];
+    if(s.xi.length===11&&F[s.f]&&ids.length===S.length&&ids.every((v,i)=>v===i))st=s}catch(e){}
+};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=null,drag=null;
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
-const card=(pid,pos)=>`<span class="shirt">${OVR[pid]}<small class="ov">OVR</small>${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
+const card=(pid,pos)=>pid==null?`<span class="shirt empty">+</span><span class="nm">Empty</span><span class="ps">${pos}</span>`:`<span class="shirt">${OVR[pid]}<small class="ov">OVR</small>${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
 const toks=[];
 for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
 $('tchips').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t[0]}</button>`).join('');
 $('chips').innerHTML=F.map((f,i)=>`<button data-i="${i}" aria-pressed="false">${f.n}</button>`).join('');
 const get=k=>k[0]==='x'?st.xi[+k.slice(1)]:st.bench[+k.slice(1)];
 const set=(k,v)=>{if(k[0]==='x')st.xi[+k.slice(1)]=v;else st.bench[+k.slice(1)]=v};
-const nm=k=>S[get(k)][0];
+const nm=k=>get(k)==null?'Empty spot':S[get(k)][0];
+const full=pid=>pid==null?'—':(S[pid][2]||S[pid][0]);
 function render(){
   if(!T[st.t])st.t=0;const tc=T[st.t];
   const f={...F[st.f],slots:relax(F[st.f].slots.map(s=>shift(s,tc)))};
   $('tn').textContent='Tactic: '+tc[0];$('td').textContent=tc[1];$('tf').textContent='Famous for it: '+tc[2];
   $('bars').innerHTML=SL.map((l,i)=>`<div class="bar"><span>${l}</span><i><b style="width:${tc[4][i]}%"></b></i><span>${tc[4][i]}</span></div>`).join('');
   document.querySelectorAll('#tchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.t));
-  $('tovr').textContent='Team OVR '+Math.round(st.xi.reduce((a,p)=>a+OVR[p],0)/11);
+  const on=st.xi.filter(p=>p!=null);
+  $('tovr').textContent=on.length?'Team OVR '+Math.round(on.reduce((a,p)=>a+OVR[p],0)/on.length):'Team OVR —';
+  $('tname').textContent=TM.name;document.title=TM.name+' lineup';
+  $('tsub').textContent=[`${on.length} on the pitch`,`${st.bench.length} on the bench`,TM.cap&&'Captain '+TM.cap,TM.mgr&&'Manager '+TM.mgr].filter(Boolean).join(' · ');
+  $('mname').textContent=TM.mgr||'Not chosen yet';$('mb').textContent=TM.mgr?TM.mgr[0].toUpperCase():'?';
+  $('empty').hidden=S.length>0;$('bench').dataset.none=st.bench.length?'':'1';
   $('fname').textContent=f.n;$('fstyle').textContent=f.s+' · '+tc[0];$('lt').textContent='Starting XI · '+f.n;
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
-  f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${S[pid][2]||S[pid][0]}, ${FULL[s.p]}`)});
+  f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${full(pid)}, ${FULL[s.p]}`)});
   bench.innerHTML=st.bench.map((pid,i)=>`<button class="tok${sel==='b'+i?' sel':''}" data-k="b${i}" aria-label="${S[pid][0]}, substitute">${card(pid,'SUB')}</button>`).join('');
-  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${S[pid][2]||S[pid][0]}${pid===CAP?' (C)':''} · ${OVR[pid]}</span></li>`}).join('');
+  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${full(pid)}${pid!=null&&pid===CAP?' (C)':''}${pid!=null?' · '+OVR[pid]:''}</span></li>`}).join('');
   hint.textContent=sel?`${nm(sel)} picked — tap another player to swap, or tap again to cancel.`:'Drag a player onto another to swap. For subs, tap the sub and then a player.';
 }
 function swap(a,b){const x=get(a),y=get(b);set(a,y);set(b,x);save()}
@@ -310,7 +334,6 @@ $('tchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;save();render()});
 $('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
 $('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
-render();
 const car=$('car');
 const ORD=['GK','CB','LB','RB','CDM','CM','LM','RM','CAM','LW','RW','ST'],SK={sho:1,pac:0,dri:3,def:4};
 let sortBy='pos';
@@ -319,11 +342,24 @@ const drawCards=()=>{
   if(sortBy==='pos')ids.sort((a,b)=>ORD.indexOf(PRO[a][0])-ORD.indexOf(PRO[b][0])||OVR[b]-OVR[a]);
   else if(sortBy==='ovr')ids.sort((a,b)=>OVR[b]-OVR[a]);
   else{const k=SK[sortBy];ids=ids.filter(i=>PRO[i][0]!=='GK').sort((a,b)=>PRO[b][1][k]-PRO[a][1][k])}
+  if(!S.length){car.innerHTML='<p class="none">No players in this team yet.</p>';return}
   car.innerHTML=ids.map(i=>{const p=S[i],[pos,v,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT;return `<article class="pc${pos==='GK'?' g':''}"><div class="top"><span class="big">${OVR[i]}</span><span><small>${pos} · OVR</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${st.bench.includes(i)?'<b>On the bench</b>':'Starting XI'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i></div>`).join('')}</article>`}).join('');
   document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sortBy));
 };
 $('sort').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;drawCards()});
-const route=()=>{const v=location.hash==='#stats'?'stats':'lineup';$('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';for(const n of ['lineup','stats']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}if(v==='stats')drawCards();scrollTo(0,0)};
+$('teams').innerHTML=TEAMS.map(t=>`<button data-id="${t.id}" aria-pressed="false">${t.name}</button>`).join('');
+let cur=null;
+const route=()=>{
+  const h=location.hash.slice(1);let id='purahan',v='lineup';
+  if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
+  if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
+  $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';
+  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';
+  for(const n of ['lineup','stats']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+  document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+  if(v==='stats')drawCards();
+};
+$('teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.id+(location.hash.endsWith('stats')?'-stats':'')});
 addEventListener('hashchange',route);route();
 }
 </script>
