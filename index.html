@@ -358,7 +358,21 @@ document.addEventListener('touchcancel',()=>{if(drag)reset()});
 addEventListener('blur',()=>{if(drag)reset()});
 document.addEventListener('visibilitychange',()=>{if(drag)reset()});
 $('tchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.t=+b.dataset.i;sel=null;save();render()});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;save();render()});
+// Hungarian algorithm: best assignment of players to slots (square cost matrix, minimises cost)
+const hung=a=>{const n=a.length,INF=1e9,u=Array(n+1).fill(0),v=Array(n+1).fill(0),p=Array(n+1).fill(0),way=Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=Array(n+1).fill(INF),used=Array(n+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let d=INF,j1=0;for(let j=1;j<=n;j++)if(!used[j]){const c=a[i0-1][j-1]-u[i0]-v[j];if(c<minv[j]){minv[j]=c;way[j]=j0}if(minv[j]<d){d=minv[j];j1=j}}
+      for(let j=0;j<=n;j++)if(used[j]){u[p[j]]+=d;v[j]-=d}else minv[j]-=d;j0=j1}while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+  const r=Array(n);for(let j=1;j<=n;j++)r[p[j]-1]=j-1;return r};
+const autoArrange=()=>{
+  const N=S.length;if(!N)return;const slots=F[st.f].slots,n=Math.max(N,11);
+  const a=[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i<N&&j<11?-(eff(i,slots[j].p)+(st.xi.includes(i)?.01:0)):0));
+  const r=hung(a),xi=Array(11).fill(null),bn=[];
+  for(let i=0;i<N;i++){if(r[i]<11)xi[r[i]]=i;else bn.push(i)}
+  bn.sort((x,y)=>st.bench.indexOf(x)-st.bench.indexOf(y));st.xi=xi;st.bench=bn;
+};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;autoArrange();save();render();hint.textContent='Players moved to their best positions for '+F[st.f].n+'.'});
 $('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
 $('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
 const car=$('car');
