@@ -113,7 +113,6 @@ ol .n{font-weight:600;text-align:end}
   </div>
   <div class="acts">
     <button class="pri" id="shuf">Shuffle players</button>
-    <button id="nums">New shirt numbers</button>
     <button id="reset">Reset</button>
   </div>
   <div class="panel">
@@ -150,15 +149,15 @@ const F=[
 ].map(([n,s,t])=>({n,s,slots:t.split('|').map(x=>{const [p,a,b]=x.split(' ');return {p,x:+a,y:+b}})}));
 const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:'Left wing-back',RWB:'Right wing-back',CDM:'Defensive mid',CM:'Centre mid',LM:'Left mid',RM:'Right mid',CAM:'Attacking mid',LW:'Left wing',RW:'Right wing',ST:'Striker',CF:'Centre forward'};
 const KEY='lineup-board-v3';
-const rnd=()=>{const n=[...Array(98)].map((_,i)=>i+2);for(let i=n.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}return n.slice(0,14)};
-const def=()=>({f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13],nums:rnd()});
+const NUMS=[1,23,4,15,27,18,10,8,21,9,7,13,16,33];
+const def=()=>({f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13]});
 let st=def();
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&s.nums&&F[s.f])st=s}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&F[s.f])st=s}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=null,drag=null;
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
-const card=(pid,pos)=>`<span class="shirt">${st.nums[pid]}${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
+const card=(pid,pos)=>`<span class="shirt">${NUMS[pid]}${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
 const toks=[];
 for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
 $('chips').innerHTML=F.map((f,i)=>`<button data-i="${i}" aria-pressed="false">${f.n}</button>`).join('');
@@ -207,7 +206,6 @@ addEventListener('blur',()=>{if(drag)reset()});
 document.addEventListener('visibilitychange',()=>{if(drag)reset()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;save();render()});
 $('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
-$('nums').addEventListener('click',()=>{st.nums=rnd();save();render()});
 $('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
 render();
 }
