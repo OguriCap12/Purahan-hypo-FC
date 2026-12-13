@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purahan Hypo FC lineup</title>
-<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round numbered jersey tokens on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. Works like a tactics board or a fantasy team sheet.">
+<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. Works like a tactics board or a fantasy team sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -29,6 +29,7 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .form{text-align:end}
 .form b{display:block;font:800 clamp(34px,9vw,52px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
 .form span{color:var(--mut);font-size:14px}
+.form .tovr{display:block;color:var(--ink);font:700 18px/1.3 "Barlow Condensed",sans-serif}
 </style>
 <div class="wrap">
 <header>
@@ -36,7 +37,7 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
     <h1>Purahan Hypo FC</h1>
     <p class="sub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
   </div>
-  <div class="form"><b id="fname">4-4-2</b><span id="fstyle">Classic and balanced</span></div>
+  <div class="form"><b id="fname">4-4-2</b><span class="tovr" id="tovr"></span><span id="fstyle">Classic and balanced</span></div>
 </header>
 
 <style>
@@ -56,7 +57,8 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .pitch svg{position:absolute;inset:0;width:100%;height:100%}
 .tok{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;width:76px}
 .pitch .tok{position:absolute;transform:translate(-50%,-50%);transition:left .5s cubic-bezier(.3,1.25,.5,1),top .5s cubic-bezier(.3,1.25,.5,1)}
-.shirt{position:relative;width:44px;height:44px;border-radius:50%;background:var(--acc);border:2.5px solid #fff;display:grid;place-items:center;color:#fff;font:800 19px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .15s,opacity .15s}
+.shirt{position:relative;width:44px;height:44px;border-radius:50%;background:var(--acc);border:2.5px solid #fff;display:grid;place-items:center;align-content:center;color:#fff;font:800 19px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .15s,opacity .15s}
+.ov{font:700 8px/1 Barlow,sans-serif;letter-spacing:.04em;margin-top:1px;opacity:.9}
 .gk .shirt{background:#ffd23f;color:#1c1c1c}
 .bench .shirt{background:#5b6b61}
 .cap{position:absolute;top:-6px;right:-8px;width:19px;height:19px;border-radius:50%;background:#fff;color:#111;font:800 12px/19px "Barlow Condensed",sans-serif;text-align:center;border:1.5px solid #111}
@@ -181,7 +183,7 @@ const shift=(s,t)=>{if(s.p==='GK')return s;const [sh,sp,w,fb,fw]=t[3];let y=55+(
 const relax=ps=>{ps=ps.map(s=>({...s}));for(let it=0;it<60;it++){let mv=0;for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j],dx=b.x-a.x,dy=b.y-a.y,px=17-Math.abs(dx),py=12.5-Math.abs(dy);if(px<=0||py<=0)continue;mv++;const ga=a.p==='GK',gb=b.p==='GK',ka=gb?1:ga?0:.5,kb=1-ka;if(px*.68<py*1.05){const sx=dx>=0?1:-1;a.x-=sx*px*ka;b.x+=sx*px*kb}else{const sy=dy>=0?1:-1;a.y-=sy*py*ka;b.y+=sy*py*kb}}for(const s of ps)if(s.p!=='GK'){s.x=Math.min(91,Math.max(9,s.x));s.y=Math.min(79,Math.max(10,s.y))}if(!mv)break}return ps};
 const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:'Left wing-back',RWB:'Right wing-back',CDM:'Defensive mid',CM:'Centre mid',LM:'Left mid',RM:'Right mid',CAM:'Attacking mid',LW:'Left wing',RW:'Right wing',ST:'Striker',CF:'Centre forward'};
 const KEY='lineup-board-v3';
-const NUMS=[1,23,4,15,27,18,10,8,21,9,7,13,16,33];
+const OVR=[82,78,80,79,77,81,88,83,80,84,85,75,76,74];
 const def=()=>({t:0,f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13]});
 let st=def();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&F[s.f])st=s}catch(e){}
@@ -189,7 +191,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let sel=null,drag=null;
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
-const card=(pid,pos)=>`<span class="shirt">${NUMS[pid]}${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
+const card=(pid,pos)=>`<span class="shirt">${OVR[pid]}<small class="ov">OVR</small>${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
 const toks=[];
 for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
 $('tchips').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t[0]}</button>`).join('');
@@ -203,11 +205,12 @@ function render(){
   $('tn').textContent='Tactic: '+tc[0];$('td').textContent=tc[1];$('tf').textContent='Famous for it: '+tc[2];
   $('bars').innerHTML=SL.map((l,i)=>`<div class="bar"><span>${l}</span><i><b style="width:${tc[4][i]}%"></b></i><span>${tc[4][i]}</span></div>`).join('');
   document.querySelectorAll('#tchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.t));
+  $('tovr').textContent='Team OVR '+Math.round(st.xi.reduce((a,p)=>a+OVR[p],0)/11);
   $('fname').textContent=f.n;$('fstyle').textContent=f.s+' · '+tc[0];$('lt').textContent='Starting XI · '+f.n;
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
   f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${S[pid][2]||S[pid][0]}, ${FULL[s.p]}`)});
   bench.innerHTML=st.bench.map((pid,i)=>`<button class="tok${sel==='b'+i?' sel':''}" data-k="b${i}" aria-label="${S[pid][0]}, substitute">${card(pid,'SUB')}</button>`).join('');
-  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${S[pid][2]||S[pid][0]}${pid===CAP?' (C)':''}</span></li>`}).join('');
+  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${S[pid][2]||S[pid][0]}${pid===CAP?' (C)':''} · ${OVR[pid]}</span></li>`}).join('');
   hint.textContent=sel?`${nm(sel)} picked — tap another player to swap, or tap again to cancel.`:'Drag a player onto another to swap. For subs, tap the sub and then a player.';
 }
 function swap(a,b){const x=get(a),y=get(b);set(a,y);set(b,x);save()}
