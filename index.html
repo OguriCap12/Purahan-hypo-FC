@@ -182,6 +182,10 @@ ol .n{font-weight:600;text-align:end}
 .st i{display:block;height:8px;border-radius:4px;background:#2a3d31;overflow:hidden}
 .st i b{display:block;height:100%;border-radius:4px}
 .hi{color:#3ddc84}.hi+i b{background:#3ddc84}.md{color:#ffd23f}.md+i b{background:#ffd23f}.lo{color:#ff8a5c}.lo+i b{background:#ff8a5c}
+.outp{border-color:#ff8a5c}
+.st:has(s){grid-template-columns:2.6em 2em minmax(0,1fr) 1.8em}
+.st s{color:#7f9486;font-size:13px;text-align:end}
+.warn{color:#ff8a5c!important}
 .cap2{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:#fff;color:#111;font-size:13px;vertical-align:middle}
 </style>
 <section class="stats" aria-label="Player stats">
@@ -200,7 +204,7 @@ ol .n{font-weight:600;text-align:end}
 // No player may appear in more than one team unless Atharv says so (Samz, Leesh, Inju, Anushka are in both, as asked).
 const TEAMS=[
 {id:'purahan',name:'Purahan Hypo FC',mgr:'Namz',cap:'Ojasvi',
-alt:{Samz:'LWB LM',Leesh:'RWB',Sanghmitra:'LW RM',Ojasvi:'CAM CDM','Aadya G.':'CAM','Adya S.':'RW','Aadya A.':'CF',Inju:'CF LW'},
+alt:{Samz:'LWB LM',Yamz:'CDM',Leesh:'RWB RM',Sanghmitra:'LW RM',Ojasvi:'CAM CDM','Aadya G.':'CAM','Adya S.':'RW CAM','Aadya A.':'CF',Inju:'CF LW'},
 players:[
 ['Talya',82,'GK',[83,80,74,85,55,81],'Right',3,1],
 ['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
@@ -217,7 +221,7 @@ players:[
 ['Shambhuvi',76,'CM',[70,68,77,74,64,70],'Right',3,3],
 ['Nishta',74,'LW',[50,70,66,76,32,90],'Left',3,4]]},
 {id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',
-alt:{Samz:'LWB LM',Leesh:'RWB',Rabiya:'CM CB',Nokotan:'LM RW',Sophs:'RM',Oguri:'ST CAM',Inju:'CF LW'},
+alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CM CB',Asa:'CDM',Nokotan:'LM RW CM CAM',Sophs:'RM CM ST',Oguri:'ST CAM CM',Inju:'CF LW'},
 players:[
 ['Kashvi',80,'GK',[81,78,72,83,52,79],'Right',3,1],
 ['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
@@ -366,7 +370,8 @@ const drawCards=()=>{
   else if(sortBy==='ovr')ids.sort((a,b)=>OVR[b]-OVR[a]);
   else{const k=SK[sortBy];ids=ids.filter(i=>PRO[i][0]!=='GK').sort((a,b)=>PRO[b][1][k]-PRO[a][1][k])}
   if(!S.length){car.innerHTML='<p class="none">No players in this team yet.</p>';return}
-  car.innerHTML=ids.map(i=>{const p=S[i],[pos,v,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT;return `<article class="pc${pos==='GK'?' g':''}"><div class="top"><span class="big">${OVR[i]}</span><span><small>${[pos,...ALT[i]].join(' · ')}</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${st.bench.includes(i)?'<b>On the bench</b>':'Starting XI'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i></div>`).join('')}</article>`}).join('');
+  const slots=F[st.f].slots;
+  car.innerHTML=ids.map(i=>{const p=S[i],[pos,v0,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT,xi=st.xi.indexOf(i),at=xi>=0?slots[xi].p:null,d=at?drop(i,at):0,e=at?eff(i,at):OVR[i],v=d?v0.map(x=>Math.max(20,Math.round(x*e/OVR[i]))):v0;return `<article class="pc${pos==='GK'?' g':''}${d?' outp':''}"><div class="top"><span class="big">${e}</span><span><small>${[pos,...ALT[i]].join(' · ')}</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${at?(d?`<b class="warn">Playing ${at}, out of position ▼${OVR[i]-e}</b>`:`Playing <b>${at}</b>`):'<b>On the bench</b>'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i>${d?`<s>${v0[k]}</s>`:''}</div>`).join('')}</article>`}).join('');
   document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sortBy));
 };
 $('sort').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;drawCards()});
