@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purahan Hypo FC lineup</title>
-<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. Works like a tactics board or a fantasy team sheet.">
+<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a random result with goal scorers. Works like a tactics board or a fantasy team sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -12,6 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef1ea,#0b1310);--ink:light-dark(#122018,#eef3ec);--mut:light-dark(#4d5f53,#9fb2a5);--card:light-dark(#ffffff,#15201a);--line:light-dark(#d5dcd2,#26352c);--acc:#ff5a36;--grass:#2f8a4a;--grass2:#29793f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -45,8 +46,8 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <nav class="chips teams" id="teams" aria-label="Teams"></nav>
-<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a></nav>
-<header>
+<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Match</a></nav>
+<header id="hdr">
   <div>
     <h1 id="tname">Purahan Hypo FC</h1>
     <p class="sub" id="tsub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
@@ -196,6 +197,50 @@ ol .n{font-weight:600;text-align:end}
   <div class="car" id="car"></div>
 </section>
 </div>
+
+<div id="v-match" class="view" hidden>
+<style>
+.mh h1{margin-bottom:4px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0}
+.pick select{width:100%;min-height:48px;font:700 17px "Barlow Condensed",sans-serif;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.pick b{font:800 22px "Barlow Condensed",sans-serif;color:var(--mut)}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tm .panel small{display:block;color:var(--mut);font-size:13px}
+.tm .panel b{font:800 26px/1.1 "Barlow Condensed",sans-serif}
+.tm .row{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
+.odds{margin:16px 0 6px;display:flex;height:40px;border-radius:10px;overflow:hidden;font:700 15px "Barlow Condensed",sans-serif;color:#fff}
+.odds span{display:grid;place-items:center;min-width:0;white-space:nowrap;overflow:hidden;transition:width .4s}
+.oa{background:var(--acc)}.od{background:#7d878e}.ob{background:#2d6fd6}
+.ol{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;gap:8px}
+.mbtn{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.mbtn button{flex:1 1 140px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.mbtn .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.mbtn button:disabled{opacity:.5}
+.board{background:#0f1d15;color:#fff;border-radius:16px;padding:18px 14px;text-align:center}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.score span{font:700 18px/1.15 "Barlow Condensed",sans-serif}
+.score b{font:800 clamp(44px,12vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.clock{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:6px;background:#22342a;font:700 16px "Barlow Condensed",sans-serif}
+.feed{list-style:none;margin:12px 0 0;padding:0;text-align:start;max-height:320px;overflow-y:auto}
+.feed li{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:8px;padding:7px 4px;border-top:1px solid #22342a;font-size:15px}
+.feed li b{color:#ffd23f}
+.feed .g{color:#3ddc84;font-weight:700}
+.res{margin-top:12px;font-size:15px;color:var(--mut)}
+.res b{color:var(--ink)}
+</style>
+<div class="mh"><h1>Match day</h1><p class="sub">Pick two teams. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
+<div class="pick"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
+<div class="tm" id="tm"></div>
+<div class="odds" id="odds"></div>
+<div class="ol" id="ol"></div>
+<div class="mbtn"><button class="pri" id="kick">Kick off</button><button id="quick">Instant result</button><button id="hund">Play 100 matches</button></div>
+<div class="board" aria-live="polite">
+  <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
+  <span class="clock" id="clk">Not started</span>
+  <ol class="feed" id="feed"></ol>
+</div>
+<p class="res" id="res"></p>
+</div>
 </div>
 
 <script>
@@ -238,7 +283,8 @@ players:[
 let TM,S,CAP,OVR,PRO,KEY,ALT;
 // Rating drop when playing out of position: distance on the pitch between positions.
 const LOC={GK:[0,0],CB:[1,0],LB:[1,-1],RB:[1,1],LWB:[1.5,-1],RWB:[1.5,1],CDM:[2,0],CM:[2.5,0],LM:[2.5,-1],RM:[2.5,1],CAM:[3,0],LW:[3.5,-1],RW:[3.5,1],CF:[3.7,0],ST:[4,0]};
-const drop=(pid,pos)=>{const own=[PRO[pid][0],...ALT[pid]];if(pos==='SUB'||own.includes(pos))return 0;if(pos==='GK'||own.includes('GK'))return 35;return Math.min(...own.map(o=>{const a=LOC[o],b=LOC[pos];return Math.round(Math.abs(a[0]-b[0])*4+Math.abs(a[1]-b[1])*3)}))};
+const dropP=(own,pos)=>{if(pos==='SUB'||own.includes(pos))return 0;if(pos==='GK'||own.includes('GK'))return 35;return Math.min(...own.map(o=>{const a=LOC[o],b=LOC[pos];return Math.round(Math.abs(a[0]-b[0])*4+Math.abs(a[1]-b[1])*3)}))};
+const drop=(pid,pos)=>dropP([PRO[pid][0],...ALT[pid]],pos);
 const eff=(pid,pos)=>Math.max(40,OVR[pid]-drop(pid,pos));
 const B4='GK 50 90|LB 13 71|CB 37 76|CB 63 76|RB 87 71|';
 const B3='GK 50 90|CB 25 75|CB 50 77|CB 75 75|';
@@ -389,17 +435,79 @@ const drawCards=()=>{
   document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sortBy));
 };
 $('sort').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;drawCards()});
+// ---------- Match simulation ----------
+const ROLE=p=>p==='GK'?'GK':['CB','LB','RB','LWB','RWB'].includes(p)?'DEF':['LW','RW','CF','ST'].includes(p)?'ATT':'MID';
+const profile=id=>{
+  const t=TEAMS.find(x=>x.id===id),pl=t.players,n=pl.length,key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;
+  const alt=pl.map(p=>((t.alt||{})[p[0]]||'').split(' ').filter(Boolean));
+  let s={t:0,f:0,xi:[...Array(11)].map((_,i)=>i<n?i:null)};
+  try{const v=JSON.parse(localStorage.getItem(key));if(v&&v.xi&&v.xi.length===11&&F[v.f])s=v}catch(e){}
+  const slots=relax(F[s.f].slots.map(x=>shift(x,T[s.t]||T[0])));
+  const xi=s.xi.map((pid,j)=>{const pos=slots[j].p;if(pid==null||!pl[pid])return {name:'Empty',pos,role:ROLE(pos),e:40,v:[40,40,40,40,40,40]};
+    const P=pl[pid],e=Math.max(40,P[1]-dropP([P[2],...alt[pid]],pos)),k=e/P[1];return {name:P[7]||P[0],pos,role:ROLE(pos),e,gk:P[2]==='GK',v:P[3].map(x=>x*k)}});
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:40;
+  const att=avg([...xi.filter(p=>p.role==='ATT').map(p=>p.gk?30:p.v[1]*.5+p.v[3]*.25+p.v[0]*.25),...xi.filter(p=>p.role==='MID').map(p=>p.gk?30:(p.v[2]*.4+p.v[3]*.3+p.v[1]*.3)*.92)]);
+  const dl=xi.filter(p=>p.role==='DEF').map(p=>p.gk?30:p.v[4]*.6+p.v[5]*.25+p.v[0]*.15),ml=xi.filter(p=>p.role==='MID').map(p=>p.gk?30:p.v[4]*.5+p.v[5]*.5),gk=xi.find(p=>p.role==='GK');
+  const gkv=gk?(gk.gk?avg(gk.v):gk.e*.6):40;
+  const def=(avg(dl)*dl.length+avg(ml)*ml.length*.5+gkv*2)/(dl.length+ml.length*.5+2);
+  return {t,xi,att,def,ovr:Math.round(avg(xi.map(p=>p.e))),form:F[s.f].n,tac:(T[s.t]||T[0])[0],risk:(T[s.t]||T[0])[4][5]};
+};
+const lam=(A,B)=>Math.max(.15,1.05*Math.exp((A.att-B.def)/14)*(1+(A.risk-50)/250)*(1+(B.risk-50)/350));
+const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
+const odds=(la,lb)=>{let w=0,d=0,l=0;for(let i=0;i<=12;i++)for(let j=0;j<=12;j++){const p=pois(la,i)*pois(lb,j);if(i>j)w+=p;else if(i===j)d+=p;else l+=p}const t=w+d+l;return [w/t,d/t,l/t]};
+const pickScorer=X=>{const c=X.xi.filter(p=>p.role!=='GK'&&p.name!=='Empty'),w=c.map(p=>p.v[1]*(p.role==='ATT'?3:p.role==='MID'?1.2:.3));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[0]};
+const pickAny=X=>{const c=X.xi.filter(p=>p.name!=='Empty');return c[Math.floor(Math.random()*c.length)]};
+const playMatch=(A,B)=>{
+  const la=lam(A,B),lb=lam(B,A),end=90+1+Math.floor(Math.random()*5),ev=[];let ga=0,gb=0;
+  for(let m=1;m<=end;m++){
+    for(const [X,l,side] of [[A,la,0],[B,lb,1]]){
+      const r=Math.random();
+      if(r<l/90){const sc=pickScorer(X);if(side)gb++;else ga++;ev.push({m,side,g:1,txt:`GOAL! ${sc.name} scores for ${X.t.name}`})}
+      else if(r<l/90*2.2&&Math.random()<.35){const sc=pickScorer(X),opp=side?A:B,gk=opp.xi.find(p=>p.role==='GK');ev.push({m,side,txt:Math.random()<.5?`${sc.name} goes close, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} hits the post!`})}
+      else if(Math.random()<.012){ev.push({m,side,txt:`Yellow card for ${pickAny(X).name}`})}
+    }
+  }
+  return {ga,gb,ev,end};
+};
+let MA='purahan',MB='atharv',timer=null;
+const fillSel=()=>{for(const [id,v] of [['ha',MA],['hb',MB]])$(id).innerHTML=TEAMS.filter(t=>t.players.length).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name}</option>`).join('')};
+const pct=x=>Math.round(x*100)+'%';
+const drawMatch=()=>{
+  if(MA===MB){const o=TEAMS.find(t=>t.id!==MA&&t.players.length);if(o)MB=o.id;fillSel()}
+  const A=profile(MA),B=profile(MB),[w,d,l]=odds(lam(A,B),lam(B,A));
+  $('tm').innerHTML=[A,B].map(X=>`<div class="panel"><small>${X.form} · ${X.tac}</small><b>${X.t.name}</b><div class="row"><span>Team OVR</span><strong>${X.ovr}</strong></div><div class="row"><span>Attack</span><strong>${Math.round(X.att)}</strong></div><div class="row"><span>Defence</span><strong>${Math.round(X.def)}</strong></div></div>`).join('');
+  $('odds').innerHTML=`<span class="oa" style="width:${w*100}%">${pct(w)}</span><span class="od" style="width:${d*100}%">${pct(d)}</span><span class="ob" style="width:${l*100}%">${pct(l)}</span>`;
+  $('ol').innerHTML=`<span>${A.t.name} win ${pct(w)}</span><span>Draw ${pct(d)}</span><span>${B.t.name} win ${pct(l)}</span>`;
+  $('na').textContent=A.t.name;$('nb').textContent=B.t.name;
+  return [A,B];
+};
+const evHTML=e=>`<li><b>${e.m}'</b><span class="${e.g?'g':''}">${e.txt}</span></li>`;
+const finish=(A,B,r)=>{$('clk').textContent='Full time';$('res').innerHTML=r.ga>r.gb?`<b>${A.t.name}</b> win ${r.ga}–${r.gb}.`:r.gb>r.ga?`<b>${B.t.name}</b> win ${r.gb}–${r.ga}.`:`It's a <b>${r.ga}–${r.gb} draw</b>.`;['kick','quick','hund'].forEach(i=>$(i).disabled=false)};
+$('kick').addEventListener('click',()=>{
+  clearInterval(timer);const [A,B]=drawMatch(),r=playMatch(A,B);let m=0,ga=0,gb=0;
+  $('feed').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';['kick','quick','hund'].forEach(i=>$(i).disabled=true);
+  timer=setInterval(()=>{m++;$('clk').textContent=m<=90?m+"'":"90+"+(m-90)+"'";
+    for(const e of r.ev.filter(e=>e.m===m)){if(e.g){if(e.side)gb++;else ga++;$('sc').textContent=ga+' – '+gb}$('feed').insertAdjacentHTML('afterbegin',evHTML(e))}
+    if(m===45)$('feed').insertAdjacentHTML('afterbegin',`<li><b>HT</b><span>Half time: ${ga}–${gb}</span></li>`);
+    if(m>=r.end){clearInterval(timer);finish(A,B,r)}},matchMedia('(prefers-reduced-motion:reduce)').matches?5:90);
+});
+$('quick').addEventListener('click',()=>{clearInterval(timer);const [A,B]=drawMatch(),r=playMatch(A,B);$('sc').textContent=r.ga+' – '+r.gb;$('feed').innerHTML=r.ev.filter(e=>e.g).reverse().map(evHTML).join('')||'<li><b>—</b><span>No goals</span></li>';finish(A,B,r)});
+$('hund').addEventListener('click',()=>{clearInterval(timer);const [A,B]=drawMatch();let w=0,d=0,l=0,fa=0,fb=0;for(let i=0;i<100;i++){const r=playMatch(A,B);fa+=r.ga;fb+=r.gb;if(r.ga>r.gb)w++;else if(r.ga<r.gb)l++;else d++}
+  $('sc').textContent=w+' – '+l;$('clk').textContent='100 matches';$('feed').innerHTML=`<li><b>W</b><span>${A.t.name} won ${w}</span></li><li><b>D</b><span>${d} draws</span></li><li><b>L</b><span>${B.t.name} won ${l}</span></li><li><b>⚽</b><span>Goals: ${fa} – ${fb}</span></li>`;$('res').textContent='Every match is random, so these numbers change each time.'});
+$('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length).id;fillSel()}drawMatch()});
+$('hb').addEventListener('change',e=>{MB=e.target.value;if(MA===MB){MA=TEAMS.find(t=>t.id!==MB&&t.players.length).id;fillSel()}drawMatch()});
 $('teams').innerHTML=TEAMS.map(t=>`<button data-id="${t.id}" aria-pressed="false">${t.name}</button>`).join('');
 let cur=null;
 const route=()=>{
   const h=location.hash.slice(1);let id='purahan',v='lineup';
-  if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
+  if(h==='match'){v='match';id=cur||'purahan'}else if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
   if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
-  $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';
+  $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('hdr').hidden=v==='match';$('teams').hidden=v==='match';
   $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';
-  for(const n of ['lineup','stats']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+  for(const n of ['lineup','stats','match']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   if(v==='stats')drawCards();
+  if(v==='match'){fillSel();drawMatch()}
 };
 $('teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.id+(location.hash.endsWith('stats')?'-stats':'')});
 addEventListener('hashchange',route);route();
