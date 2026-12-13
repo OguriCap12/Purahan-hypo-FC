@@ -194,7 +194,7 @@ ol .n{font-weight:600;text-align:end}
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
-// No player may appear in more than one team.
+// No player may appear in more than one team unless Atharv says so (Samz, Leesh, Inju, Anushka are in both, as asked).
 const TEAMS=[
 {id:'purahan',name:'Purahan Hypo FC',mgr:'Namz',cap:'Ojasvi',players:[
 ['Talya',82,'GK',[83,80,74,85,55,81],'Right',3,1],
@@ -211,7 +211,18 @@ const TEAMS=[
 ['Fatimah',75,'CB',[66,40,62,60,78,78],'Right',2,2],
 ['Shambhuvi',76,'CM',[70,68,77,74,64,70],'Right',3,3],
 ['Nishta',74,'LW',[50,70,66,76,32,90],'Left',3,4]]},
-{id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',players:[]}
+{id:'atharv',name:'Atharv Hypothesis FC',mgr:'',cap:'',players:[
+['Kashvi',80,'GK',[81,78,72,83,52,79],'Right',3,1],
+['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
+['Keva',78,'CB',[69,44,65,62,81,80],'Right',3,2],
+['Anushka',79,'CB',[68,48,68,62,82,80],'Right',2,2],
+['Leesh',77,'RB',[83,50,70,73,74,70],'Right',3,3],
+['Nokotan',80,'LW',[88,76,74,83,38,62],'Left',3,4],
+['Rabiya',79,'CDM',[72,62,78,74,79,78],'Right',3,3],
+['Asa',78,'CM',[74,70,80,78,66,70],'Right',3,3],
+['Sophs',79,'RW',[86,75,73,81,40,63],'Right',3,4],
+['Oguri',83,'CF',[82,80,84,86,48,66],'Right',4,4],
+['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY;
 const B4='GK 50 90|LB 13 71|CB 37 76|CB 63 76|RB 87 71|';
@@ -335,7 +346,7 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
 $('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
 const car=$('car');
-const ORD=['GK','CB','LB','RB','CDM','CM','LM','RM','CAM','LW','RW','ST'],SK={sho:1,pac:0,dri:3,def:4};
+const ORD=['GK','CB','LB','RB','CDM','CM','LM','RM','CAM','LW','RW','CF','ST'],SK={sho:1,pac:0,dri:3,def:4};
 let sortBy='pos';
 const drawCards=()=>{
   let ids=S.map((_,i)=>i);
