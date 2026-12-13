@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purahan Hypo FC lineup</title>
+<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round numbered jersey tokens on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and the cards snap into place; drag a card onto another slot or onto the bench to swap players. Works like a tactics board or a fantasy team sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#0b1310);--ink:light-dark(#122018,#eef3ec);--mut:light-dark(#4d5f53,#9fb2a5);--card:light-dark(#ffffff,#15201a);--line:light-dark(#d5dcd2,#26352c);--acc:#ff5a36;--grass:#2f8a4a;--grass2:#29793f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
+.sub{color:var(--mut);margin:4px 0 0}
+.form{text-align:end}
+.form b{display:block;font:800 clamp(34px,9vw,52px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.form span{color:var(--mut);font-size:14px}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Purahan Hypo FC</h1>
+    <p class="sub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
+  </div>
+  <div class="form"><b id="fname">4-4-2</b><span id="fstyle">Classic and balanced</span></div>
+</header>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px}
+.chips button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font:700 18px "Barlow Condensed",sans-serif}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<nav class="chips" id="chips" aria-label="Formations"></nav>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.pitch{position:relative;aspect-ratio:68/105;width:100%;max-width:560px;margin:0 auto;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,var(--grass) 0 10%,var(--grass2) 10% 20%);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pitch svg{position:absolute;inset:0;width:100%;height:100%}
+.tok{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;width:76px}
+.pitch .tok{position:absolute;transform:translate(-50%,-50%);transition:left .5s cubic-bezier(.3,1.25,.5,1),top .5s cubic-bezier(.3,1.25,.5,1)}
+.shirt{position:relative;width:44px;height:44px;border-radius:50%;background:var(--acc);border:2.5px solid #fff;display:grid;place-items:center;color:#fff;font:800 19px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .15s,opacity .15s}
+.gk .shirt{background:#ffd23f;color:#1c1c1c}
+.bench .shirt{background:#5b6b61}
+.cap{position:absolute;top:-6px;right:-8px;width:19px;height:19px;border-radius:50%;background:#fff;color:#111;font:800 12px/19px "Barlow Condensed",sans-serif;text-align:center;border:1.5px solid #111}
+.nm{margin-top:3px;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff;font:700 13px/1.25 "Barlow Condensed",sans-serif;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.ps{font:600 11px/1.2 "Barlow Condensed",sans-serif;color:rgba(255,255,255,.9)}
+.bench .nm{background:var(--ink);color:var(--bg)}.bench .ps{color:var(--mut)}
+.sel .shirt{transform:scale(1.18);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--acc)}
+.lift .shirt{opacity:.3}
+.over .shirt{transform:scale(1.2);box-shadow:0 0 0 4px #fff,0 0 0 8px #3ddc84}
+.pitch .tok.drag{transition:none;z-index:9;pointer-events:none}
+.drag .shirt{transform:scale(1.15);box-shadow:0 8px 16px rgba(0,0,0,.45)}
+.hint{color:var(--mut);text-align:center;margin:10px 0 0;min-height:1.5em;font-size:15px}
+</style>
+<div class="grid">
+<section>
+  <div class="pitch" id="pitch">
+    <svg viewBox="0 0 68 105" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".35">
+      <rect x="2" y="2" width="64" height="101"/>
+      <line x1="2" y1="52.5" x2="66" y2="52.5"/>
+      <circle cx="34" cy="52.5" r="8"/><circle cx="34" cy="52.5" r=".5" fill="#fff"/>
+      <rect x="14" y="2" width="40" height="16"/><rect x="24.5" y="2" width="19" height="5.5"/>
+      <circle cx="34" cy="13" r=".5" fill="#fff"/><path d="M27.5 18a8 8 0 0 0 13 0"/>
+      <rect x="14" y="87" width="40" height="16"/><rect x="24.5" y="97.5" width="19" height="5.5"/>
+      <circle cx="34" cy="92" r=".5" fill="#fff"/><path d="M27.5 87a8 8 0 0 1 13 0"/>
+      <rect x="30" y=".6" width="8" height="1.4" stroke-width=".3"/><rect x="30" y="103" width="8" height="1.4" stroke-width=".3"/>
+    </svg>
+  </div>
+  <p class="hint" id="hint">Drag a player onto another to swap. For subs, tap the sub and then a player.</p>
+</section>
+
+<style>
+.side{display:grid;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+h2{font-size:24px;margin:0 0 10px;line-height:1.1}
+.bench{display:flex;gap:14px;justify-content:space-around;flex-wrap:wrap;padding-top:6px}
+.mgr{display:flex;align-items:center;gap:14px}
+.mb{flex:none;width:52px;height:52px;border-radius:50%;background:#1f2a44;border:2.5px solid #fff;outline:2px solid #1f2a44;color:#fff;display:grid;place-items:center;font:800 24px/1 "Barlow Condensed",sans-serif}
+.mgr small{display:block;color:var(--mut);font-size:14px}
+.mgr b{font:800 28px/1.05 "Barlow Condensed",sans-serif}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.acts button{flex:1 1 120px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.acts button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 18px}
+ol li{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+ol .p{font:800 17px "Barlow Condensed",sans-serif;color:var(--acc);width:38px;flex:none}
+ol .f{color:var(--mut);font-size:14px;flex:1}
+ol .n{font-weight:600;text-align:end}
+</style>
+<section class="side">
+  <div class="panel mgr">
+    <span class="mb">M</span>
+    <div><small>Manager</small><b>Namz</b></div>
+  </div>
+  <div class="panel">
+    <h2>Substitutes</h2>
+    <div class="bench" id="bench"></div>
+  </div>
+  <div class="acts">
+    <button class="pri" id="shuf">Shuffle players</button>
+    <button id="nums">New shirt numbers</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="panel">
+    <h2 id="lt">Starting XI</h2>
+    <ol id="list"></ol>
+  </div>
+</section>
+</div>
+</div>
+
+<script>
+{
+const S=[['Talya',1],['Samz',2],['Yamz',3],['Anushka',4],['Leesh',5],['Sanghmitra',6],['Ojasvi',7],['Aadya G.',8,'Aadya Goyal'],['Adya S.',9,'Adya Shirvastav'],['Aadya A.',10,'Aadya Aarya'],['Inju',11],['Fatimah',12],['Shambhuvi',13],['Nishta',14]];
+const CAP=6;
+const B4='GK 50 90|LB 13 71|CB 37 76|CB 63 76|RB 87 71|';
+const B3='GK 50 90|CB 25 75|CB 50 77|CB 75 75|';
+const B5='GK 50 90|LWB 10 66|CB 30 76|CB 50 78|CB 70 76|RWB 90 66|';
+const F=[
+['4-4-2','Classic and balanced',B4+'LM 13 47|CM 37 51|CM 63 51|RM 87 47|ST 36 20|ST 64 20'],
+['4-3-3','Attacking with wingers',B4+'CM 25 50|CDM 50 56|CM 75 50|LW 16 24|ST 50 17|RW 84 24'],
+['4-2-3-1','Modern and solid',B4+'CDM 33 57|CDM 67 57|LW 15 35|CAM 50 37|RW 85 35|ST 50 15'],
+['4-1-4-1','Compact midfield',B4+'CDM 50 59|LM 11 40|CM 37 42|CM 63 42|RM 89 40|ST 50 16'],
+['4-5-1','Packed midfield',B4+'LM 11 45|CM 30 50|CDM 50 56|CM 70 50|RM 89 45|ST 50 18'],
+['4-4-1-1','Striker with support',B4+'LM 13 52|CM 37 55|CM 63 55|RM 87 52|CF 50 33|ST 50 14'],
+['4-3-2-1','Christmas tree',B4+'CM 22 53|CDM 50 58|CM 78 53|CAM 31 33|CAM 69 33|ST 50 14'],
+['4-1-2-1-2','The diamond',B4+'CDM 50 60|CM 25 48|CM 75 48|CAM 50 36|ST 35 16|ST 65 16'],
+['4-2-2-2','Box midfield',B4+'CDM 33 58|CDM 67 58|CAM 17 36|CAM 83 36|ST 36 17|ST 64 17'],
+['3-5-2','Wing-backs and two strikers',B3+'LWB 10 49|CM 30 52|CDM 50 58|CM 70 52|RWB 90 49|ST 35 19|ST 65 19'],
+['3-4-3','All-out attack',B3+'LM 12 50|CM 37 53|CM 63 53|RM 88 50|LW 17 22|ST 50 16|RW 83 22'],
+['3-4-2-1','Two playmakers',B3+'LWB 11 52|CM 37 55|CM 63 55|RWB 89 52|CAM 31 32|CAM 69 32|ST 50 14'],
+['3-4-1-2','Number 10 behind two',B3+'LWB 11 52|CM 37 55|CM 63 55|RWB 89 52|CAM 50 35|ST 35 16|ST 65 16'],
+['5-3-2','Strong at the back',B5+'CM 25 48|CM 50 51|CM 75 48|ST 35 19|ST 65 19'],
+['5-4-1','Park the bus',B5+'LM 12 45|CM 37 48|CM 63 48|RM 88 45|ST 50 18']
+].map(([n,s,t])=>({n,s,slots:t.split('|').map(x=>{const [p,a,b]=x.split(' ');return {p,x:+a,y:+b}})}));
+const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:'Left wing-back',RWB:'Right wing-back',CDM:'Defensive mid',CM:'Centre mid',LM:'Left mid',RM:'Right mid',CAM:'Attacking mid',LW:'Left wing',RW:'Right wing',ST:'Striker',CF:'Centre forward'};
+const KEY='lineup-board-v3';
+const rnd=()=>{const n=[...Array(98)].map((_,i)=>i+2);for(let i=n.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}return n.slice(0,14)};
+const def=()=>({f:0,xi:[0,1,2,3,4,5,6,7,8,9,10],bench:[11,12,13],nums:rnd()});
+let st=def();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.xi&&s.xi.length===11&&s.bench&&s.bench.length===3&&s.nums&&F[s.f])st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let sel=null,drag=null;
+const $=id=>document.getElementById(id);
+const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
+const card=(pid,pos)=>`<span class="shirt">${st.nums[pid]}${pid===CAP?'<span class="cap" title="Captain">C</span>':''}</span><span class="nm">${S[pid][0]}</span><span class="ps">${pos}</span>`;
+const toks=[];
+for(let i=0;i<11;i++){const b=document.createElement('button');b.className='tok';b.dataset.k='x'+i;pitch.appendChild(b);toks.push(b)}
+$('chips').innerHTML=F.map((f,i)=>`<button data-i="${i}" aria-pressed="false">${f.n}</button>`).join('');
+const get=k=>k[0]==='x'?st.xi[+k.slice(1)]:st.bench[+k.slice(1)];
+const set=(k,v)=>{if(k[0]==='x')st.xi[+k.slice(1)]=v;else st.bench[+k.slice(1)]=v};
+const nm=k=>S[get(k)][0];
+function render(){
+  const f=F[st.f];
+  $('fname').textContent=f.n;$('fstyle').textContent=f.s;$('lt').textContent='Starting XI · '+f.n;
+  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
+  f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${S[pid][2]||S[pid][0]}, ${FULL[s.p]}`)});
+  bench.innerHTML=st.bench.map((pid,i)=>`<button class="tok${sel==='b'+i?' sel':''}" data-k="b${i}" aria-label="${S[pid][0]}, substitute">${card(pid,'SUB')}</button>`).join('');
+  $('list').innerHTML=f.slots.map((s,i)=>{const pid=st.xi[i];return `<li><span class="p">${s.p}</span><span class="f">${FULL[s.p]}</span><span class="n">${S[pid][2]||S[pid][0]}${pid===CAP?' (C)':''}</span></li>`}).join('');
+  hint.textContent=sel?`${nm(sel)} picked — tap another player to swap, or tap again to cancel.`:'Drag a player onto another to swap. For subs, tap the sub and then a player.';
+}
+function swap(a,b){const x=get(a),y=get(b);set(a,y);set(b,x);save()}
+function tap(k){if(!sel)sel=k;else if(sel===k)sel=null;else{swap(sel,k);sel=null}render()}
+document.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t&&e.detail===0)tap(t.dataset.k)});
+document.addEventListener('touchstart',e=>{if(e.target.closest('.tok'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!drag)return;e.preventDefault();const t=e.touches[0];if(t)mv(t.clientX,t.clientY)},{passive:false});
+const under=(x,y)=>{const el=document.elementFromPoint(x,y);const t=el&&el.closest('.tok');return t&&t!==drag.t?t:null};
+const clean=()=>{document.querySelectorAll('.ghost').forEach(g=>g.remove());document.querySelectorAll('.drag,.over,.lift').forEach(t=>t.classList.remove('drag','over','lift'))};
+const reset=()=>{drag=null;clean();render()};
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.tok');if(!t||e.button>0)return;e.preventDefault();if(drag)reset();drag={t,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,over:null}});
+const mv=(X,Y)=>{
+  if(!drag)return;const d=drag;
+  if(!d.on){if(!pitch.contains(d.t)||Math.hypot(X-d.x,Y-d.y)<8)return;d.on=true;if(sel){sel=null;render()}d.t.classList.add('drag')}
+  const r=pitch.getBoundingClientRect();
+  d.t.style.left=Math.min(94,Math.max(6,(X-r.left)/r.width*100))+'%';d.t.style.top=Math.min(95,Math.max(5,(Y-r.top)/r.height*100))+'%';
+  const o=under(X,Y);
+  if(o!==d.over){d.over&&d.over.classList.remove('over');o&&o.classList.add('over');d.over=o}
+};
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();mv(e.clientX,e.clientY)},{passive:false});
+const end=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(!d.on){if(e.type==='pointerup')tap(d.t.dataset.k);return}
+  const o=d.over;clean();
+  if(o&&e.type==='pointerup')swap(d.t.dataset.k,o.dataset.k);
+  render();
+};
+document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)end(e)});
+document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id&&e.pointerType!=='touch')end(e)});
+document.addEventListener('touchend',e=>{if(drag&&!e.touches.length)end({type:'pointerup'})});
+document.addEventListener('touchcancel',()=>{if(drag)reset()});
+addEventListener('blur',()=>{if(drag)reset()});
+document.addEventListener('visibilitychange',()=>{if(drag)reset()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=+b.dataset.i;sel=null;save();render()});
+$('shuf').addEventListener('click',()=>{const a=st.xi;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sel=null;save();render()});
+$('nums').addEventListener('click',()=>{st.nums=rnd();save();render()});
+$('reset').addEventListener('click',()=>{st=def();sel=null;save();render()});
+render();
+}
+</script>
+</body>
+</html>
