@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purahan Hypo FC lineup</title>
-<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a random result with goal scorers. Works like a tactics board or a fantasy team sheet.">
+<meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a live 45-second animated match on a pitch, showing the ball, passes and goal scorers. Works like a tactics board or a fantasy team sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -221,6 +221,9 @@ ol .n{font-weight:600;text-align:end}
 .score span{font:700 18px/1.15 "Barlow Condensed",sans-serif}
 .score b{font:800 clamp(44px,12vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
 .clock{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:6px;background:#22342a;font:700 16px "Barlow Condensed",sans-serif}
+.cv{display:block;width:100%;aspect-ratio:105/68;margin-top:12px;border-radius:10px;background:#2f8a4a}
+#na{color:#ff8a5c}#nb{color:#7fb0ff}
+.cap{margin:8px 0 0;min-height:1.5em;font-weight:600;color:#cfe0d4}
 .feed{list-style:none;margin:12px 0 0;padding:0;text-align:start;max-height:320px;overflow-y:auto}
 .feed li{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:8px;padding:7px 4px;border-top:1px solid #22342a;font-size:15px}
 .feed li b{color:#ffd23f}
@@ -233,10 +236,12 @@ ol .n{font-weight:600;text-align:end}
 <div class="tm" id="tm"></div>
 <div class="odds" id="odds"></div>
 <div class="ol" id="ol"></div>
-<div class="mbtn"><button class="pri" id="kick">Kick off</button><button id="quick">Instant result</button><button id="hund">Play 100 matches</button></div>
+<div class="mbtn"><button class="pri" id="kick">Kick off</button><button id="hund">Play 100 matches</button></div>
 <div class="board" aria-live="polite">
   <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
   <span class="clock" id="clk">Not started</span>
+  <canvas id="cv" class="cv" aria-label="Live match view"></canvas>
+  <p class="cap" id="cap">Press Kick off to start the match.</p>
   <ol class="feed" id="feed"></ol>
 </div>
 <p class="res" id="res"></p>
@@ -450,7 +455,7 @@ const profile=id=>{
   const dl=xi.filter(p=>p.role==='DEF').map(p=>p.gk?30:p.v[4]*.6+p.v[5]*.25+p.v[0]*.15),ml=xi.filter(p=>p.role==='MID').map(p=>p.gk?30:p.v[4]*.5+p.v[5]*.5),gk=xi.find(p=>p.role==='GK');
   const gkv=gk?(gk.gk?avg(gk.v):gk.e*.6):40;
   const def=(avg(dl)*dl.length+avg(ml)*ml.length*.5+gkv*2)/(dl.length+ml.length*.5+2);
-  return {t,xi,att,def,ovr:Math.round(avg(xi.map(p=>p.e))),form:F[s.f].n,tac:(T[s.t]||T[0])[0],risk:(T[s.t]||T[0])[4][5]};
+  return {t,xi,slots,att,def,ovr:Math.round(avg(xi.map(p=>p.e))),form:F[s.f].n,tac:(T[s.t]||T[0])[0],risk:(T[s.t]||T[0])[4][5]};
 };
 const lam=(A,B)=>Math.max(.15,1.05*Math.exp((A.att-B.def)/14)*(1+(A.risk-50)/250)*(1+(B.risk-50)/350));
 const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
@@ -462,8 +467,8 @@ const playMatch=(A,B)=>{
   for(let m=1;m<=end;m++){
     for(const [X,l,side] of [[A,la,0],[B,lb,1]]){
       const r=Math.random();
-      if(r<l/90){const sc=pickScorer(X);if(side)gb++;else ga++;ev.push({m,side,g:1,txt:`GOAL! ${sc.name} scores for ${X.t.name}`})}
-      else if(r<l/90*2.2&&Math.random()<.35){const sc=pickScorer(X),opp=side?A:B,gk=opp.xi.find(p=>p.role==='GK');ev.push({m,side,txt:Math.random()<.5?`${sc.name} goes close, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} hits the post!`})}
+      if(r<l/90){const sc=pickScorer(X);if(side)gb++;else ga++;ev.push({m,side,g:1,pi:X.xi.indexOf(sc),txt:`GOAL! ${sc.name} scores for ${X.t.name}`})}
+      else if(r<l/90*2.2&&Math.random()<.35){const sc=pickScorer(X),opp=side?A:B,gk=opp.xi.find(p=>p.role==='GK'),sv=Math.random()<.5;ev.push({m,side,pi:X.xi.indexOf(sc),k:sv?'save':'post',txt:sv?`${sc.name} goes close, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} hits the post!`})}
       else if(Math.random()<.012){ev.push({m,side,txt:`Yellow card for ${pickAny(X).name}`})}
     }
   }
@@ -479,20 +484,100 @@ const drawMatch=()=>{
   $('odds').innerHTML=`<span class="oa" style="width:${w*100}%">${pct(w)}</span><span class="od" style="width:${d*100}%">${pct(d)}</span><span class="ob" style="width:${l*100}%">${pct(l)}</span>`;
   $('ol').innerHTML=`<span>${A.t.name} win ${pct(w)}</span><span>Draw ${pct(d)}</span><span>${B.t.name} win ${pct(l)}</span>`;
   $('na').textContent=A.t.name;$('nb').textContent=B.t.name;
+  if(!live){sizeCv();drawPitch();[A,B].forEach((X,sd)=>X.xi.forEach((p,i)=>{const q=toPitch(X.slots[i],sd);cx.beginPath();cx.arc(q.x,q.y,1.9,0,7);cx.fillStyle=p.role==='GK'?['#ffd23f','#9be7ff'][sd]:['#ff5a36','#2d6fd6'][sd];cx.fill();cx.lineWidth=.35;cx.strokeStyle='#fff';cx.stroke()}))}
   return [A,B];
 };
 const evHTML=e=>`<li><b>${e.m}'</b><span class="${e.g?'g':''}">${e.txt}</span></li>`;
-const finish=(A,B,r)=>{$('clk').textContent='Full time';$('res').innerHTML=r.ga>r.gb?`<b>${A.t.name}</b> win ${r.ga}–${r.gb}.`:r.gb>r.ga?`<b>${B.t.name}</b> win ${r.gb}–${r.ga}.`:`It's a <b>${r.ga}–${r.gb} draw</b>.`;['kick','quick','hund'].forEach(i=>$(i).disabled=false)};
+const finish=(A,B,r)=>{$('clk').textContent='Full time';$('res').innerHTML=r.ga>r.gb?`<b>${A.t.name}</b> win ${r.ga}–${r.gb}.`:r.gb>r.ga?`<b>${B.t.name}</b> win ${r.gb}–${r.ga}.`:`It's a <b>${r.ga}–${r.gb} draw</b>.`;['kick','hund'].forEach(i=>$(i).disabled=false)};
+// ---------- Live match view: 90 minutes in 45 seconds ----------
+const cv=$('cv'),cx=cv.getContext('2d'),PW=105,PH=68,REAL=45000;
+let live=null,raf=0;
+const toPitch=(sl,side)=>{const X=4+(90-sl.y)*(52/78),Y=sl.x/100*PH;return side?{x:PW-X,y:PH-Y}:{x:X,y:Y}};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const sizeCv=()=>{const w=cv.clientWidth,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=w*PH/PW*dpr;cx.setTransform(cv.width/PW,0,0,cv.height/PH,0,0)};
+const drawPitch=()=>{cx.fillStyle='#2f8a4a';cx.fillRect(0,0,PW,PH);cx.fillStyle='#29793f';for(let i=0;i<10;i+=2)cx.fillRect(i*10.5,0,10.5,PH);
+  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=.35;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
+  cx.beginPath();cx.arc(PW/2,PH/2,9.15,0,7);cx.stroke();cx.strokeRect(1,PH/2-20.16,16.5,40.32);cx.strokeRect(PW-17.5,PH/2-20.16,16.5,40.32);
+  cx.strokeRect(1,PH/2-9.16,5.5,18.32);cx.strokeRect(PW-6.5,PH/2-9.16,5.5,18.32);cx.lineWidth=.6;cx.strokeStyle='#fff';cx.strokeRect(-1,PH/2-3.66,2,7.32);cx.strokeRect(PW-1,PH/2-3.66,2,7.32)};
+const startLive=(A,B,r)=>{
+  sizeCv();const msMin=REAL/90;
+  const mk=(X,side)=>X.xi.map((p,i)=>{const b=toPitch(X.slots[i],side);return {...b,bx:b.x,by:b.y,p,side,ph:Math.random()*6}});
+  const T2=[mk(A,0),mk(B,1)];
+  const evs=r.ev.map(e=>({...e,tm:e.m*msMin})).sort((a,b)=>a.tm-b.tm);
+  const kickHolder=side=>{const t=T2[side];let best=0;t.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,{x:PW/2,y:PH/2})<dist(t[best],{x:PW/2,y:PH/2}))best=i});return best};
+  live={A,B,r,T2,evs,poss:0,hold:kickHolder(0),ball:{x:PW/2,y:PH/2},act:null,t0:performance.now(),ga:0,gb:0,ht:false,plan:null,flash:0,msMin,done:new Set()};
+  live.ball={...T2[0][live.hold]};
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+};
+const say=t=>{$('cap').textContent=t};
+const nm2=q=>q.p.name;
+const goalPt=side=>({x:side?0:PW,y:PH/2});
+const newAct=(kind,from,to,dur,after)=>({kind,from:{...from},to:{...to},s:live.now,dur,after});
+const nextAction=()=>{
+  const L=live,team=L.T2[L.poss],h=team[L.hold],opp=L.T2[1-L.poss],now=L.now;
+  const e=L.evs.find(e=>!L.done.has(e)&&e.k!=='card'&&(e.g||e.k)&&e.tm-now<2600);
+  if(e){
+    if(e.side!==L.poss){let bi=0;opp.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,L.ball)<dist(opp[bi],L.ball))bi=i});const w=opp[bi];say(`${nm2(w)} wins the ball from ${nm2(h)}`);
+      return newAct('pass',L.ball,{x:w.x,y:w.y},450,()=>{L.poss=e.side;L.hold=bi})}
+    const sc=L.T2[e.side][e.pi>=0?e.pi:L.hold];
+    if(L.hold!==e.pi&&e.pi>=0){const mates=team.map((q,i)=>({q,i})).filter(o=>o.i!==L.hold&&o.i!==e.pi&&o.q.p.role!=='GK'&&(e.side?o.q.x<h.x:o.q.x>h.x));
+      if(mates.length&&!L.plan&&e.tm-now>1300){L.plan=1;const m=mates[Math.floor(Math.random()*mates.length)];say(`${nm2(h)} plays it to ${nm2(m.q)}`);return newAct('pass',L.ball,{x:m.q.x,y:m.q.y},550,()=>{L.hold=m.i})}
+      say(`${nm2(h)} finds ${nm2(sc)}`);return newAct('pass',L.ball,{x:sc.x,y:sc.y},550,()=>{L.hold=e.pi})}
+    if(now<e.tm-500){const g=goalPt(e.side);const step=Math.min(10,Math.max(0,Math.abs(g.x-h.x)-16));say(`${nm2(h)} drives forward`);return newAct('drib',L.ball,{x:L.ball.x+(e.side?-step:step),y:L.ball.y+(PH/2-L.ball.y)*.35},600,()=>{})}
+    L.done.add(e);L.plan=null;const g=goalPt(e.side),gk=opp.find(q=>q.p.role==='GK')||opp[0];
+    if(e.g){say(`${nm2(h)} shoots...`);return newAct('shot',L.ball,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,()=>{if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(`GOAL! ${nm2(h)} scores for ${L.T2[e.side]===L.T2[0]?L.A.t.name:L.B.t.name}`);L.flash=performance.now();L.poss=1-e.side;L.pause=1400;L.reset=true})}
+    if(e.k==='save'){say(`${nm2(h)} shoots...`);return newAct('shot',L.ball,{x:gk.x,y:gk.y},420,()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(`Saved by ${nm2(gk)}!`);L.poss=1-e.side;L.hold=opp.indexOf(gk);L.pause=500})}
+    say(`${nm2(h)} shoots...`);return newAct('shot',L.ball,{x:g.x,y:PH/2+(Math.random()<.5?-3.66:3.66)},420,()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(`${nm2(h)} hits the post!`);const d=opp.filter(q=>q.p.role==='DEF');const w=d[Math.floor(Math.random()*d.length)]||opp[1];L.poss=1-e.side;L.hold=opp.indexOf(w);L.ball={x:w.x,y:w.y}})
+  }
+  const dir=L.poss?-1:1,g=goalPt(L.poss),inFinal=Math.abs(g.x-L.ball.x)<26,r=Math.random();
+  if(inFinal&&r<.12){say(`${nm2(h)} shoots, but it's wide`);return newAct('shot',L.ball,{x:g.x+dir*2,y:PH/2+(Math.random()<.5?-1:1)*rnd(6,14)},450,()=>{const gk=opp.find(q=>q.p.role==='GK')||opp[0];L.poss=1-L.poss;L.hold=opp.indexOf(gk);L.ball={x:gk.x,y:gk.y};L.pause=500})}
+  if(r<.32&&h.p.role!=='GK'){const step=rnd(4,9);say(`${nm2(h)} dribbles forward`);return newAct('drib',L.ball,{x:Math.min(PW-3,Math.max(3,L.ball.x+dir*step)),y:Math.min(PH-3,Math.max(3,L.ball.y+rnd(-5,5)))},rnd(500,800),()=>{})}
+  const mates=team.map((q,i)=>({q,i})).filter(o=>o.i!==L.hold&&o.q.p.role!=='GK'&&o.q.p.name!=='Empty');
+  const w=mates.map(o=>{const fw=(o.q.x-h.x)*dir,d=dist(o.q,h);return Math.max(.05,1+fw/12)*(d<6?.3:d>40?.25:1)});
+  let k=Math.random()*w.reduce((a,b)=>a+b,0),m=mates[0];for(let i=0;i<mates.length;i++){k-=w[i];if(k<=0){m=mates[i];break}}
+  const lose=r>.82;
+  if(lose){let bi=0;opp.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,m.q)<dist(opp[bi],m.q))bi=i});const o=opp[bi];say(`${nm2(o)} intercepts the pass!`);
+    return newAct('pass',L.ball,{x:(m.q.x+L.ball.x)/2*0+o.x,y:o.y},550,()=>{L.poss=1-L.poss;L.hold=bi})}
+  say(`${nm2(h)} passes to ${nm2(m.q)}`);return newAct('pass',L.ball,{x:m.q.x,y:m.q.y},dist(L.ball,m.q)>30?800:rnd(450,650),()=>{L.hold=m.i});
+};
+const tick=ts=>{
+  const L=live;if(!L)return;L.now=ts-L.t0;const min=L.now/L.msMin;
+  $('clk').textContent=min<=90?Math.floor(min)+"'":"90+"+Math.ceil(min-90)+"'";
+  for(const e of L.evs)if(e.k==='card'&&!L.done.has(e)&&L.now>=e.tm){L.done.add(e);$('feed').insertAdjacentHTML('afterbegin',evHTML(e))}
+  if(!L.ht&&min>=45){L.ht=true;$('feed').insertAdjacentHTML('afterbegin',`<li><b>HT</b><span>Half time: ${L.ga}–${L.gb}</span></li>`)}
+  if(L.reset&&!L.act&&!(L.pause>0)){L.reset=false;const t=L.T2[L.poss];let bi=1;t.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,{x:PW/2,y:PH/2})<dist(t[bi],{x:PW/2,y:PH/2}))bi=i});L.hold=bi;L.ball={x:PW/2,y:PH/2};say('Kick off again')}
+  if(L.act){const a=L.act,k=Math.min(1,(L.now-a.s)/a.dur);L.ball={x:a.from.x+(a.to.x-a.from.x)*k,y:a.from.y+(a.to.y-a.from.y)*k};if(k>=1){L.act=null;a.after();L.last=L.now}}
+  else if(L.pause>0){L.pause-=16}
+  else if(min<L.r.end)L.act=nextAction();
+  // move players
+  for(let sd=0;sd<2;sd++){const t=L.T2[sd],dir=sd?-1:1,att=L.poss===sd;let near=-1,nd=1e9;
+    if(!att)t.forEach((q,i)=>{if(q.p.role!=='GK'){const d=dist(q,L.ball);if(d<nd){nd=d;near=i}}});
+    t.forEach((q,i)=>{let tx=q.bx+dir*(att?7:-4),ty=q.by+(L.ball.y-PH/2)*(q.p.role==='GK'?.12:.22);
+      if(q.p.role!=='GK')tx+=(L.ball.x-PW/2)*.18;
+      tx+=Math.sin(ts/900+q.ph)*1.2;ty+=Math.cos(ts/1100+q.ph)*1.2;
+      if(att&&i===L.hold){tx=L.ball.x-dir*1.2;ty=L.ball.y}
+      if(L.act&&L.act.kind==='pass'&&att&&L.act.to&&dist(q,L.act.to)<3){tx=L.act.to.x;ty=L.act.to.y}
+      if(i===near){tx=L.ball.x-dir*-2;ty=L.ball.y+1.5}
+      q.x+=(Math.min(PW-1.5,Math.max(1.5,tx))-q.x)*.08;q.y+=(Math.min(PH-1.5,Math.max(1.5,ty))-q.y)*.08})}
+  // draw
+  drawPitch();
+  const col=['#ff5a36','#2d6fd6'],gkc=['#ffd23f','#9be7ff'];
+  for(let sd=0;sd<2;sd++)for(const q of L.T2[sd]){cx.beginPath();cx.arc(q.x,q.y,1.9,0,7);cx.fillStyle=q.p.role==='GK'?gkc[sd]:col[sd];cx.fill();cx.lineWidth=.35;cx.strokeStyle='#fff';cx.stroke()}
+  const h=L.T2[L.poss][L.hold];if(h){cx.font='700 2.6px Barlow, sans-serif';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';const w=cx.measureText(h.p.name).width+1.6;cx.fillRect(h.x-w/2,h.y-6.4,w,3.4);cx.fillStyle='#fff';cx.fillText(h.p.name,h.x,h.y-3.8)}
+  cx.beginPath();cx.arc(L.ball.x,L.ball.y,1.05,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=.25;cx.strokeStyle='#111';cx.stroke();
+  if(L.flash&&ts-L.flash<1400){cx.font='800 12px "Barlow Condensed", sans-serif';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,PH/2-9,PW,15);cx.fillStyle='#ffd23f';cx.fillText('GOAL!',PW/2,PH/2+3.5)}
+  if(min>=L.r.end&&!L.act){L.r.ga=L.ga;L.r.gb=L.gb;$('feed').insertAdjacentHTML('afterbegin',`<li><b>FT</b><span>Full time: ${L.ga}–${L.gb}</span></li>`);say('Full time!');finish(L.A,L.B,L.r);live=null;return}
+  raf=requestAnimationFrame(tick);
+};
 $('kick').addEventListener('click',()=>{
-  clearInterval(timer);const [A,B]=drawMatch(),r=playMatch(A,B);let m=0,ga=0,gb=0;
-  $('feed').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';['kick','quick','hund'].forEach(i=>$(i).disabled=true);
-  timer=setInterval(()=>{m++;$('clk').textContent=m<=90?m+"'":"90+"+(m-90)+"'";
-    for(const e of r.ev.filter(e=>e.m===m)){if(e.g){if(e.side)gb++;else ga++;$('sc').textContent=ga+' – '+gb}$('feed').insertAdjacentHTML('afterbegin',evHTML(e))}
-    if(m===45)$('feed').insertAdjacentHTML('afterbegin',`<li><b>HT</b><span>Half time: ${ga}–${gb}</span></li>`);
-    if(m>=r.end){clearInterval(timer);finish(A,B,r)}},matchMedia('(prefers-reduced-motion:reduce)').matches?5:90);
+  const [A,B]=drawMatch(),r=playMatch(A,B);
+  for(const e of r.ev)if(!e.g&&!e.k)e.k='card';
+  $('feed').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';['kick','hund'].forEach(i=>$(i).disabled=true);
+  startLive(A,B,r);
 });
-$('quick').addEventListener('click',()=>{clearInterval(timer);const [A,B]=drawMatch(),r=playMatch(A,B);$('sc').textContent=r.ga+' – '+r.gb;$('feed').innerHTML=r.ev.filter(e=>e.g).reverse().map(evHTML).join('')||'<li><b>—</b><span>No goals</span></li>';finish(A,B,r)});
-$('hund').addEventListener('click',()=>{clearInterval(timer);const [A,B]=drawMatch();let w=0,d=0,l=0,fa=0,fb=0;for(let i=0;i<100;i++){const r=playMatch(A,B);fa+=r.ga;fb+=r.gb;if(r.ga>r.gb)w++;else if(r.ga<r.gb)l++;else d++}
+addEventListener('resize',()=>{if(live)sizeCv()});
+$('hund').addEventListener('click',()=>{clearInterval(timer);cancelAnimationFrame(raf);live=null;const [A,B]=drawMatch();let w=0,d=0,l=0,fa=0,fb=0;for(let i=0;i<100;i++){const r=playMatch(A,B);fa+=r.ga;fb+=r.gb;if(r.ga>r.gb)w++;else if(r.ga<r.gb)l++;else d++}
   $('sc').textContent=w+' – '+l;$('clk').textContent='100 matches';$('feed').innerHTML=`<li><b>W</b><span>${A.t.name} won ${w}</span></li><li><b>D</b><span>${d} draws</span></li><li><b>L</b><span>${B.t.name} won ${l}</span></li><li><b>⚽</b><span>Goals: ${fa} – ${fb}</span></li>`;$('res').textContent='Every match is random, so these numbers change each time.'});
 $('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length).id;fillSel()}drawMatch()});
 $('hb').addEventListener('change',e=>{MB=e.target.value;if(MA===MB){MA=TEAMS.find(t=>t.id!==MB&&t.players.length).id;fillSel()}drawMatch()});
