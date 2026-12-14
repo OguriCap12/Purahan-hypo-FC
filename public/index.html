@@ -231,6 +231,7 @@ ol .n{font-weight:600;text-align:end}
 
 <div id="v-account" class="view" hidden>
 <style>
+.ro{opacity:.92}.ro .pitch,.ro #chips,.ro #tchips,.ro #txp{filter:saturate(.75)}
 .cloudst{margin:-4px 0 12px;font:600 14px Barlow,sans-serif;color:var(--mut)}.cloudst b{color:var(--ink)}
 .acc{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);max-width:980px}
 @media(min-width:860px){.acc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -2091,10 +2092,14 @@ try{const m=JSON.parse(localStorage.getItem('hypo-manager'));if(m&&m.club&&m.cod
 const rest=async path=>{const r=await fetch(CLOUD.cfg.url+'/rest/v1/'+path,{headers:{apikey:CLOUD.cfg.key}});if(!r.ok)throw new Error('read failed');return r.json()};
 const api=async body=>{const r=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json().catch(()=>({ok:false,error:'The server could not be reached'}))};
 const clubName=id=>(CLOUD.clubs.find(c=>c.id===id)||TEAMS.find(t=>t.id===id)||{name:id}).name;
-const cloudStatus=()=>{const el=$('cloudst');if(!el)return;const id=cur;let t='';
-  if(!CLOUD.cfg||!id||location.hash==='#match'||location.hash==='#account'){el.hidden=true;return}
+// only the logged-in manager can change a club; everyone else sees it read-only (offline: the local game works as before)
+const lockedNow=()=>!CLOUD.off&&!(CLOUD.me&&CLOUD.me.club===cur);
+const applyLock=()=>{const v=$('v-lineup');if(!v)return;const L=lockedNow();v.inert=L;v.classList.toggle('ro',L)};
+const cloudStatus=()=>{applyLock();const el=$('cloudst');if(!el)return;const id=cur;let t='';
+  if(!id||location.hash==='#match'||location.hash==='#account'){el.hidden=true;return}
+  if(!CLOUD.cfg){el.innerHTML='Checking who manages this club…';el.hidden=false;return}
   if(CLOUD.me&&CLOUD.me.club===id)t=CLOUD.st==='saving'?'Saving online…':CLOUD.st==='err'?'Could not save online. It is saved on this device and will try again on your next change.':'<b>You manage this club.</b> Lineup and tactics are saved online and load on any device.';
-  else t=CLOUD.me?'You see this club’s saved lineup. Changes you make here stay on this device.':'<a href="#account">Manager login</a>: enter your club code to save your lineup online.';
+  else t=CLOUD.me?'You can look at this club, but only its manager can change it.':'Only a club’s manager can change its lineup. <a href="#account">Manager login</a> with your club code.';
   el.innerHTML=t;el.hidden=!t};
 window.cloudStatus=cloudStatus;
 // every club's saved setup comes from the database (the shared source of truth)
