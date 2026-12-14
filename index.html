@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HYPO FC</title>
-<meta name="description" content="HYPO FC: football lineups, player stats, match simulations and a tournament table for Purahan Hypo FC and Atharv Hypothesis FC.">
+<title>HYPO FC – Football Management &amp; Auction Game</title>
+<meta name="description" content="HYPO FC is an original football management and squad-building game: pick players and formations, compare player stats, simulate matches with live commentary, run a tournament and watch cinematic 3D match moments.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://hypo-fc.vercel.app/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HYPO FC","alternateName":"HYPO FC Game","url":"https://hypo-fc.vercel.app/"}</script>
 <meta name="application-name" content="HYPO FC"><meta name="apple-mobile-web-app-title" content="HYPO FC"><meta name="theme-color" content="#0b1310">
-<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC"><meta property="og:description" content="Lineups, player stats and match day for Purahan Hypo FC and Atharv Hypothesis FC.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC – Football Management &amp; Auction Game"><meta property="og:url" content="https://hypo-fc.vercel.app/"><meta property="og:description" content="An original football management and squad-building game: player selection, formations, match simulation, tournaments and cinematic match moments."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="HYPO FC – Football Management &amp; Auction Game">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5a36'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-weight='900' font-size='34' text-anchor='middle' fill='%23fff'%3EH%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a live 45-second animated match on a pitch, showing the ball, passes and goal scorers. Works like a tactics board or a fantasy team sheet.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -30,18 +33,22 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <style>
 .wrap{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
 header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
-h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
+h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .sub{color:var(--mut);margin:4px 0 0}
 .form{text-align:end}
 .brand{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--ink);text-decoration:none;font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em}
 .brand i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;font-size:18px;letter-spacing:0}
+.brand i::before{content:"H"}
+.brand-h{margin:0;font-size:inherit;line-height:1}
+.intro{color:var(--mut);font-size:14px;margin:-4px 0 12px;max-width:60ch}
 .brand:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
 .form b{display:block;font:800 clamp(34px,9vw,52px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
 .form span{color:var(--mut);font-size:14px}
 .form .tovr{display:block;color:var(--ink);font:700 18px/1.3 "Barlow Condensed",sans-serif}
 </style>
 <div class="wrap">
-<a class="brand" href="#lineup" aria-label="HYPO FC, home"><i aria-hidden="true">H</i>HYPO FC</a>
+<h1 class="brand-h"><a class="brand" href="#lineup" aria-label="HYPO FC, home"><i aria-hidden="true"></i>HYPO FC</a></h1>
+<p class="intro" id="intro">HYPO FC is an original football management and squad-building game. Pick your players and formation, compare player stats, simulate matches with live commentary, follow the tournament table and watch cinematic 3D match moments.</p>
 <style>
 .teams button{font-size:17px}
 .teams button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -58,7 +65,7 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 <nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Match</a></nav>
 <header id="hdr">
   <div>
-    <h1 id="tname">Purahan Hypo FC</h1>
+    <h2 class="th" id="tname">Purahan Hypo FC</h2>
     <p class="sub" id="tsub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
   </div>
   <div class="form"><b id="fname">4-4-2</b><span class="tovr" id="tovr"></span><span id="fstyle">Classic and balanced</span></div>
@@ -209,7 +216,7 @@ ol .n{font-weight:600;text-align:end}
 
 <div id="v-match" class="view" hidden>
 <style>
-.mh h1{margin-bottom:4px}
+.mh .th{margin-bottom:4px}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0}
 .pick select{width:100%;min-height:48px;font:700 17px "Barlow Condensed",sans-serif;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 .pick b{font:800 22px "Barlow Condensed",sans-serif;color:var(--mut)}
@@ -253,7 +260,7 @@ ol .n{font-weight:600;text-align:end}
 .res{margin-top:12px;font-size:15px;color:var(--mut)}
 .res b{color:var(--ink)}
 </style>
-<div class="mh"><h1>Match day</h1><p class="sub">Pick two teams. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
+<div class="mh"><h2 class="th">Match day</h2><p class="sub">Pick two teams. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
 <div class="pick"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
 <div class="tm" id="tm"></div>
 <div class="odds" id="odds"></div>
@@ -977,7 +984,7 @@ const scene3D=(S,k,t)=>{
 // The match engine has already decided every event; these scenes only show it.
 // Nothing here runs between cutscenes: the 2D tick calls CINE.render once per frame while a scene plays.
 // If Three.js, WebGL or an asset fails, the canvas cutscene renderer above is used instead.
-const CINE={state:'off',types:{celebrate:1,fk:1,corner:1,pen:1,foul:1,ceremony:1,card:1,brawl:1,stretcher:1},pool:[],glbPool:[],lastT:0};
+const CINE={hqPool:[],state:'off',types:{celebrate:1,fk:1,corner:1,pen:1,foul:1,ceremony:1,card:1,brawl:1,stretcher:1},pool:[],glbPool:[],lastT:0};
 CINE.durOf=S=>({fk:8300,corner:8600,pen:9600,foul:6600,ceremony:CER.DUR*1000,celebrate:S.from?6800:7900}[S.type]||0);
 // ----- graphics quality: low / balanced / high, picked from the device or set by the viewer -----
 const GFX={
@@ -985,9 +992,9 @@ const GFX={
   detect(){if(GFX.auto)return GFX.auto;let p='balanced';try{const c=document.createElement('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');
     if(!gl)p='low';else{setTimeout(()=>{try{const lc=gl.getExtension('WEBGL_lose_context');if(lc)lc.loseContext()}catch(e){}},0);let r='';const x=gl.getExtension('WEBGL_debug_renderer_info');if(x)r=String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)||'');
       const mem=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4,small=Math.min(screen.width,screen.height)<700;
-      if(/Mali-[4T]|Adreno \(TM\) [1-5]\d\d|PowerVR|SwiftShader|llvmpipe|Software/i.test(r)||mem<=2||(small&&cores<=4))p='low';else if(!small&&mem>=8&&cores>=8)p='high'}}catch(e){p='low'}
+      if(/Mali-[4T]|Adreno \(TM\) [1-5]\d\d|PowerVR|SwiftShader|llvmpipe|Software/i.test(r)||mem<=2||(small&&cores<=4))p='low';else if(mem>=6&&cores>=6)p='high'}}catch(e){p='low'}
     return GFX.auto=p},
-  cfg(p){return {low:{dpr:1,aa:false,shadow:0,crowd:160,conf:30,seg:10,face:0,extras:0},balanced:{dpr:1.5,aa:true,shadow:1024,crowd:340,conf:60,seg:14,face:1,extras:1},high:{dpr:2,aa:true,shadow:2048,crowd:620,conf:90,seg:20,face:1,extras:1}}[p]}};
+  cfg(p){return {low:{dpr:1,aa:false,shadow:0,crowd:160,conf:30,seg:10,face:0,extras:0,hq:0},balanced:{dpr:1.5,aa:true,shadow:1024,crowd:340,conf:60,seg:14,face:1,extras:1,hq:1},high:{dpr:2,aa:true,shadow:2048,crowd:620,conf:90,seg:20,face:1,extras:1,hq:1}}[p]}};
 CINE.can=S=>CINE.state==='ready'&&!!CINE.types[S.type];
 CINE.show=()=>{if(CINE.on)return;CINE.on=true;$('cv3').hidden=false;cv.style.background='transparent';AUD.crowd(true)};
 CINE.hide=()=>{if(!CINE.on)return;CINE.on=false;$('cv3').hidden=true;cv.style.background='';AUD.crowd(false)};
@@ -1010,12 +1017,14 @@ CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';
       if(h.ok&&/model|octet|gltf|binary/.test(h.headers.get('content-type')||'model')){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const SU=await import('three/addons/utils/SkeletonUtils.js');
         const g=await new GLTFLoader().loadAsync('models/player.glb');if(g.animations&&g.animations.length)CINE.glb={scene:g.scene,clips:g.animations,SU}}}catch(e){CINE.glb=null}
     try{R.compile(sc,cam)}catch(e){}
+    // warm up: draw one HQ player once now (with shadows), so shaders are not compiled in the middle of a cutscene
+    if(Q.hq)try{const a=hqPlayer(T);sc.add(a.root);CINE.hqPool.push(a);a.setLook({o:{name:'warmup'},K:KIT[0]});a.pose(52.5,34,0,{});CINE.key.position.set(68,30,54);CINE.key.target.position.set(52.5,0,34);CINE.key.target.updateMatrixWorld();cam.position.set(52.5,1.6,38.5);cam.lookAt(52.5,1,34);R.setSize(64,40,false);R.render(sc,cam);a.root.visible=false;CINE.w=0}catch(e){}
     CINE.state='ready';
   }catch(e){CINE.fail(e)}})()};
 // free the GPU memory when leaving the match page, or before a quality change
 CINE.release=()=>{CINE.hide();try{if(CINE.sc)CINE.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(mm=>{for(const k in mm){const v=mm[k];if(v&&v.isTexture)v.dispose()}mm.dispose()})});if(CINE.R)CINE.R.dispose()}catch(e){}
   for(const k in cineNumTex)delete cineNumTex[k];for(const k in RIG)delete RIG[k];
-  Object.assign(CINE,{R:null,sc:null,cam:null,pool:[],glbPool:[],w:0,h:0,glb:null,state:CINE.state==='failed'?'failed':'off'})};
+  for(const k in HQ)delete HQ[k];Object.assign(CINE,{R:null,sc:null,cam:null,pool:[],glbPool:[],hqPool:[],w:0,h:0,glb:null,state:CINE.state==='failed'?'failed':'off'})};
 // ----- sound: made in the browser (no recordings), only during cutscenes -----
 const AUD={ctx:null,bed:null,
   on(){try{return localStorage.getItem('cine-sound')!=='off'}catch(e){return true}},
@@ -1058,6 +1067,7 @@ const cineWorld=(T,sc,Q)=>{
   CINE.key=key;
   // rim light from behind the action toward the camera, so players separate from the dark stands
   const rim=new T.DirectionalLight(0xa8c8ff,Q.shadow?1.3:1);sc.add(rim);sc.add(rim.target);CINE.rim=rim;
+  const camL=new T.DirectionalLight(0xfff4e6,.55);sc.add(camL);sc.add(camL.target);CINE.camL=camL;
   const X0=-14,Z0=-12,WW=133,HH=92,TW=Q.shadow>=2048?4096:2048,TH=Math.round(TW*HH/WW);
   const pc=cineTex(TW,TH,(g,w,h)=>{const u=x=>(x-X0)/WW*w,v=z=>(z-Z0)/HH*h,s=w/WW;
     g.fillStyle='#1f6a37';g.fillRect(0,0,w,h);
@@ -1178,6 +1188,113 @@ const rigPlayer=T=>{
       const sw=Math.sin(t*7+(P.ph||0))*.25;pjs[0].rotation.set(sw*.6,0,.9);pjs[1].rotation.set(sw*.4,0,-.45);pjs[2].rotation.set(sw*.3,0,-.25);root.updateMatrixWorld(true)}};
   return P};
 const RCOL={};const rcol=(T,h)=>RCOL[h]||(RCOL[h]=new T.Color(h));
+// ----- HQ players (Balanced/High): one continuous skinned body per player -----
+// Built in code because no rigged character model with a verified licence could be obtained. The skeleton has the same
+// joints as the light rig above, so every existing animation (kicks, dives, falls, celebrations, walk-outs) drives it.
+// Body, face and kit are one mesh with smooth weights at hips, knees, ankles, shoulders, elbows, waist and neck.
+// Parts: 0 skin,1 shirt,2 trim,3 shorts,4 socks,5 boot,6 sole,7 hair,8 eye white,9 iris,10 lips,11 brow,12 hand
+const HQ={};
+const hqBuild=T=>{if(HQ.geo)return HQ;
+  const sg=CINE.prof==='high'?18:14,pos=[],nor=[],idx=[[],[]],sk=[],sw=[],part=[];
+  const B={pelvis:0,spine:1,neck:2,head:3,hipL:4,kneeL:5,ankL:6,hipR:7,kneeR:8,ankR:9,shdL:10,elL:11,shdR:12,elR:13};
+  const sm=(a,b,x)=>{const k=C3(x,a,b);return k*k*(3-2*k)};
+  const add=(g,pid,wf)=>{g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,base=pos.length/3,grp=[0,7,8,9,10,11,12].includes(pid)?0:1;
+    for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);pos.push(x,y,z);nor.push(n.getX(i),n.getY(i),n.getZ(i));part.push(pid);
+      const w=wf(x,y,z).filter(q=>q[1]>1e-3).sort((a,b)=>b[1]-a[1]).slice(0,4),tot=w.reduce((s,q)=>s+q[1],0)||1;for(let j=0;j<4;j++){sk.push(w[j]?w[j][0]:0);sw.push(w[j]?w[j][1]/tot:0)}}
+    const ix=g.index?g.index.array:[...Array(p.count).keys()];for(const v of ix)idx[grp].push(base+v)};
+  // a tube along a segment with elliptical rings: prof = [[t, depth(x), width(z), forward offset]]
+  const tube=(a,b,prof,pid,wf,cap0,cap1)=>{const g=new T.BufferGeometry(),P=[],I=[],ax=vnrm(vsub(b,a)),X=[1,0,0],u=vnrm(vsub(X,vscl(ax,vdot(X,ax)))),v=vcrs(ax,u),R=sg-4;
+    for(const [t,rx,rz,ox] of prof){const c=vadd(vlerp(a,b,t),vscl(u,ox||0));for(let k=0;k<=R;k++){const q=k/R*Math.PI*2;P.push(...vadd(c,vadd(vscl(u,Math.cos(q)*rx),vscl(v,Math.sin(q)*rz))))}}
+    for(let r=0;r<prof.length-1;r++)for(let k=0;k<R;k++){const i0=r*(R+1)+k,i1=i0+R+1;I.push(i0,i0+1,i1,i0+1,i1+1,i1)}
+    const capAt=(r,flip)=>{const c=vadd(vlerp(a,b,prof[r][0]),vscl(u,prof[r][3]||0)),ci=P.length/3;P.push(...c);for(let k=0;k<R;k++){const i0=r*(R+1)+k;flip?I.push(ci,i0,i0+1):I.push(ci,i0+1,i0)}};
+    if(cap0)capAt(0,false);if(cap1)capAt(prof.length-1,true);
+    g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);add(g,pid,wf)};
+  const ell=(c,r,pid,wf,o={})=>{const g=new T.SphereGeometry(1,o.ws||sg+2,o.hs||Math.round(sg*.8),o.p0||0,o.pl||Math.PI*2,o.t0||0,o.tl||Math.PI);g.scale(r[0],r[1],r[2]);if(o.rz)g.rotateZ(o.rz);if(o.rx)g.rotateX(o.rx);g.translate(c[0],c[1],c[2]);add(g,pid,wf)};
+  const one=b=>()=>[[b,1]];
+  // torso and shorts follow the pelvis low down and the spine higher up; the sides of the chest give a little to the shoulders
+  const torsoW=(x,y,z)=>{const s=sm(.95,1.08,y),sh=sm(.1,.15,Math.abs(z))*sm(1.26,1.4,y)*.45,b=z<0?B.shdL:B.shdR;return [[B.pelvis,1-s],[B.spine,s*(1-sh)],[b,s*sh]]};
+  tube([0,.86,0],[0,1.47,0],[[0,.105,.135,-.005],[.12,.1,.13],[.27,.086,.118],[.45,.1,.138,.005],[.62,.104,.15,.008],[.78,.095,.16],[.9,.075,.13],[.97,.05,.075],[1,.042,.046]],1,torsoW,true,false);
+  // collar
+  {const g=new T.TorusGeometry(.047,.011,8,sg+4);g.rotateX(Math.PI/2);g.translate(.004,1.465,0);add(g,2,(x,y,z)=>[[B.spine,1]])}
+  // shorts: waistband round both hips, then a leg opening round each thigh
+  tube([0,1.0,0],[0,.84,0],[[0,.098,.132],[.5,.108,.148],[1,.112,.155]],3,(x,y,z)=>[[B.pelvis,1]],false,true);
+  for(const s of [-1,1]){const hip=s<0?B.hipL:B.hipR,knee=s<0?B.kneeL:B.kneeR,ank=s<0?B.ankL:B.ankR,shd=s<0?B.shdL:B.shdR,el=s<0?B.elL:B.elR,z=s*.092,za=s*.172;
+    tube([0,.9,z],[0,.66,z],[[0,.088,.085],[.55,.084,.08],[1,.08,.076]],3,(x,y)=>{const w=sm(.9,.8,y);return [[B.pelvis,1-w],[hip,w]]},false,true);
+    // thigh, knee, calf and ankle: one tube from the hip to the top of the boot
+    const legW=(x,y)=>{const k=sm(.52,.42,y),a=sm(.12,.06,y);return [[hip,1-k],[knee,k*(1-a)],[ank,a]]};
+    tube([0,.82,z],[0,.07,z],[[0,.074,.074],[.16,.072,.07,.004],[.3,.066,.063,.004],[.42,.054,.052,.006],[.5,.047,.046,.004],[.56,.049,.046],[.64,.056,.05,-.012],[.74,.05,.046,-.006],[.86,.038,.036],[.95,.031,.03],[1,.03,.029]],0,legW,false,false);
+    // socks pulled up over the shin pads, from below the knee to the boot
+    tube([0,.44,z],[0,.07,z],[[0,.053,.05,.004],[.08,.062,.054,.006],[.22,.066,.056,.004],[.45,.055,.05,-.004],[.75,.04,.038],[1,.034,.033]],4,legW,false,false);
+    // boot and sole
+    ell([.055,.05,z],[.125,.052,.048],5,one(ank),{ws:16,hs:10});ell([.06,.013,z],[.13,.016,.052],6,one(ank),{ws:16,hs:6});
+    // shoulder, short sleeve, upper arm, forearm, hand with a thumb
+    const armW=(x,y)=>{const sp=sm(1.36,1.43,y)*.5,e=sm(1.13,1.05,y);return [[B.spine,sp],[shd,(1-sp)*(1-e)],[el,(1-sp)*e]]};
+    tube([0,1.39,za],[0,.84,za],[[0,.05,.052],[.1,.047,.048],[.3,.041,.041],[.47,.036,.035],[.55,.034,.033],[.8,.028,.027],[1,.025,.024]],0,armW,false,false);
+    tube([0,1.4,za],[0,1.28,za],[[0,.06,.06],[.5,.057,.057],[1,.053,.053]],1,armW,false,false);
+    // rounded shoulder (deltoid) under the shirt, so the sleeve joins the body smoothly
+    ell([0,1.39,s*.162],[.052,.05,.052],1,(x,y,z)=>{const k=sm(.13,.2,Math.abs(z));return [[B.spine,1-k*.7],[shd,k*.7]]},{ws:12,hs:8});
+    {const g=new T.TorusGeometry(.053,.008,6,sg+2);g.rotateX(Math.PI/2);g.translate(0,1.282,za);add(g,2,armW)}
+    ell([.004,.79,za],[.032,.052,.017],12,one(el),{ws:12,hs:8});ell([.024,.81,za-s*.012],[.011,.026,.011],12,one(el),{rz:.35,ws:8,hs:6});
+    // face: ears, eyes, brows
+    ell([-.004,1.59,s*.083],[.022,.031,.011],0,one(B.head),{ws:10,hs:8});
+    ell([.087,1.607,s*.034],[.013,.012,.018],8,one(B.head),{ws:12,hs:8});ell([.099,1.607,s*.034],[.004,.0088,.0088],9,one(B.head),{ws:10,hs:6});ell([.097,1.617,s*.034],[.005,.0026,.019],11,one(B.head),{ws:8,hs:4});
+    ell([.092,1.629,s*.034],[.006,.0035,.019],11,one(B.head),{rx:s*.18,ws:8,hs:4})}
+  // neck, head, chin, nose, lips
+  tube([0,1.45,0],[.008,1.56,0],[[0,.044,.046],[.5,.039,.041],[1,.04,.042]],0,(x,y)=>{const n=sm(1.46,1.52,y),h=sm(1.53,1.57,y);return [[B.spine,1-n],[B.neck,n*(1-h)],[B.head,h]]});
+  ell([.012,1.592,0],[.094,.118,.081],0,one(B.head));ell([.04,1.535,0],[.058,.045,.052],0,one(B.head),{ws:14,hs:10});
+  ell([.098,1.582,0],[.018,.024,.011],0,one(B.head),{rz:-.25,ws:10,hs:8});ell([.097,1.546,0],[.009,.0075,.021],10,one(B.head),{ws:12,hs:6});
+  // hair cap (top and back); longer styles are separate meshes so each player can have her own
+  ell([0,1.604,0],[.104,.127,.09],7,one(B.head),{t0:0,tl:1.25});ell([-.012,1.595,0],[.104,.126,.091],7,one(B.head),{p0:-Math.PI*.5,pl:Math.PI,t0:.25,tl:1.75});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(sk,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(sw,4));
+  g.setIndex([...idx[0],...idx[1]]);g.addGroup(0,idx[0].length,0);g.addGroup(idx[0].length,idx[1].length,1);
+  HQ.geo=g;HQ.part=part;HQ.B=B;HQ.n=pos.length/3;
+  HQ.mats=[cineMat(T,{vertexColors:true,roughness:.55}),cineMat(T,{vertexColors:true,roughness:.82})];
+  HQ.hairM=cineMat(T,{color:0x0d0b0a,roughness:.5});
+  const cap=(r,l)=>new T.CapsuleGeometry(r,l,4,sg-2);HQ.hg={p1:cap(.048,.09),p2:cap(.042,.12),p3:cap(.03,.11),long:cap(.074,.22),lock:cap(.022,.14),bun:new T.SphereGeometry(.056,sg,sg-4)};
+  return HQ};
+const BOOTS=['#141414','#f2f2f2','#1f4fd8','#e8e8e8','#ff5a36','#141414','#ffd23f','#7fdcff'];
+const hqPlayer=T=>{const H=hqBuild(T),B=H.B;
+  const root=new T.Object3D(),inner=new T.Object3D();inner.matrixAutoUpdate=false;root.add(inner);
+  const bone=(par,p,ord)=>{const b=new T.Bone();if(p)b.position.set(...p);if(ord)b.rotation.order=ord;par.add(b);return b};
+  const pelvis=bone(inner,[0,.93,0]),spine=bone(pelvis,null,'YZX'),neck=bone(spine,[0,.55,0],'ZYX'),head=bone(neck,[.012,.11,0]);
+  const legs=[],arms=[];for(const s of [-1,1]){const hip=bone(pelvis,[0,-.03,s*.092],'ZXY'),knee=bone(hip,[0,-.43,0]),ank=bone(knee,[0,-.42,0]);legs.push({hip,knee,ank});
+    const shd=bone(spine,[0,.44,s*.172],'ZXY'),el=bone(shd,[0,-.28,0],'YZX');arms.push({shd,el})}
+  const bones=[pelvis,spine,neck,head,legs[0].hip,legs[0].knee,legs[0].ank,legs[1].hip,legs[1].knee,legs[1].ank,arms[0].shd,arms[0].el,arms[1].shd,arms[1].el];
+  // own colour attribute; positions, normals and skin weights are shared by every player
+  const g=new T.BufferGeometry();for(const k of ['position','normal','skinIndex','skinWeight'])g.setAttribute(k,H.geo.attributes[k]);g.setIndex(H.geo.index);g.groups=H.geo.groups;
+  const col=new T.Float32BufferAttribute(new Float32Array(H.n*3),3);g.setAttribute('color',col);
+  const mesh=new T.SkinnedMesh(g,H.mats);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=!!CINE.Q.shadow;root.add(mesh);
+  root.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
+  // hair styles, all black: ponytail (three swinging joints), long hair, bun
+  const hm=(geo,par,p,r,s)=>{const m=new T.Mesh(geo,H.hairM);if(p)m.position.set(...p);if(r)m.rotation.set(...r);if(s)m.scale.set(...s);m.castShadow=true;par.add(m);return m};
+  const pony=new T.Object3D();pony.position.set(-.1,.07,0);head.add(pony);let pj=pony;const pjs=[];
+  [['p1',.048,.09],['p2',.042,.12],['p3',.03,.11]].forEach(([k,r,l])=>{const j=new T.Object3D();pj.add(j);hm(H.hg[k],j,[0,-(l/2+r*.5),0]);const nx=new T.Object3D();nx.position.set(0,-(l+r),0);j.add(nx);pjs.push(j);pj=nx});
+  const long=new T.Object3D();head.add(long);hm(H.hg.long,long,[-.075,-.12,0],[0,0,.18],[.78,1,1.3]);for(const s of [-1,1])hm(H.hg.lock,long,[0,-.07,s*.087],[0,0,.12]);
+  const bun=new T.Object3D();head.add(bun);hm(H.hg.bun,bun,[-.1,.085,0]);
+  const card=new T.Mesh(new T.BoxGeometry(.11,.16,.008),new T.MeshBasicMaterial({color:0xffd23f}));card.position.set(0,-.37,0);card.visible=false;arms[1].el.add(card);
+  const nf=new T.Mesh(new T.PlaneGeometry(.17,.17),cineMat(T,{transparent:true,roughness:.7})),nb=new T.Mesh(nf.geometry,cineMat(T,{transparent:true,roughness:.7}));
+  nf.position.set(.118,.3,0);nf.rotation.y=Math.PI/2;nb.position.set(-.103,.3,0);nb.rotation.y=-Math.PI/2;spine.add(nf);spine.add(nb);
+  const P={root,inner,pelvis,spine,neck,head,pjs,legs,arms,nf,nb,num:null,look:null,
+    setNum(n){n=n==null?'':String(n);if(P.num===n)return;P.num=n;for(const p of [nf,nb]){p.visible=!!n;if(n){p.material.map=cineNum(T,n);p.material.needsUpdate=true}}},
+    // one player's look: kit colours, skin tone, boots, hairstyle, height (all from the name, so it never changes between scenes)
+    setLook(d){const gk=d.K===GKK[0]||d.K===GKK[1],key=(d.o.name||'')+'|'+d.K.s+'|'+gk;if(P.look===key)return;P.look=key;
+      const hs=hashN(d.o.name||''),C=h=>rcol(T,h),skin=C(SKINS[hs%SKINS.length]),pal=[skin,C(d.K.s),C(d.K.d||'#ffffff'),C(d.K.sh),C(d.K.so),C(BOOTS[(hs>>>7)%BOOTS.length]),C('#1b1b1b'),C('#0d0b0a'),C('#f4f1ec'),C('#2a1a12'),C('#b5555f'),C('#0d0b0a'),gk?C('#f2f2f2'):skin];
+      const a=col.array;for(let i=0;i<H.n;i++){const c=pal[H.part[i]];a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}col.needsUpdate=true;
+      const st=['pony','long','bun'][(hs>>>5)%3];pony.visible=st==='pony';long.visible=st==='long';bun.visible=st==='bun';
+      P.h=d.o.name&&d.K!==REF?.95+((hs>>>11)%11)/100:1},
+    pose(x,z,yaw,Pz={}){const Lg=Object.assign({},PD.L,Pz.L),Rg=Object.assign({},PD.R,Pz.R),la=Object.assign({},PD.la,Pz.la),ra=Object.assign({},PD.ra,Pz.ra),t=Pz.t||0;
+      root.position.set(x,Pz.y||0,z);root.rotation.y=-yaw;root.scale.setScalar(P.h||1);
+      const pv=Pz.piv||[0,.93,0],Rm=Pz.rot||I3,m=new T.Matrix4().set(Rm[0][0],Rm[0][1],Rm[0][2],0,Rm[1][0],Rm[1][1],Rm[1][2],0,Rm[2][0],Rm[2][1],Rm[2][2],0,0,0,0,1);
+      inner.matrix.makeTranslation(pv[0],pv[1],pv[2]).multiply(m).multiply(new T.Matrix4().makeTranslation(-pv[0],-pv[1],-pv[2]));
+      pelvis.position.set(0,.93-(Pz.hip||0),0);spine.rotation.set(Pz.tilt||0,Pz.twist||0,-(Pz.lean||0));neck.rotation.set(0,Pz.turn||0,-(Pz.nod||0));
+      [Lg,Rg].forEach((g,i)=>{const s=i?1:-1,l=legs[i];l.hip.rotation.set(-s*g.ab,0,g.f);l.knee.rotation.set(0,0,-g.k);l.ank.rotation.set(0,0,g.a||0)});
+      [la,ra].forEach((a,i)=>{const s=i?1:-1,A=arms[i];A.shd.rotation.set(-s*a.ab,0,a.f);A.el.rotation.set(0,s*(a.r||0),a.e)});
+      card.visible=!!Pz.card;if(Pz.card)card.material.color.set(Pz.card);
+      const sw=Math.sin(t*7+(P.ph||0))*.25;pjs[0].rotation.set(sw*.6,0,.9);pjs[1].rotation.set(sw*.4,0,-.45);pjs[2].rotation.set(sw*.3,0,-.25);root.updateMatrixWorld(true)}};
+  return P};
+const hqDraw=(T,pool,A,dt,sk)=>{const bk=1-Math.exp(-dt*22);pool.forEach((a,i)=>{const d=A[i];a.root.visible=!!d;if(!d)return;a.ph=d.o.ph||0;a.setLook(d);a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num})};
+
 // pose blending: every joint eases toward its new target (about 45 ms), so phase changes never snap.
 // Fast swings such as kicks still land; a new scene or a different player snaps straight to the pose.
 const rigBlend=(a,key,k)=>{const J=a.blj||(a.blj=[a.spine,a.neck,...a.legs.flatMap(l=>[l.hip,l.knee,l.ank]),...a.arms.flatMap(m=>[m.shd,m.el])]);
@@ -1592,12 +1709,14 @@ CINE.render=(S,k,t)=>{
   if(cs.lag){const lg=CINE.lag;if(lg&&lg.s===S._id&&lg.i===cs.idx){const a=1-Math.exp(-dt*5);for(let j=0;j<3;j++){lg.t[j]+=(cs.t[j]-lg.t[j])*a}cs.t=lg.t.slice()}else CINE.lag={s:S._id,i:cs.idx,t:cs.t.slice()}}else CINE.lag=null;
   cam.fov=cs.fov*180/Math.PI;cam.updateProjectionMatrix();cam.position.set(cs.p[0],cs.p[1],cs.p[2]);cam.lookAt(cs.t[0],cs.t[1],cs.t[2]);
   const f=F.focus;CINE.key.position.set(f[0]+16,30,f[1]+20);CINE.key.target.position.set(f[0],0,f[1]);CINE.key.target.updateMatrixWorld();
-  {const d=vnrm([f[0]-cs.p[0],0,f[1]-cs.p[2]]);CINE.rim.position.set(f[0]+d[0]*25,9,f[1]+d[2]*25);CINE.rim.target.position.set(f[0],1,f[1]);CINE.rim.target.updateMatrixWorld()}
+  {const d=vnrm([f[0]-cs.p[0],0,f[1]-cs.p[2]]);CINE.rim.position.set(f[0]+d[0]*25,9,f[1]+d[2]*25);CINE.rim.target.position.set(f[0],1,f[1]);CINE.rim.target.updateMatrixWorld();CINE.camL.position.set(cs.p[0],cs.p[1]+1.5,cs.p[2]);CINE.camL.target.position.set(cs.t[0],cs.t[1],cs.t[2]);CINE.camL.target.updateMatrixWorld()}
   // players: rigged GLB clips for celebrations when a model is supplied, otherwise the instanced rig
   const A=F.actors,useG=!!CINE.glb&&S.type==='celebrate';
   for(const a of CINE.glbPool)a.root.visible=false;
   if(useG){while(CINE.glbPool.length<A.length){const a=cineGlbActor(T);sc.add(a.root);CINE.glbPool.push(a)}CINE.glbPool.forEach((a,i)=>{const d=A[i];a.root.visible=!!d;if(!d)return;a.root.position.set(d.x,d.P.y||0,d.z);a.root.rotation.y=-d.yaw+Math.PI/2;a.play(d.mode||'idle');a.mixer.update(dt)});rigDraw(T,CINE.pool,[],dt,S._id)}
+  else if(CINE.Q.hq){while(CINE.hqPool.length<A.length){const a=hqPlayer(T);sc.add(a.root);CINE.hqPool.push(a)}hqDraw(T,CINE.hqPool,A,dt,S._id);rigDraw(T,CINE.pool,[],dt,S._id)}
   else{while(CINE.pool.length<A.length){const a=rigPlayer(T);sc.add(a.root);CINE.pool.push(a)}rigDraw(T,CINE.pool,A,dt,S._id)}
+  if(useG||!CINE.Q.hq)for(const a of CINE.hqPool)a.root.visible=false;
   // ball, net, stretcher, crowd, confetti
   const bl=CINE.ball;bl.visible=!!F.ball;if(F.ball){bl.position.set(...F.ball.p);bl.rotation.set(F.ball.spin,F.ball.spin*.6,0)}
   const N=CINE.net;if(N){const pa=N.mesh.geometry.attributes.position,arr=pa.array,amp=F.ball&&F.ball.net?F.ball.net*.55:0;
@@ -1694,7 +1813,7 @@ const route=()=>{
   if(h==='match'){v='match';id=cur||'purahan'}else if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
   if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
   $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('hdr').hidden=v==='match';$('teams').hidden=v==='match';
-  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=(v==='match'?'Match day':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC'}
+  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management & Auction Game':(v==='match'?'Match day':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
   for(const n of ['lineup','stats','match']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   if(v==='stats')drawCards();

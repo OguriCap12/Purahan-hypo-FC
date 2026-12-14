@@ -2,7 +2,7 @@
 
 Live: https://hypo-fc.vercel.app
 
-Football lineups, player stats and match day for **Purahan Hypo FC** and **Atharv Hypothesis FC**.
+**HYPO FC – Football Management & Auction Game.** An original football management and squad-building game: player selection, formations, player stats, match simulation, tournaments and cinematic 3D match moments. Teams in the game include Purahan Hypo FC and Atharv Hypothesis FC.
 
 - Lineup editor with formations, tactics and OVR ratings
 - FIFA-style player stats pages
