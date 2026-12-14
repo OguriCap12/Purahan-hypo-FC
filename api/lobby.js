@@ -114,6 +114,14 @@ async function rpc(p) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  // GET /api/lobby?health=1: checks the match engine, the database function and the realtime channel (no secrets returned)
+  if (req.method === 'GET' && req.query && req.query.health) {
+    const h = { engine: false, db: false, realtime: null };
+    try { const E = engine(), t = E.TEAMS.filter(x => x.players.length >= 11); const r = E.playMatch(E.profileOf(t[0], null), E.profileOf(t[1], null), { seed: 1 }); h.engine = t.length >= 2 && r.end >= 91; } catch (e) { h.engineError = String(e.message || e); }
+    try { const j = await rpc({ club: 'purahan', code: 'HEALTH-CHECK', ip: 'health', action: 'state' }); h.db = j && j.ok === false && /not right/.test(j.error || ''); } catch { h.db = false; }
+    try { const r = await fetch(`${process.env.SUPABASE_URL}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ topic: 'hypo-health', event: 'changed', payload: {} }] }), signal: AbortSignal.timeout(2000) }); h.realtime = r.status; } catch (e) { h.realtime = 'error'; }
+    return res.status(200).json(h);
+  }
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return res.status(503).json({ ok: false, error: 'Online play is not configured' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
