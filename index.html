@@ -673,7 +673,7 @@ const REF={s:'#161616',d:'#000000',sh:'#161616',so:'#161616'},MED={s:'#f1f1f1',d
 const tag=(x,y,t,bg)=>{cx.font='700 2.4px Barlow, sans-serif';cx.textAlign='center';const w=cx.measureText(t).width+2;let fg='#fff';if(bg){const c=rgbOf(bg);if(c[0]*.299+c[1]*.587+c[2]*.114>150)fg='#111'}cx.fillStyle=bg||'rgba(0,0,0,.7)';cx.fillRect(x-w/2,y-2.6,w,3.4);if(bg){cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=.2;cx.strokeRect(x-w/2,y-2.6,w,3.4)}cx.fillStyle=fg;cx.fillText(t,x,y)};
 const banner=(t,c='#ffd23f',sub='')=>{cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(0,1.5,PW,sub?13:9);cx.font='800 7px "Barlow Condensed", sans-serif';cx.textAlign='center';cx.fillStyle=c;cx.fillText(t,PW/2,8);if(sub){cx.font='600 3px Barlow, sans-serif';cx.fillStyle='#fff';cx.fillText(sub,PW/2,12.6)}};
 const lerp=(a,b,k)=>a+(b-a)*k,cl=k=>Math.max(0,Math.min(1,k));
-const SCENE_MS={foul:2000,celebrate:2000,card:2700,stretcher:2600,fk:2300,pen:2100,corner:2400};
+const SCENE_MS={brawl:2700,foul:2000,celebrate:2000,card:2700,stretcher:2600,fk:2300,pen:2100,corner:2400};
 const pickN=(L,sd,n,ex=[],f=q=>q.p.role!=='GK')=>L.T2[sd].filter(q=>!q.off&&f(q)&&!ex.includes(q.p.name)).sort(()=>Math.random()-.5).slice(0,n).map(q=>({n:q.p.name,o:Math.round(q.p.e)}));
 const ovrOf=(L,sd,name)=>{const q=L.T2[sd].find(q=>q.p.name===name);return q?Math.round(q.p.e):''};
 const startScene=(L,S,ts)=>{const sd=S.side;S.mates=pickN(L,sd,2,[S.name,S.taker]);S.opps=pickN(L,1-sd,3);S.gk=(pickN(L,1-sd,1,[],q=>q.p.role==='GK')[0])||{n:'',o:''};S.o=ovrOf(L,sd,S.name);S.to=ovrOf(L,sd,S.taker);L.scene={...S,t0:ts,dur:SCENE_MS[S.type]}};
@@ -686,7 +686,9 @@ const setPiece=(L,e,ts)=>{
     startScene(L,{type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:kd,hurt:e.hurt,ca:Math.random()*Math.PI*2,mz:Math.random()<.5?1:-1},ts);return}
   if(e.k==='inj'&&!e.severe){say(e.txt,'info');return}
   if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');
-    startScene(L,{type:'card',side:e.side,name:e.pn,red,two:e.two,done:()=>{if(red&&q){q.off=true;if(L.poss===e.side&&L.hold===e.pi){L.hold=nearestOn(X,L.ball)}}}},ts);return}
+    const cs={type:'card',side:e.side,name:e.pn,red,two:e.two,done:()=>{if(red&&q){q.off=true;if(L.poss===e.side&&L.hold===e.pi){L.hold=nearestOn(X,L.ball)}}}};
+    // sometimes tempers flare first (more likely for a red). Only for show: it changes nothing in the match.
+    if(Math.random()<(red?.5:.25)){say(`Tempers flare after the foul! The players square up`,'def');startScene(L,{type:'brawl',side:e.side,name:e.pn,red},ts);L.next=cs}else startScene(L,cs,ts);return}
   if(e.k==='inj'){feed();say(e.txt,'lose');startScene(L,{type:'stretcher',side:e.side,name:e.pn,sub:e.sub&&e.sub.name,done:()=>{if(!q)return;if(e.sub){q.p=e.sub;say(`${e.sub.name} comes on for ${e.pn}`,'info')}else{q.off=true;if(L.poss===e.side&&L.hold===e.pi)L.hold=nearestOn(X,L.ball)}}},ts);return}
   if(e.k==='fk'||e.k==='pen'||e.k==='corner'){
     const tk=e.k==='corner'&&e.ti>=0?X[e.ti]:null;
@@ -759,7 +761,7 @@ const flush=()=>{drawShadows();drawBlobs();FACES.sort((a,b)=>b.z-a.z);cx.lineJoi
   const vg=cx.createRadialGradient(PW/2,PH/2,PH*.32,PW/2,PH/2,PW*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');cx.fillStyle=vg;cx.fillRect(0,0,PW,PH);
   cx.font='700 2.4px Barlow, sans-serif';const tg=OVL.filter(o=>o.t==='tag').sort((a,b)=>b.y-a.y);for(const o of tg)o.w=cx.measureText(o.s).width+2;
   for(let i=0;i<tg.length;i++)for(let j=0;j<i;j++){const a=tg[i],b=tg[j];if(Math.abs(a.x-b.x)<(a.w+b.w)/2+.3&&Math.abs(a.y-b.y)<3.8){a.y=b.y-3.9;j=-1}}
-  for(const o of OVL){if(o.t==='tag')tag(o.x,o.y,o.s,o.bg);else{cx.font=`800 ${o.sz}px "Barlow Condensed", sans-serif`;cx.textAlign='center';cx.lineWidth=o.sz*.14;cx.strokeStyle='rgba(0,0,0,.45)';cx.strokeText(o.s,o.x,o.y+o.sz*.35);cx.fillStyle='#fff';cx.fillText(o.s,o.x,o.y+o.sz*.35)}}OVL=[]};
+  for(const o of OVL){if(o.t==='tag')tag(o.x,Math.max(17.5,o.y),o.s,o.bg);else{cx.font=`800 ${o.sz}px "Barlow Condensed", sans-serif`;cx.textAlign='center';cx.lineWidth=o.sz*.14;cx.strokeStyle='rgba(0,0,0,.45)';cx.strokeText(o.s,o.x,o.y+o.sz*.35);cx.fillStyle='#fff';cx.fillText(o.s,o.x,o.y+o.sz*.35)}}OVL=[]};
 // ---------- Players: jointed bodies with knees, elbows, hair and faces ----------
 const SKIN='#c98b62',HAIR='#2b1a12',BOOT='#141414';
 const PD={L:{f:.03,ab:.05,k:.07,a:0},R:{f:-.02,ab:.05,k:.07,a:0},la:{f:.06,ab:.14,e:.32,r:0},ra:{f:.06,ab:.14,e:.32,r:0}};
@@ -860,6 +862,23 @@ const scene3D=(S,k,t)=>{
     for(const a of pl.actors)human(a.x,a.z,a.yaw,a.K,a.P,a.o);
     for(const q of pl.conf){const p=q.p,a2=q.a,s=.07;face([vadd(p,[Math.cos(a2)*s,0,Math.sin(a2)*s]),vadd(p,[0,s,0]),vadd(p,[-Math.cos(a2)*s,0,-Math.sin(a2)*s]),vadd(p,[0,-s,0])],q.c,null,true)}
     flush();banner(...pl.banner);return}
+  if(S.type==='brawl'){
+    CJ=.22;const o1=nm(S.opps&&S.opps[0]),o2=nm(S.opps&&S.opps[1]),o3=nm(S.opps&&S.opps[2]),pull=C3(k,.58,.85);
+    if(S.v==null)S.v=Math.random()<.5?1:-1;const v=S.v,ph=Math.sin(t*5.5),push=ph>0;
+    const cam=[52.5+Math.cos(1.2+k*.5)*6.4,2,34+Math.sin(1.2+k*.5)*6.4];camSet(shk(cam,t,.08),[52.4,1.05,34.2],.8);world(t);
+    // main pair: shoving back and forth, pulled apart at the end
+    const g=pull*1.3,ax=52-g*.6,bx=53.05+g*.6+(push?.12:-.05),dz=34;
+    human(ax-(push?0:.12),dz,0,kit,push?{t,lean:.3,la:{f:1.55,ab:.3,e:.15},ra:{f:1.55,ab:.3,e:.15},L:{f:.35,k:.3},R:{f:-.35,k:.2}}:{t,lean:-.25,la:{f:.6,ab:.9,e:.4},ra:{f:.6,ab:.9,e:.4},L:{f:-.25,k:.2},R:{f:.3,k:.4}},{name:S.name,num:S.o});
+    human(bx,dz+.15,Math.PI,ok,push?{t,lean:-.3,la:{f:.5,ab:1,e:.4},ra:{f:.5,ab:1,e:.4},L:{f:.3,k:.4},R:{f:-.2,k:.2}}:{t,lean:.3,la:{f:1.55,ab:.3,e:.15},ra:{f:1.55,ab:.3,e:.15},L:{f:.35,k:.3}},{name:o1.n,num:o1.o,ph:1});
+    // second pair grappling
+    if(m1.n&&o2.n){const gx=50.9-g*.4,tw=Math.sin(t*4)*.35;human(gx,35.5*1+v*0,.35,kit,{t,twist:tw,lean:.2,la:{f:1.35,ab:.55,e:.95},ra:{f:1.35,ab:.55,e:.95},L:{f:.3,k:.35},R:{f:-.25,k:.25}},{name:m1.n,num:m1.o,ph:2});
+      human(gx+.75,35.85,Math.PI+.35,ok,{t,twist:-tw,lean:.2,la:{f:1.35,ab:.55,e:.95},ra:{f:1.35,ab:.55,e:.95},L:{f:.3,k:.35},R:{f:-.25,k:.25}},{name:o2.n,num:o2.o,ph:3})}
+    // teammate runs in and drags the booked player away
+    if(m2.n){const rp=[lerp(48,ax-.65,ease(C3(k,.2,.55))),lerp(31.5,33.6,ease(C3(k,.2,.55)))];human(rp[0],rp[1],facing(rp,[ax,dz]),kit,k<.55?run(t*11,1,t):{t,lean:-.3,la:{f:1.3,ab:.4,e:.6},ra:{f:1.3,ab:.4,e:.6},L:{f:-.3,k:.3},R:{f:.2,k:.4}},{name:m2.n,num:m2.o,ph:4})}
+    if(o3.n){const op=[lerp(57,bx+.7,ease(C3(k,.3,.62))),lerp(37,34.6,ease(C3(k,.3,.62)))];human(op[0],op[1],facing(op,[bx,dz]),ok,k<.62?run(t*11+1,1,t):argue(t),{name:o3.n,num:o3.o,ph:5})}
+    // referee rushes in to separate them
+    const rf=[lerp(46.5,52.5,ease(C3(k,.25,.6))),lerp(30.5,33.2,ease(C3(k,.25,.6)))];human(rf[0],rf[1],facing(rf,[52.5,34]),REF,k<.6?run(t*11+2,1,t):{t,la:{f:.3,ab:1.5,e:.1},ra:{f:.3,ab:1.5,e:.1},nod:Math.sin(t*6)*.1},{name:'Referee'});
+    flush();banner('SCUFFLE!','#ff4d4d',k<.58?`Tempers flare: ${S.name} and ${o1.n||'the opponents'} square up`:'The referee pulls them apart');return}
   if(S.type==='card'){
     const red=S.red,arg=k>.1&&k<.72;let pp=[53.9,34],yw=Math.PI,pose;
     if(k<.1)pose=stand(t);else if(k<.3){const w=C3(k,.1,.3);pp=[lerp(53.9,52.75,w),34];pose=walk(t*9,1,t)}else if(arg){pp=[52.75,34];pose=argue(t)}
