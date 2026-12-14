@@ -1,0 +1,206 @@
+// HYPO MATCH online lobbies. The browser sends its club and club code with every request; the database function
+// lobby_act() checks the code again and owns every change of state. This function adds what needs the match engine:
+// checking a lineup against the real squad, drawing fixtures, seeding matches, checking in-match changes and
+// working out final results. It runs the same engine code as the page (api/_engine.js).
+import crypto from 'node:crypto';
+import { engine } from './_engine.js';
+
+const MS_MIN = +process.env.LOBBY_MS_MIN || 2000;     // one match minute lasts 2 seconds: 90 minutes in 3 minutes, plus half-time
+const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
+const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
+const ACTIONS = new Set(['create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
+const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// a lineup sent by a manager, checked against their club's real squad and rebuilt from scratch (nothing else is kept)
+export function cleanSetup(E, club, d) {
+  const t = E.TEAMS.find(x => x.id === club);
+  if (!t) return { error: 'Unknown club' };
+  const n = t.players.length, isP = v => Number.isInteger(v) && v >= 0 && v < n;
+  if (!d || typeof d !== 'object') return { error: 'Not a valid lineup' };
+  if (!Number.isInteger(d.f) || !E.F[d.f]) return { error: 'Pick a formation' };
+  if (!Number.isInteger(d.t) || !E.T[d.t]) return { error: 'Pick a tactic' };
+  if (!Array.isArray(d.xi) || d.xi.length !== 11 || !d.xi.every(isP) || new Set(d.xi).size !== 11)
+    return { error: 'Your starting XI needs 11 different players' };
+  const rest = [...Array(n).keys()].filter(i => !d.xi.includes(i));
+  const bench = Array.isArray(d.bench) ? d.bench.filter(v => v !== null) : [];
+  if (bench.length !== rest.length || !bench.every(isP) || !rest.every(i => bench.includes(i)))
+    return { error: 'Every player who is not starting must be a substitute' };
+  const s = { t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice() };
+  if (d.tx && typeof d.tx === 'object') { s.tx = E.txFix(d.tx); if (d.txc) s.txc = 1; }
+  for (const k of ['cap', 'pk', 'fk', 'ck']) if (d[k] != null) { if (!isP(d[k])) return { error: 'Choose a player from your squad' }; s[k] = d[k]; }
+  if (d.pi && typeof d.pi === 'object') {
+    const pi = {};
+    for (const [k, v] of Object.entries(d.pi)) {
+      const i = +k;
+      if (!isP(i) || !Array.isArray(v) || v.length !== 3 || !v.every(x => x === -1 || x === 0 || x === 1)) return { error: 'Not a valid player instruction' };
+      if (v.some(x => x)) pi[i] = v.slice();
+    }
+    if (Object.keys(pi).length) s.pi = pi;
+  }
+  return { setup: s };
+}
+
+// fixtures: one match for two clubs; a mini league (everyone plays everyone once, a bye each round when the number is odd);
+// or a knockout (winners go through; with an odd number one club gets a bye)
+export function drawFixtures(format, clubs) {
+  const c = shuffle(clubs.slice());
+  if (format === 'single') return [{ r: 1, a: c[0], b: c[1], st: 'pending' }];
+  if (format === 'knockout') return pairRound(1, c);
+  const list = c.length % 2 ? [...c, null] : c, n = list.length, out = [];
+  let rot = list.slice(1);
+  for (let r = 1; r < n; r++) {
+    const ring = [list[0], ...rot];
+    for (let i = 0; i < n / 2; i++) {
+      let a = ring[i], b = ring[n - 1 - i];
+      if ((r + i) % 2) [a, b] = [b, a];
+      if (a === null || b === null) out.push({ r, a: a ?? b, b: null, st: 'bye' });
+      else out.push({ r, a, b, st: 'pending' });
+    }
+    rot = [rot[rot.length - 1], ...rot.slice(0, -1)];
+  }
+  return out;
+}
+export function pairRound(r, clubs) {
+  const out = [];
+  for (let i = 0; i + 1 < clubs.length; i += 2) out.push({ r, a: clubs[i], b: clubs[i + 1], st: 'pending' });
+  if (clubs.length % 2) out.push({ r, a: clubs[clubs.length - 1], b: null, st: 'bye' });
+  return out;
+}
+
+const tlOf = (PA, PB, mt) => [[[0, PA.tx], ...(mt.tl[0] || [])], [[0, PB.tx], ...(mt.tl[1] || [])]];
+export function runMatch(E, mt, subs = mt.subs, tl = mt.tl) {
+  const A = E.TEAMS.find(t => t.id === mt.home), B = E.TEAMS.find(t => t.id === mt.away);
+  const PA = E.profileOf(A, mt.home_setup), PB = E.profileOf(B, mt.away_setup);
+  const r = E.playMatch(PA, PB, { seed: Number(mt.seed), tl: tlOf(PA, PB, { tl }), subs });
+  return { PA, PB, r };
+}
+export const minuteAt = (mt, now) => {
+  const w = now - mt.start_at;
+  return w < 0 ? 0 : w < 45 * mt.ms_min ? w / mt.ms_min : w < 45 * mt.ms_min + mt.ht_ms ? 45 : (w - mt.ht_ms) / mt.ms_min;
+};
+export function resultOf(E, mt, format) {
+  const { r } = runMatch(E, mt);
+  const res = { ga: r.ga, gb: r.gb, pa: null, pb: null, w: r.ga > r.gb ? mt.home : r.gb > r.ga ? mt.away : null };
+  if (res.w === null && format === 'knockout') { const [pa, pb] = E.shootout(Number(mt.seed)); res.pa = pa; res.pb = pb; res.w = pa > pb ? mt.home : mt.away; }
+  return res;
+}
+// what comes after a finished round: the next knockout round from the winners (league rounds were drawn at the start)
+export function nextRound(lobby) {
+  const fx = lobby.fixtures, r = lobby.round;
+  if (lobby.format !== 'knockout') return [];
+  const win = fx.filter(f => f.r === r).map(f => f.st === 'bye' ? f.a : (f.st === 'done' || f.st === 'wo') ? f.w : null).filter(Boolean);
+  return win.length > 1 ? pairRound(r + 1, win) : [];
+}
+
+async function rpc(p) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
+  const r = await fetch(`${url}/rest/v1/rpc/lobby_act`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) { console.error('lobby rpc', p.action, r.status, j); throw new Error('db'); }
+  return j;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return res.status(503).json({ ok: false, error: 'Online play is not configured' });
+  let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+  b = b || {};
+  const { action, club, code } = b;
+  if (!ACTIONS.has(action) || !str(club, 24) || !/^[a-z0-9-]{2,24}$/.test(club) || !str(code)) return res.status(400).json({ ok: false, error: 'Bad request' });
+  if (JSON.stringify(b).length > 30000) return res.status(413).json({ ok: false, error: 'Too large' });
+  const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '?').split(',')[0].trim().slice(0, 64);
+  const base = { club, code, ip };
+  const send = j => res.status(200).json(j);
+  try {
+    const E = engine();
+    if (action === 'state') {
+      let s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
+      if (s.ok && s.lobby) s = await upkeep(E, base, s);
+      return send(s);
+    }
+    if (action === 'create' || action === 'leave' || action === 'unready' || action === 'close' || action === 'rematch')
+      return send(await rpc({ ...base, action, lobby: str(b.lobby, 40) ? b.lobby : undefined }));
+    if (action === 'join') {
+      if (!str(b.lobby_code, 12)) return send({ ok: false, error: 'Type the lobby code' });
+      return send(await rpc({ ...base, action, lobby_code: b.lobby_code }));
+    }
+    if (action === 'chat') {
+      if (!str(b.text, 300)) return send({ ok: false, error: 'Messages are 1 to 300 characters' });
+      return send(await rpc({ ...base, action, text: b.text }));
+    }
+    if (action === 'remove') return send(await rpc({ ...base, action, target: String(b.target || '') }));
+    if (action === 'settings') return send(await rpc({ ...base, action, max: Number.isInteger(b.max) ? b.max : undefined, format: ['single', 'knockout', 'league'].includes(b.format) ? b.format : undefined }));
+    if (action === 'prep' || action === 'ready') {
+      const c = cleanSetup(E, club, b.data);
+      if (c.error) return send({ ok: false, error: c.error });
+      return send(await rpc({ ...base, action, data: c.setup }));
+    }
+    if (action === 'prepare') {
+      const s = await rpc({ ...base, action: 'state' });
+      if (!s.ok) return send(s);
+      if (!s.lobby) return send({ ok: false, error: 'You are not in a lobby' });
+      if (s.lobby.status !== 'OPEN') return send(s);
+      const clubs = s.members.filter(m => m.active).map(m => m.club);
+      if (clubs.length < 2) return send({ ok: false, error: 'You need at least one more club to play' });
+      if (s.lobby.format === 'single' && clubs.length !== 2) return send({ ok: false, error: 'A single match is for exactly two clubs. Choose knockout or mini league for more' });
+      return send(await rpc({ ...base, action, clubs, fixtures: drawFixtures(s.lobby.format, clubs) }));
+    }
+    if (action === 'start') {
+      const s = await rpc({ ...base, action: 'state' });
+      if (!s.ok) return send(s);
+      if (!s.lobby) return send({ ok: false, error: 'You are not in a lobby' });
+      if (s.lobby.status === 'STARTING' || s.lobby.status === 'IN_MATCH') return send(s);
+      const matches = s.lobby.fixtures.filter(f => f.r === s.lobby.round && f.st === 'pending').map(f => {
+        const seed = crypto.randomInt(0, 2 ** 32);
+        return { a: f.a, b: f.b, seed, end_min: 91 + Math.floor(E.mulberry32(seed)() * 5) };   // the engine's first draw is the added time
+      });
+      return send(await rpc({ ...base, action, matches, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS }));
+    }
+    if (action === 'change') {
+      const s = await rpc({ ...base, action: 'state' });
+      if (!s.ok) return send(s);
+      if (!s.lobby) return send({ ok: false, error: 'You are not in a lobby' });
+      const mt = s.matches.find(m => m.id === b.match);
+      if (!mt || mt.status !== 'LIVE') return send({ ok: false, error: 'That match is over' });
+      const side = mt.home === club ? 0 : mt.away === club ? 1 : -1;
+      if (side < 0) return send({ ok: false, error: 'You can only change your own club' });
+      const now = s.now, cur = minuteAt(mt, now);
+      // a change starts a little after it is made, so every device hears about it before that minute is shown
+      const minute = Math.max(2, cur >= 45 && now - mt.start_at < 45 * mt.ms_min + mt.ht_ms ? 46 : Math.floor(cur) + 3);
+      if (minute >= mt.end_min) return send({ ok: false, error: 'Too late for that change' });
+      if (b.kind === 'tx') {
+        if (!b.entry || typeof b.entry !== 'object') return send({ ok: false, error: 'Not a valid change' });
+        return send(await rpc({ ...base, action, match: mt.id, kind: 'tx', entry: E.txFix(b.entry), minute }));
+      }
+      if (b.kind === 'sub') {
+        const e = b.entry;
+        if (!Array.isArray(e) || e.length !== 2 || !e.every(Number.isInteger)) return send({ ok: false, error: 'Not a valid substitution' });
+        // allowed only if the engine really makes this substitution (player still on, sub still on the bench, subs left)
+        const subs = JSON.parse(JSON.stringify(mt.subs)); subs[side].push([minute, e[0], e[1]]);
+        const count = r => r.ev.filter(x => x.k === 'sub' && x.side === side && x.m === minute && x.pi === e[0] && x.sub && x.sub.pid === e[1]).length;
+        if (count(runMatch(E, mt, subs).r) !== count(runMatch(E, mt).r) + 1)
+          return send({ ok: false, error: 'That substitution is not possible (player off, already used, or no subs left)' });
+        return send(await rpc({ ...base, action, match: mt.id, kind: 'sub', entry: e, minute }));
+      }
+      return send({ ok: false, error: 'Not a valid change' });
+    }
+    return send({ ok: false, error: 'Unknown action' });
+  } catch (e) {
+    console.error('lobby api', action, e);
+    return res.status(502).json({ ok: false, error: 'The server could not be reached. Try again' });
+  }
+}
+
+// results once the final whistle has gone, then the next round (or the end)
+async function upkeep(E, base, s) {
+  const L = s.lobby;
+  const due = s.matches.filter(m => m.status === 'LIVE' && s.now >= m.start_at + m.end_min * m.ms_min + m.ht_ms);
+  if (due.length) s = await rpc({ ...base, action: 'finish', lobby: L.id, results: due.map(m => ({ match: m.id, result: resultOf(E, m, L.format) })) });
+  const l2 = s.lobby;
+  if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0
+      && !l2.fixtures.some(f => f.r === l2.round && (f.st === 'pending' || f.st === 'live')))
+    s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, next: nextRound(l2) });
+  return s;
+}
