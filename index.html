@@ -62,7 +62,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <nav class="chips teams" id="teams" aria-label="Teams"></nav>
-<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Match</a></nav>
+<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Hypo Match</a></nav>
 <header id="hdr">
   <div>
     <h2 class="th" id="tname">Purahan Hypo FC</h2>
@@ -260,7 +260,7 @@ ol .n{font-weight:600;text-align:end}
 .res{margin-top:12px;font-size:15px;color:var(--mut)}
 .res b{color:var(--ink)}
 </style>
-<div class="mh"><h2 class="th">Match day</h2><p class="sub">Pick two teams. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
+<div class="mh"><h2 class="th">Hypo Match</h2><p class="sub">Pick two teams. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
 <div class="pick"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
 <div class="tm" id="tm"></div>
 <div class="odds" id="odds"></div>
@@ -352,19 +352,19 @@ players:[
 ['Sophs',95,'RW',[96,93,90,96,52,80],'Right',4,5],
 ['Oguri',86,'CF',[93,92,84,86,48,66],'Right',4,4],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
-{id:'aarav',name:'Aarav Hypothesis FC',male:['Daksh','Tanz'],
-alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CDM CM','Aadya A.':'LW ST',Inju:'CF LW',Daksh:'CF',Tanz:'CDM',Ananya:'CAM',Aditi:'RW',Jigisha:'LB'},
+{id:'aarav',name:'Aarav Hypothesis FC',mgr:'Veshali',male:['Daksh','Tanz'],
+alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CDM CM','Aadya A.':'LW ST',Inju:'CF LW',Daksh:'CF',Kashvi:'CDM',Ananya:'CAM',Aditi:'RW',Jigisha:'LB'},
 players:[
-['Kashvi',80,'GK',[81,78,72,83,52,79],'Right',3,1,'Kashvi (Qgis)'],
+['Tanz',82,'GK',[83,81,74,84,55,80],'Right',3,1],
 ['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
 ['Rabiya',79,'CB',[72,62,78,74,79,78],'Right',3,3],
-['Jigisha',78,'CB',[70,46,64,62,80,79],'Right',3,2],
+['Jigisha',79,'CB',[72,48,66,64,82,81],'Right',3,2],
 ['Leesh',77,'RB',[83,50,70,73,74,70],'Right',3,3],
 ['Aadya A.',84,'LM',[86,85,72,82,35,76],'Right',4,4,'Aadya Aarya'],
-['Ananya',80,'CM',[75,74,82,80,64,70],'Right',3,3],
-['Tanz',80,'CM',[76,70,78,74,76,82],'Right',3,3],
-['Aditi',79,'RM',[84,74,76,80,46,64],'Right',3,3],
-['Daksh',82,'ST',[85,84,68,78,40,82],'Right',3,3],
+['Ananya',82,'CM',[78,82,85,84,64,70],'Right',3,3],
+['Kashvi',81,'CM',[76,80,83,81,74,76],'Right',3,3,'Kashvi (Qgis)'],
+['Aditi',81,'RM',[87,79,78,83,48,66],'Right',3,3],
+['Daksh',84,'ST',[89,89,72,83,40,82],'Right',3,3],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY,ALT;
@@ -1831,7 +1831,7 @@ const route=()=>{
   if(h==='match'){v='match';id=cur||'purahan'}else if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
   if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
   $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('hdr').hidden=v==='match';$('teams').hidden=v==='match';
-  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management & Auction Game':(v==='match'?'Match day':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
+  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management & Auction Game':(v==='match'?'Hypo Match':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
   for(const n of ['lineup','stats','match']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   if(v==='stats')drawCards();
