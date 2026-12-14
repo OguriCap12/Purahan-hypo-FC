@@ -1235,6 +1235,7 @@ const AUD={ctx:null,bed:null,
   }catch(e){}}};
 // ----- static stadium (built once per visit to the match page) -----
 // Low profile uses Lambert shading (much cheaper per pixel on weak phone GPUs); others use PBR
+window.__AUD=AUD;
 const cineMat=(T,o={})=>{if(CINE.prof!=='low')return new T.MeshStandardMaterial(o);const {roughness,metalness,...r}=o;return new T.MeshLambertMaterial(r)};
 // reduced-motion preference: no handheld sway or impact shake (accessible-animation, tier 1)
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
@@ -1948,13 +1949,14 @@ const draw2D=(L,ts)=>{
 };
 const tick=ts=>{
   const L=live;if(!L)return;
-  if(L.scene){const S=L.scene;if(L.skipReq){L.skipReq=false;S.t0=Math.min(S.t0,ts-FADE-S.dur)}const el=ts-S.t0;if(L.rts)L.t0+=ts-L.rts;L.rts=ts;
+  if(L.scene){const S=L.scene;if(L.skipReq){L.skipReq=false;S.t0=Math.min(S.t0,ts-FADE-S.dur)}if(L.rts&&ts-L.rts>250)S.t0+=ts-L.rts-16;const el=ts-S.t0;if(L.rts)L.t0+=ts-L.rts;L.rts=ts;
     if(el<FADE){draw2D(L,ts);black(el/FADE)}
     else{const k=(el-FADE)/S.dur;
       if(k>=1){CINE.hide();L.scene=null;S.done&&S.done();L.fadeIn=ts;if(L.next){const n=L.next;L.next=null;startScene(L,n,ts)}draw2D(L,ts);black(1)}
       else{let ok3=false;if(CINE.can(S)){try{CINE.show();CINE.render(S,k,(el-FADE)/1000);ok3=true}catch(err){CINE.fail(err)}}if(!ok3){CINE.hide();if(S.type==='ceremony'){S.t0=ts-FADE-S.dur;cx.fillStyle='#000';cx.fillRect(0,0,PW,PH)}else scene3D(S,k,(el-FADE)/1000)}const ms=el-FADE,fi=Math.min(450,S.dur*.14);black(ms<fi?1-ms/fi:S.dur-ms<fi?1-(S.dur-ms)/fi:0)}}
     raf=requestAnimationFrame(tick);return}
   if(L.cer){L.cer=0;startScene(L,{type:'ceremony',side:0,name:'',teams:cerTeams(L),done:()=>AUD.play('whistle')},ts);raf=requestAnimationFrame(tick);return}
+  if(L.rts&&ts-L.rts>250)L.t0+=ts-L.rts-16;   // came back from the background: drop the missed time
   if(L.rts)L.lastT=L.now||0;L.rts=ts;
   if(ts-(L.lbT||0)>1000){L.lbT=ts;drawLive()}   // live leaderboard, refreshed once a second
   if(L.next&&!L.act){const n=L.next;L.next=null;startScene(L,n,ts);raf=requestAnimationFrame(tick);return}
@@ -2019,6 +2021,14 @@ const route=()=>{
 $('teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.id+(location.hash.endsWith('stats')?'-stats':'')});
 addEventListener('hashchange',route);route();
 }
+</script>
+<script>
+// pause all sound while the app is in the background, resume on return
+document.addEventListener('visibilitychange',()=>{try{const A=window.__AUD;if(!A||!A.ctx)return;if(document.hidden)A.ctx.suspend();else if(A.on())A.ctx.resume()}catch(e){}});
+// an unexpected error never leaves a frozen page: a small card offers to reload (saved league and lineups are kept)
+(()=>{let shown=0;const card=msg=>{if(shown)return;shown=1;try{console.error('HYPO FC error:',msg);const d=document.createElement('div');d.setAttribute('role','alertdialog');d.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;background:#141a24;color:#fff;border:1px solid #ff5a36;border-radius:14px;padding:14px 16px;max-width:92vw;font:600 15px Barlow,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:12px;align-items:center';
+  d.innerHTML='<span>Something went wrong. Your league and lineups are saved.</span><button style="background:#ff5a36;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit">Reload</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}catch(e){}};
+  addEventListener('error',e=>{if(e&&e.target&&e.target!==window)return;card(e&&e.message)});addEventListener('unhandledrejection',e=>card(e&&e.reason&&e.reason.message))})();
 </script>
 </body>
 </html>
