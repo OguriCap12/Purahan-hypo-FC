@@ -382,11 +382,13 @@ players:[
 ['Aditi',81,'RM',[87,79,78,83,48,66],'Right',3,3],
 ['Daksh',84,'ST',[89,89,72,83,40,82],'Right',3,3],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
-{id:'devesh',name:'Devesh Hypothesis FC',kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
+{id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',cap:'Sunya',kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
 ['Somz',73,'CB',[66,44,62,60,76,77],'Right',3,2],
 ['Samz',74,'LB',[78,50,68,70,73,70],'Left',3,2],
 ['Anshi',73,'CM',[70,68,76,74,66,70],'Right',3,3],
-['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5]]}
+['Anderson',76,'CDM',[70,64,76,72,78,79],'Right',3,3],
+['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5],
+['Haaland',82,'ST',[86,88,64,76,40,86],'Left',3,3]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY,ALT;
 // Rating drop when playing out of position: distance on the pitch between positions.
@@ -438,7 +440,7 @@ const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const cls=v=>v>=80?'hi':v>=70?'md':'lo';
 // a squad with fewer than 11 players goes into the slots of their own positions first, so the gaps are where nobody plays
 const fitXI=(pos,n)=>{if(n>=11)return [...Array(11)].map((_,i)=>i);const sl=F[0].slots.map(x=>x.p),xi=Array(11).fill(null),line=q=>q==='GK'?0:/B$/.test(q)?1:/M$/.test(q)?2:3;
-  for(let i=0;i<n;i++){let k=sl.findIndex((q,j)=>xi[j]===null&&q===pos[i]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&line(q)===line(pos[i]));if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q!=='GK');if(k>=0)xi[k]=i}return xi};
+  const near={CDM:'CM',CAM:'CM',LW:'LM',RW:'RM',CF:'ST',LWB:'LB',RWB:'RB'};for(let i=0;i<n;i++){let k=sl.findIndex((q,j)=>xi[j]===null&&q===pos[i]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q===near[pos[i]]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&line(q)===line(pos[i]));if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q!=='GK');if(k>=0)xi[k]=i}return xi};
 const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11));return {t:0,f:0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
 let st;
 const loadTeam=id=>{
