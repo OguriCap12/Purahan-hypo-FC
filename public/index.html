@@ -1427,6 +1427,13 @@ CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';
     const cam=new T.PerspectiveCamera(46,105/68,.1,500);
     Object.assign(CINE,{R,sc,cam});
     cineWorld(T,sc,Q);rigInit(T,sc,Q);
+    // soft studio reflections on skin, kits and boots (balanced and high), and on high also ambient occlusion: the
+    // contact shadows under arms, between legs and where players stand close. Ideas from the teardown kit's stage (MIT).
+    if(Q.hq)try{const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new RoomEnvironment(R),.04).texture;pm.dispose();R.toneMappingExposure=1.12}catch(e){}
+    if(prof==='high')try{const [{EffectComposer},{RenderPass},{GTAOPass},{OutputPass}]=await Promise.all(['EffectComposer','RenderPass','GTAOPass','OutputPass'].map(n=>import('three/addons/postprocessing/'+n+'.js')));
+      const comp=new EffectComposer(R,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));comp.addPass(new RenderPass(sc,cam));
+      const ao=new GTAOPass(sc,cam,4,4);ao.blendIntensity=.75;ao.updateGtaoMaterial({radius:.4,distanceExponent:1.4,thickness:1,scale:1,samples:12,distanceFallOff:1,screenSpaceRadius:false});
+      comp.addPass(ao);comp.addPass(new OutputPass());CINE.comp=comp;CINE.aoOn=true}catch(e){CINE.comp=null}
     // Optional rigged model: drop a GLB at models/player.glb and its clips are used for celebrations.
     try{const h=await fetch('models/player.glb',{method:'HEAD'});
       if(h.ok&&/model|octet|gltf|binary/.test(h.headers.get('content-type')||'model')){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const SU=await import('three/addons/utils/SkeletonUtils.js');
@@ -1470,7 +1477,7 @@ const AUD={ctx:null,bed:null,
 // ----- static stadium (built once per visit to the match page) -----
 // Low profile uses Lambert shading (much cheaper per pixel on weak phone GPUs); others use PBR
 window.__AUD=AUD;
-const cineMat=(T,o={})=>{if(CINE.prof!=='low')return new T.MeshStandardMaterial(o);const {roughness,metalness,...r}=o;return new T.MeshLambertMaterial(r)};
+const cineMat=(T,o={})=>{if(CINE.prof!=='low')return new T.MeshStandardMaterial({envMapIntensity:.28,...o});const {roughness,metalness,...r}=o;return new T.MeshLambertMaterial(r)};
 // reduced-motion preference: no handheld sway or impact shake (accessible-animation, tier 1)
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const cineTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c};
@@ -1723,15 +1730,26 @@ const hqPlayer=T=>{const H=hqBuild(T),B=H.B;
       card.visible=!!Pz.card;if(Pz.card)card.material.color.set(Pz.card);
       const sw=Math.sin(t*7+(P.ph||0))*.25;pjs[0].rotation.set(sw*.6,0,.9);pjs[1].rotation.set(sw*.4,0,-.45);pjs[2].rotation.set(sw*.3,0,-.25);root.updateMatrixWorld(true)}};
   return P};
-const hqDraw=(T,pool,A,dt,sk)=>{const bk=1-Math.exp(-dt*22);pool.forEach((a,i)=>{const d=A[i];a.root.visible=!!d;if(!d)return;a.ph=d.o.ph||0;a.setLook(d);a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num})};
+const hqDraw=(T,pool,A,dt,sk)=>{const bk=1-Math.exp(-dt*22);pool.forEach((a,i)=>{const d=A[i];a.root.visible=!!d;if(!d)return;a.ph=d.o.ph||0;a.setLook(d);a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);grounded(T,a,d.P);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num})};
 
 // pose blending: every joint eases toward its new target (about 45 ms), so phase changes never snap.
 // Fast swings such as kicks still land; a new scene or a different player snaps straight to the pose.
-const rigBlend=(a,key,k)=>{const J=a.blj||(a.blj=[a.spine,a.neck,...a.legs.flatMap(l=>[l.hip,l.knee,l.ank]),...a.arms.flatMap(m=>[m.shd,m.el])]);
-  if(a.bk!==key||!a.bp){a.bk=key;a.bp=J.map(j=>[j.rotation.x,j.rotation.y,j.rotation.z]);a.by=a.pelvis.position.y;return}
-  J.forEach((j,i)=>{const p=a.bp[i],r=j.rotation;p[0]+=(r.x-p[0])*k;p[1]+=(r.y-p[1])*k;p[2]+=(r.z-p[2])*k;r.set(p[0],p[1],p[2])});a.by+=(a.pelvis.position.y-a.by)*k;a.pelvis.position.y=a.by;a.root.updateMatrixWorld(true)};
+// Pose smoothing with critically damped springs (Daniel Holden's spring-damper, MIT licence, as used in NVIDIA
+// MotionBricks): each joint chases its target with momentum, so one movement flows into the next without snapping
+// or easing in a straight line. A new scene or a different player still snaps straight to the pose.
+const SPR=4*Math.LN2/.055/2,spring=(x,v,g,dt)=>{const j0=x-g,j1=v+j0*SPR,e=Math.exp(-SPR*dt);return [e*(j0+j1*dt)+g,e*(v-j1*SPR*dt)]};
+const rigBlend=(a,key,k)=>{const J=a.blj||(a.blj=[a.spine,a.neck,...a.legs.flatMap(l=>[l.hip,l.knee,l.ank]),...a.arms.flatMap(m=>[m.shd,m.el])]),dt=Math.min(.05,CINE.dt||.016);
+  if(a.bk!==key||!a.bp){a.bk=key;a.bp=J.map(j=>[j.rotation.x,j.rotation.y,j.rotation.z,0,0,0]);a.by=a.pelvis.position.y;a.bv=0;a.gy=0;a.gv=0;return}
+  J.forEach((j,i)=>{const p=a.bp[i],r=j.rotation,g=[r.x,r.y,r.z];for(let c=0;c<3;c++){const q=spring(p[c],p[c+3],g[c],dt);p[c]=q[0];p[c+3]=q[1]}r.set(p[0],p[1],p[2])});
+  {const q=spring(a.by,a.bv||0,a.pelvis.position.y,dt);a.by=q[0];a.bv=q[1];a.pelvis.position.y=a.by}a.root.updateMatrixWorld(true)};
+// Feet on the grass: after posing, the body is raised or lowered so the lower foot meets the ground (no floating or
+// sinking feet). Skipped for players lying down, kneeling or in the air. The correction is itself spring-smoothed.
+const grounded=(T,a,Pz)=>{if(!a.legs||!a.legs[0].ank||Pz.rot||(Pz.hip||0)>.12||(Pz.y||0)>.2){a.gy=0;a.gv=0;return}
+  const V=CINE.gv||(CINE.gv=[new T.Vector3(),new T.Vector3()]),h=a.h||1;a.legs[0].ank.getWorldPosition(V[0]);a.legs[1].ank.getWorldPosition(V[1]);
+  const gap=Math.min(V[0].y,V[1].y)-(a.root.position.y+.05*h),q=spring(a.gy||0,a.gv||0,Math.max(-.14,Math.min(.14,-gap)),Math.min(.05,CINE.dt||.016));
+  a.gy=q[0];a.gv=q[1];a.root.position.y+=a.gy;a.root.updateMatrixWorld(true)};
 const rigDraw=(T,pool,A,dt=0,sk='')=>{for(const k in RIG)RIG[k].n=0;const Q=CINE.Q,bk=1-Math.exp(-dt*22);
-  pool.forEach((a,i)=>{const d=A[i];a.nf.visible=a.nb.visible=false;if(!d)return;a.ph=d.o.ph||0;a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num;
+  pool.forEach((a,i)=>{const d=A[i];a.nf.visible=a.nb.visible=false;if(!d)return;a.ph=d.o.ph||0;a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);grounded(T,a,d.P);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num;
     const hs=hashN(d.o.name||i),gk=d.K===GKK[0]||d.K===GKK[1],sk2=SKINS[hs%SKINS.length],col={s:d.K.s,sh:d.K.sh,so:d.K.so,skin:sk2,hand:gk?'#f2f2f2':sk2,hair:HAIRS[(hs>>>3)%HAIRS.length],eye:'#1d1410',lip:'#c25a64',boot:'#141414',card:d.P.card||'#ffd23f',blob:'#ffffff'};
     const hst=isMale(d.o.name)?'short':['pony','long','bun'][(hs>>>5)%3];for(const s of a.slots){if(s.st&&s.st!==hst)continue;if(s.key==='blob'&&(Q.shadow||d.P.noblob))continue;if(s.key==='card'&&!d.P.card)continue;if(s.lod&&(!Q.face||d.far))continue;const R=RIG[s.key];if(R.n>=R.N)continue;R.im.setMatrixAt(R.n,s.o.matrixWorld);R.im.setColorAt(R.n,rcol(T,col[s.role]));R.n++}});
   for(const k in RIG){const R=RIG[k];R.im.count=R.n;R.im.instanceMatrix.needsUpdate=true;if(R.im.instanceColor)R.im.instanceColor.needsUpdate=true}};
@@ -2132,7 +2150,7 @@ const cineFx=(T,F,S,cs,cam,dt,t)=>{const X=CINE.fx,Q=CINE.Q,m4=new T.Matrix4(),o
 CINE.render=(S,k,t)=>{
   const T=CINE.T,R=CINE.R,sc=CINE.sc,cam=CINE.cam;
   const w=cv.clientWidth,h=cv.clientHeight;if(CINE.w!==w||CINE.h!==h){CINE.w=w;CINE.h=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-  const now=performance.now(),dt=Math.min(.1,(now-(CINE.lastT||now))/1000);CINE.lastT=now;
+  const now=performance.now(),dt=Math.min(.1,(now-(CINE.lastT||now))/1000);CINE.dt=dt;CINE.lastT=now;
   if(!S._id){S._id=Math.random().toString(36).slice(2);CINE.rm=RM();CINE.fx.P.length=0;CINE.fx.trail.length=0;CINE.lag=null}
   // dynamic resolution: if frames are slow on this phone, render fewer pixels (the 2D overlay stays sharp)
   // aiming for 60 fps: if frames take longer than about 19 ms, the 3D picture drops resolution a step at a time
@@ -2141,7 +2159,7 @@ CINE.render=(S,k,t)=>{
   if(!S._fp){S._fp=1;CINE.ema=null;CINE.slowN=0;CINE.okN=0}
   if(dt>0){CINE.ema=CINE.ema==null?dt:CINE.ema*.9+dt*.1;const pr=R.getPixelRatio(),mx=Math.min(devicePixelRatio||1,CINE.Q.dpr),mn=Math.min(mx,.6);
     if(CINE.ema>.0195){CINE.slowN++;CINE.okN=0}else{CINE.slowN=0;CINE.okN++}
-    if(CINE.slowN>30){CINE.slowN=0;CINE.ema=.0167;if(pr>mn+.01){R.setPixelRatio(Math.max(mn,pr*.85));CINE.w=0}else if(R.shadowMap.enabled&&R.shadowMap.autoUpdate)R.shadowMap.autoUpdate=false}
+    if(CINE.slowN>30){CINE.slowN=0;CINE.ema=.0167;if(CINE.comp&&CINE.aoOn){CINE.aoOn=false}else if(pr>mn+.01){R.setPixelRatio(Math.max(mn,pr*.85));CINE.w=0}else if(R.shadowMap.enabled&&R.shadowMap.autoUpdate)R.shadowMap.autoUpdate=false}
     if(CINE.okN>300&&pr<mx-.01&&(CINE.ups||0)<3){CINE.okN=0;CINE.ups=(CINE.ups||0)+1;R.setPixelRatio(Math.min(mx,pr*1.1));CINE.w=0}
     if(R.shadowMap.enabled&&!R.shadowMap.autoUpdate)R.shadowMap.needsUpdate=(CINE.fr=(CINE.fr||0)+1)%2===0;
     CINE.fps=Math.round(1/CINE.ema)}
@@ -2167,7 +2185,7 @@ CINE.render=(S,k,t)=>{
   const cr=CINE.crowd,jump=F.crowd||0;if(jump||cr.moved){cr.moved=!!jump;const V=new T.Vector3(),one=new T.Vector3(1,1,1);for(const p of cr.CR){const y=p.y+Math.max(0,Math.sin(t*9+p.ph))*jump;cr.bodies.getMatrixAt(p.i,cr.m4);cr.m4.decompose(V,cr.q,one);V.y=y+.31;cr.m4.compose(V,cr.q,one);cr.bodies.setMatrixAt(p.i,cr.m4);V.y=y+.75;cr.m4.compose(V,cr.q,one);cr.heads.setMatrixAt(p.i,cr.m4)}cr.bodies.instanceMatrix.needsUpdate=true;cr.heads.instanceMatrix.needsUpdate=true}
   const cf=CINE.conf,cl2=F.conf||[],lim=CINE.Q.conf;cf.visible=!!cl2.length;if(cf.visible){const m=new T.Matrix4(),e=new T.Euler();cl2.forEach((q,i)=>{if(i>=lim)return;e.set(q.a,q.a*.7,0);m.makeRotationFromEuler(e).setPosition(q.p[0],q.p[1],q.p[2]);cf.setMatrixAt(i,m)});cf.count=Math.min(lim,cl2.length);cf.instanceMatrix.needsUpdate=true}
   cineFx(T,F,S,cs,cam,dt,t);
-  R.render(sc,cam);
+  if(CINE.comp&&CINE.aoOn){const pr=R.getPixelRatio(),kk=CINE.w+'x'+CINE.h+'@'+pr;if(CINE.ck!==kk){CINE.ck=kk;CINE.comp.setPixelRatio(pr);CINE.comp.setSize(CINE.w,CINE.h)}CINE.comp.render()}else R.render(sc,cam);
   AUD.level(F.crowd||0);
   // sound cues
   if(F.cues){const ck=F.clock!=null?F.clock:t;S._cue=S._cue||{};for(const [ct,kd] of F.cues)if(ck>=ct&&!S._cue[ct+kd]){S._cue[ct+kd]=1;if(ck-ct<.5)AUD.play(kd)}}
