@@ -2111,15 +2111,15 @@ function drawAccount(){const box=$('acct');if(!box)return;const msg=`<p class="m
   if(!CLOUD.cfg){box.innerHTML='<div class="panel"><p>Loading…</p></div>';return}
   if(CLOUD.me){box.innerHTML=`<div class="panel"><h2>${escA(clubName(CLOUD.me.club))}</h2><p>You are logged in as this club’s manager on this device. Your lineup, formation and team instructions save online and load on any device where you enter the code.</p>
       <div class="row2"><a class="pri" href="#${escA(CLOUD.me.club)}" style="display:inline-block;text-decoration:none">Manage lineup</a><button id="b-out">Log out on this device</button></div>${msg}</div>`;return}
-  const list=(CLOUD.clubs.length?CLOUD.clubs:TEAMS).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('');
+  const pick=CLOUD.pick||cur,list=(CLOUD.clubs.length?CLOUD.clubs:TEAMS).map(c=>`<option value="${escA(c.id)}" ${c.id===pick?'selected':''}>${escA(c.name)}</option>`).join('');
   box.innerHTML=`<div class="panel"><h2>Manager login</h2><p>Pick your club and enter its code. Ask Atharv for your club’s code.</p>
-    <form id="f-code"><label>Club<select name="c" required>${list}</select></label><label>Club code<input name="k" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Log in</button>${msg}</form></div>`}
+    <form id="f-code"><label>Club<select name="c" required>${list}</select></label><label>Club code<input name="k" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" value="${escA(CLOUD.typed||'')}" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Log in</button>${msg}</form></div>`}
 window.drawAccount=drawAccount;
 document.addEventListener('click',e=>{if(e.target.closest('#b-out')){CLOUD.me=null;try{localStorage.removeItem('hypo-manager')}catch(err){}say2('Logged out on this device.',1);cloudStatus()}});
-document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='f-code')return;e.preventDefault();const club=f.elements.c.value,code=f.elements.k.value.trim().toUpperCase();
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='f-code')return;e.preventDefault();const club=f.elements.c.value,code=f.elements.k.value.trim().toUpperCase();CLOUD.pick=club;CLOUD.typed=code;
   CLOUD.busy=true;CLOUD.err=CLOUD.msg='';drawAccount();const r=await api({action:'login',club,code});CLOUD.busy=false;
   if(!r||!r.ok){say2((r&&r.error)||'Could not log in');return}
-  CLOUD.me={club,code};try{localStorage.setItem('hypo-manager',JSON.stringify(CLOUD.me))}catch(err){}
+  CLOUD.typed='';CLOUD.me={club,code};try{localStorage.setItem('hypo-manager',JSON.stringify(CLOUD.me))}catch(err){}
   // the club's saved lineup comes down; if it has none online yet, this device's lineup goes up
   const rows=await cloudPull();if(!rows.some(x=>x.club_id===club)){const raw=localStorage.getItem(keyOf(club));if(raw)await api({action:'save',club,code,data:JSON.parse(raw)})}
   say2('Logged in. You manage '+clubName(club)+' on this device.',1);cloudStatus()});
