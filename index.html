@@ -382,7 +382,11 @@ players:[
 ['Aditi',81,'RM',[87,79,78,83,48,66],'Right',3,3],
 ['Daksh',84,'ST',[89,89,72,83,40,82],'Right',3,3],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
-{id:'devesh',name:'Devesh Hypothesis FC',kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[]}
+{id:'devesh',name:'Devesh Hypothesis FC',kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
+['Somz',73,'CB',[66,44,62,60,76,77],'Right',3,2],
+['Samz',74,'LB',[78,50,68,70,73,70],'Left',3,2],
+['Anshi',73,'CM',[70,68,76,74,66,70],'Right',3,3],
+['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY,ALT;
 // Rating drop when playing out of position: distance on the pitch between positions.
@@ -432,7 +436,10 @@ const FULL={GK:'Goalkeeper',LB:'Left back',RB:'Right back',CB:'Centre back',LWB:
 const OUT=['Pace','Shooting','Passing','Dribbling','Defending','Physical'],GKL=['Diving','Handling','Kicking','Reflexes','Speed','Positioning'];
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const cls=v=>v>=80?'hi':v>=70?'md':'lo';
-const def=()=>{const n=S.length,xi=[...Array(11)].map((_,i)=>i<n?i:null);return {t:0,f:0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
+// a squad with fewer than 11 players goes into the slots of their own positions first, so the gaps are where nobody plays
+const fitXI=(pos,n)=>{if(n>=11)return [...Array(11)].map((_,i)=>i);const sl=F[0].slots.map(x=>x.p),xi=Array(11).fill(null),line=q=>q==='GK'?0:/B$/.test(q)?1:/M$/.test(q)?2:3;
+  for(let i=0;i<n;i++){let k=sl.findIndex((q,j)=>xi[j]===null&&q===pos[i]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&line(q)===line(pos[i]));if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q!=='GK');if(k>=0)xi[k]=i}return xi};
+const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11));return {t:0,f:0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
 let st;
 const loadTeam=id=>{
   TM=TEAMS.find(t=>t.id===id)||TEAMS[0];
@@ -544,7 +551,7 @@ const ROLE=p=>p==='GK'?'GK':['CB','LB','RB','LWB','RWB'].includes(p)?'DEF':['LW'
 const profile=id=>{
   const t=TEAMS.find(x=>x.id===id),pl=t.players,n=pl.length,key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;
   const alt=pl.map(p=>((t.alt||{})[p[0]]||'').split(' ').filter(Boolean));
-  let s={t:0,f:0,xi:[...Array(11)].map((_,i)=>i<n?i:null)};
+  let s={t:0,f:0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11))};
   try{const v=JSON.parse(localStorage.getItem(key));if(v&&v.xi&&v.xi.length===11&&F[v.f])s=v}catch(e){}
   const slots=relax(F[s.f].slots.map(x=>shift(x,T[s.t]||T[0])));
   const mkP=(pid,pos)=>{if(pid==null||!pl[pid])return {name:'Empty',pos,role:ROLE(pos),e:40,v:[40,40,40,40,40,40]};
@@ -602,7 +609,7 @@ const playMatch=(A0,B0)=>{
   return {ga,gb,ev,end};
 };
 let MA='purahan',MB='atharv',timer=null;
-const fillSel=()=>{for(const [id,v] of [['ha',MA],['hb',MB]])$(id).innerHTML=TEAMS.filter(t=>t.players.length).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name}</option>`).join('')};
+const fillSel=()=>{for(const [id,v] of [['ha',MA],['hb',MB]])$(id).innerHTML=TEAMS.filter(t=>t.players.length>=11).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name}</option>`).join('')};
 const pct=x=>Math.round(x*100)+'%';
 // the two teams' kits drive every colour of the match: 2D dots, odds bar, score names, 3D kits and name tags
 const KITS=['#ff5a36','#2d6fd6','#8b3fd9','#1aa56b','#e8b40c','#e0457b','#20a4b8','#6b7280'];
@@ -612,7 +619,7 @@ const light=h=>{const c=rgbOf(h).map(v=>Math.round(v+(255-v)*.35));return `rgb($
 const applyKits=(ta,tb)=>{Object.assign(KIT[0],teamKit(ta));Object.assign(KIT[1],teamKit(tb));Object.assign(GKK[0],teamGk(ta));Object.assign(GKK[1],teamGk(tb,ta));
   const r=document.documentElement.style;r.setProperty('--ka',KIT[0].s);r.setProperty('--kb',KIT[1].s);r.setProperty('--kal',light(KIT[0].s));r.setProperty('--kbl',light(KIT[1].s))};
 const drawMatch=()=>{
-  if(MA===MB){const o=TEAMS.find(t=>t.id!==MA&&t.players.length);if(o)MB=o.id;fillSel()}
+  if(MA===MB){const o=TEAMS.find(t=>t.id!==MA&&t.players.length>=11);if(o)MB=o.id;fillSel()}
   if(!live)applyKits(TEAMS.find(t=>t.id===MA),TEAMS.find(t=>t.id===MB));
   const A=profile(MA),B=profile(MB),[w,d,l]=odds(lam(A,B),lam(B,A));
   $('tm').innerHTML=[A,B].map(X=>`<div class="panel"><small>${X.form} · ${X.tac}</small><b>${X.t.name}</b><div class="row"><span>Team OVR</span><strong>${X.ovr}</strong></div><div class="row"><span>Attack</span><strong>${Math.round(X.att)}</strong></div><div class="row"><span>Defence</span><strong>${Math.round(X.def)}</strong></div></div>`).join('');
@@ -647,7 +654,7 @@ const saveTour=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TOUR))}catch(e)
 // with no team playing two fixtures in a row where that can be avoided. New teams get their fixtures added at the end.
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const orderFx=L=>{let best=L,bad=1e9;for(let k=0;k<300&&bad;k++){const c=shuffle(L.slice());let n=0;for(let i=1;i<c.length;i++)if(c[i].some(x=>c[i-1].includes(x)))n++;if(n<bad){bad=n;best=c}}return best};
-const ensureFx=()=>{const ids=TEAMS.filter(t=>t.players.length).map(t=>t.id),need=[];for(const a of ids)for(const b of ids)if(a!==b)need.push([a,b]);
+const ensureFx=()=>{const ids=TEAMS.filter(t=>t.players.length>=11).map(t=>t.id),need=[];for(const a of ids)for(const b of ids)if(a!==b)need.push([a,b]);
   const F=TOUR.fx||(TOUR.fx={list:[],res:[],i:0});
   const have=new Set(F.list.map(f=>f.join('|'))),add=need.filter(f=>!have.has(f.join('|')));if(add.length){F.list.push(...orderFx(add));saveTour()}return F};
 // league table (league fixtures only; the Final is not in it)
@@ -750,7 +757,7 @@ const recordMatch=L=>{drawReport(L);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const tShort=id=>{const t=TEAMS.find(x=>x.id===id);return t?t.name.replace(/ FC$/,''):id};
 const drawLive=()=>{const L=live,F=ensureFx(),fin=F.final&&F.i>=F.list.length,base={};
-  for(const t of TEAMS.filter(t=>t.players.length))base[t.id]={id:t.id,p:0,w:0,d:0,l:0,gf:0,ga:0};
+  for(const t of TEAMS.filter(t=>t.players.length>=11))base[t.id]={id:t.id,p:0,w:0,d:0,l:0,gf:0,ga:0};
   for(const [id,t] of Object.entries(TOUR.teams))if(base[id])Object.assign(base[id],{p:t.p,w:t.w,d:t.d,l:t.l,gf:t.gf,ga:t.ga});
   // the match being played counts provisionally (league fixtures only), and is marked LIVE
   let lv=null;if(L&&!fin){lv=[L.A.t.id,L.B.t.id];for(const [id,f,a] of [[L.A.t.id,L.ga,L.gb],[L.B.t.id,L.gb,L.ga]]){const t=base[id];if(!t)continue;t.p++;t.gf+=f;t.ga+=a;if(f>a)t.w++;else if(f<a)t.l++;else t.d++}}
@@ -1891,8 +1898,8 @@ $('kick').addEventListener('click',startMatch);
 document.querySelector('.cvw').addEventListener('click',()=>{if(live&&live.scene)live.skipReq=true});
 $('restart').addEventListener('click',startMatch);
 addEventListener('resize',()=>{if(live)sizeCv()});
-$('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length).id;fillSel()}drawMatch()});
-$('hb').addEventListener('change',e=>{MB=e.target.value;if(MA===MB){MA=TEAMS.find(t=>t.id!==MB&&t.players.length).id;fillSel()}drawMatch()});
+$('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length>=11).id;fillSel()}drawMatch()});
+$('hb').addEventListener('change',e=>{MB=e.target.value;if(MA===MB){MA=TEAMS.find(t=>t.id!==MB&&t.players.length>=11).id;fillSel()}drawMatch()});
 $('teams').innerHTML=TEAMS.map(t=>`<button data-id="${t.id}" aria-pressed="false">${t.name}</button>`).join('');
 let cur=null;
 const route=()=>{
