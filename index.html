@@ -36,6 +36,8 @@ header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between
 h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .sub{color:var(--mut);margin:4px 0 0}
 .form{text-align:end}
+.mx[hidden],.pick[hidden],.tm[hidden],.odds[hidden],.ol[hidden]{display:none}
+.mx{margin:10px 0;padding:12px 14px;border:1px dashed var(--mut);border-radius:12px;color:var(--mut);text-align:center;font-weight:600}
 .brand{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--ink);text-decoration:none;font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em}
 .brand i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-style:normal;font-size:18px;letter-spacing:0}
 .brand i::before{content:"H"}
@@ -266,8 +268,9 @@ ol .n{font-weight:600;text-align:end}
 .res{margin-top:12px;font-size:15px;color:var(--mut)}
 .res b{color:var(--ink)}
 </style>
-<div class="mh"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is picked for you. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
-<div class="pick"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
+<div class="mh"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is a secret until kick-off. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
+<p class="mx" id="mx" hidden>❓ Mystery fixture. The teams are revealed when you press Kick off.</p>
+<div class="pick" id="pk"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
 <div class="fx" id="fx"></div>
 <div class="tm" id="tm"></div>
 <div class="odds" id="odds"></div>
@@ -382,11 +385,16 @@ players:[
 ['Aditi',81,'RM',[87,79,78,83,48,66],'Right',3,3],
 ['Daksh',84,'ST',[89,89,72,83,40,82],'Right',3,3],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
-{id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',cap:'Sunya',kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
-['Somz',73,'CB',[66,44,62,60,76,77],'Right',3,2],
-['Samz',74,'LB',[78,50,68,70,73,70],'Left',3,2],
-['Anshi',73,'CM',[70,68,76,74,66,70],'Right',3,3],
-['Anderson',76,'CDM',[70,64,76,72,78,79],'Right',3,3],
+{id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',cap:'Sunya',fm:15,male:['Haaland','Anderson','Doku','Cherki','Khusanov','Bouaddi','Semenyo'],kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
+['Anshi',77,'GK',[78,76,70,79,50,76],'Right',3,1],
+['Samz',76,'CB',[78,50,68,70,78,74],'Left',3,2],
+['Khusanov',79,'CB',[84,40,62,66,79,82],'Right',3,2],
+['Somz',76,'CB',[68,44,62,60,79,79],'Right',3,2],
+['Anderson',78,'CDM',[70,64,78,74,78,79],'Right',3,3],
+['Bouaddi',77,'CM',[72,62,78,79,72,72],'Right',3,3],
+['Doku',81,'LW',[93,70,72,88,32,64],'Right',3,5],
+['Cherki',81,'CAM',[76,78,84,88,35,62],'Right',5,5],
+['Semenyo',81,'RW',[86,80,72,82,45,80],'Right',4,3],
 ['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5],
 ['Haaland',82,'ST',[86,88,64,76,40,86],'Left',3,3]]}
 ];
@@ -414,7 +422,8 @@ const F=[
 ['3-4-2-1','Two playmakers',B3+'LWB 11 52|CM 37 55|CM 63 55|RWB 89 52|CAM 31 32|CAM 69 32|ST 50 14'],
 ['3-4-1-2','Number 10 behind two',B3+'LWB 11 52|CM 37 55|CM 63 55|RWB 89 52|CAM 50 35|ST 35 16|ST 65 16'],
 ['5-3-2','Strong at the back',B5+'CM 25 48|CM 50 51|CM 75 48|ST 35 19|ST 65 19'],
-['5-4-1','Park the bus',B5+'LM 12 45|CM 37 48|CM 63 48|RM 88 45|ST 50 18']
+['5-4-1','Park the bus',B5+'LM 12 45|CM 37 48|CM 63 48|RM 88 45|ST 50 18'],
+['3-2-3-2','Wingers and a 10 behind two strikers',B3+'CDM 37 58|CM 63 55|LW 14 33|CAM 50 37|RW 86 33|ST 35 16|ST 65 16']
 ].map(([n,s,t])=>({n,s,slots:t.split('|').map(x=>{const [p,a,b]=x.split(' ');return {p,x:+a,y:+b}})}));
 const T=[
 ['Balanced','Even split between attack and defence. Everyone holds their position.','Most teams, most of the time',[0,1,1,0,0],[50,50,50,50,50,50]],
@@ -441,7 +450,7 @@ const cls=v=>v>=80?'hi':v>=70?'md':'lo';
 // a squad with fewer than 11 players goes into the slots of their own positions first, so the gaps are where nobody plays
 const fitXI=(pos,n)=>{if(n>=11)return [...Array(11)].map((_,i)=>i);const sl=F[0].slots.map(x=>x.p),xi=Array(11).fill(null),line=q=>q==='GK'?0:/B$/.test(q)?1:/M$/.test(q)?2:3;
   const near={CDM:'CM',CAM:'CM',LW:'LM',RW:'RM',CF:'ST',LWB:'LB',RWB:'RB'};for(let i=0;i<n;i++){let k=sl.findIndex((q,j)=>xi[j]===null&&q===pos[i]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q===near[pos[i]]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&line(q)===line(pos[i]));if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q!=='GK');if(k>=0)xi[k]=i}return xi};
-const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11));return {t:0,f:0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
+const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11));return {t:0,f:TM.fm||0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
 let st;
 const loadTeam=id=>{
   TM=TEAMS.find(t=>t.id===id)||TEAMS[0];
@@ -553,7 +562,7 @@ const ROLE=p=>p==='GK'?'GK':['CB','LB','RB','LWB','RWB'].includes(p)?'DEF':['LW'
 const profile=id=>{
   const t=TEAMS.find(x=>x.id===id),pl=t.players,n=pl.length,key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;
   const alt=pl.map(p=>((t.alt||{})[p[0]]||'').split(' ').filter(Boolean));
-  let s={t:0,f:0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11))};
+  let s={t:0,f:t.fm||0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11))};
   try{const v=JSON.parse(localStorage.getItem(key));if(v&&v.xi&&v.xi.length===11&&F[v.f])s=v}catch(e){}
   const slots=relax(F[s.f].slots.map(x=>shift(x,T[s.t]||T[0])));
   const mkP=(pid,pos)=>{if(pid==null||!pl[pid])return {name:'Empty',pos,role:ROLE(pos),e:40,v:[40,40,40,40,40,40]};
@@ -620,8 +629,11 @@ const teamGk=(t,o)=>{const g=t.gk||{s:'#ffd23f',d:'#d9a400',sh:'#1d1d1d',so:'#ff
 const light=h=>{const c=rgbOf(h).map(v=>Math.round(v+(255-v)*.35));return `rgb(${c})`};
 const applyKits=(ta,tb)=>{Object.assign(KIT[0],teamKit(ta));Object.assign(KIT[1],teamKit(tb));Object.assign(GKK[0],teamGk(ta));Object.assign(GKK[1],teamGk(tb,ta));
   const r=document.documentElement.style;r.setProperty('--ka',KIT[0].s);r.setProperty('--kb',KIT[1].s);r.setProperty('--kal',light(KIT[0].s));r.setProperty('--kbl',light(KIT[1].s))};
+let REVEAL=false;const veiled=()=>{if(live||REVEAL)return false;const c=curFx();return !!c&&!c.final};
 const drawMatch=()=>{
   if(MA===MB){const o=TEAMS.find(t=>t.id!==MA&&t.players.length>=11);if(o)MB=o.id;fillSel()}
+  const V=veiled();$('mx').hidden=!V;['pk','tm','odds','ol'].forEach(i=>$(i).hidden=V);
+  if(V){if($('clk').textContent==='Not started'){$('na').textContent=$('nb').textContent='?';sizeCv();drawPitch()}return [profile(MA),profile(MB)]}
   if(!live)applyKits(TEAMS.find(t=>t.id===MA),TEAMS.find(t=>t.id===MB));
   const A=profile(MA),B=profile(MB),[w,d,l]=odds(lam(A,B),lam(B,A));
   $('tm').innerHTML=[A,B].map(X=>`<div class="panel"><small>${X.form} · ${X.tac}</small><b>${X.t.name}</b><div class="row"><span>Team OVR</span><strong>${X.ovr}</strong></div><div class="row"><span>Attack</span><strong>${Math.round(X.att)}</strong></div><div class="row"><span>Defence</span><strong>${Math.round(X.def)}</strong></div></div>`).join('');
@@ -666,10 +678,10 @@ const curFx=()=>{const F=ensureFx();if(F.i<F.list.length)return F.list[F.i];
   if(!F.final){const t=leagueTbl();if(t.length<2)return null;F.final={a:t[0].id,b:t[1].id};saveTour()}
   if(F.final.res)return null;const f=[F.final.a,F.final.b];f.final=true;return f};
 const drawFx=()=>{const F=ensureFx(),c=curFx(),N=F.list.length,nm=id=>esc(tShort(id));
-  const rows=F.list.map((f,i)=>`<li class="${i===F.i?'cur':i<F.i?'done':''}"><span>${i+1}. ${nm(f[0])} v ${nm(f[1])}</span><b>${F.res[i]?F.res[i][0]+'–'+F.res[i][1]:i===F.i?'Next':''}</b></li>`).join('');
+  const rows=F.list.map((f,i)=>`<li class="${i===F.i?'cur':i<F.i?'done':''}"><span>${i+1}. ${i<F.i||F.res[i]||(i===F.i&&(live||REVEAL))?nm(f[0])+' v '+nm(f[1]):'? v ?'}</span><b>${F.res[i]?F.res[i][0]+'–'+F.res[i][1]:i===F.i?(live||REVEAL?'Live':'Next'):''}</b></li>`).join('');
   const fl=F.final,fr=fl&&fl.res,fline=fl?`<li class="${fr?'done':'cur'}"><span>🏆 Final: ${nm(fl.a)} v ${nm(fl.b)}</span><b>${fr?fr[0]+'–'+fr[1]+(fr[2]!=null?` (${fr[2]}–${fr[3]} pens)`:''):'Next'}</b></li>`:'';
   if(c&&c.final){$('fx').innerHTML=`<h3>🏆 Hypo League Final</h3><p class="nx">${nm(c[0])} and ${nm(c[1])} finished top two on points. Win this and you are champions.</p><ol>${rows}${fline}</ol>`}
-  else if(c){$('fx').innerHTML=`<h3>Hypo League · Match ${F.i+1} of ${N}</h3><p class="nx">Fixtures are drawn at random. Every team plays every other team home and away, then the top two on points meet in the Final.</p><ol>${rows}</ol>`}
+  else if(c){$('fx').innerHTML=`<h3>Hypo League · Match ${F.i+1} of ${N}</h3><p class="nx">Fixtures are drawn at random and stay secret until kick-off. Every team plays every other team home and away, then the top two on points meet in the Final.</p><ol>${rows}</ol>`}
   else{const ch=fr?fl.win:null;
     $('fx').innerHTML=`<h3>🏆 ${ch?`Champions: ${nm(ch)}`:'Hypo League complete'}</h3><p class="nx">${ch?`${nm(ch)} won the Final.`:'Add another team with players to play a Final.'}</p><ol>${rows}${fline}</ol><button type="button" id="fxnew">Start a new tournament</button>`;
     $('fxnew').addEventListener('click',()=>{TOUR={teams:{},players:{}};ensureFx();saveTour();loadFx();drawTour()})}};
@@ -1881,16 +1893,16 @@ const tick=ts=>{
       q.x+=(Math.min(PW-1.5,Math.max(1.5,tx))-q.x)*.08;q.y+=(Math.min(PH-1.5,Math.max(1.5,ty))-q.y)*.08})}
   draw2D(L,ts);
   if(L.fadeIn&&ts-L.fadeIn<FADE){black(1-(ts-L.fadeIn)/FADE)}
-  if(min>=L.r.end&&!L.act){L.r.ga=L.ga;L.r.gb=L.gb;recordMatch(L);$('feed').insertAdjacentHTML('afterbegin',`<li><b>FT</b><span>Full time: ${L.ga}–${L.gb}</span></li>`);say('Full time!');AUD.play('longwhistle');finish(L.A,L.B,L.r);if(L.pens){$('res').insertAdjacentHTML('beforeend',' '+L.pens);$('feed').insertAdjacentHTML('afterbegin',`<li><b>PEN</b><span>${L.pens}</span></li>`)}live=null;loadFx();return}
+  if(min>=L.r.end&&!L.act){L.r.ga=L.ga;L.r.gb=L.gb;recordMatch(L);$('feed').insertAdjacentHTML('afterbegin',`<li><b>FT</b><span>Full time: ${L.ga}–${L.gb}</span></li>`);say('Full time!');AUD.play('longwhistle');finish(L.A,L.B,L.r);if(L.pens){$('res').insertAdjacentHTML('beforeend',' '+L.pens);$('feed').insertAdjacentHTML('afterbegin',`<li><b>PEN</b><span>${L.pens}</span></li>`)}live=null;REVEAL=false;loadFx();return}
   raf=requestAnimationFrame(tick);
 };
 const startMatch=()=>{
   AUD.unlock();
   $('rep').innerHTML='';CINE.hide();
-  cancelAnimationFrame(raf);live=null;$('restart').disabled=false;
+  cancelAnimationFrame(raf);live=null;$('restart').disabled=false;REVEAL=true;
   const [A,B]=drawMatch(),r=playMatch(A,B);
   $('feed').innerHTML='';$('lg').innerHTML='';$('mst').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';['kick'].forEach(i=>$(i).disabled=true);
-  startLive(A,B,r);
+  startLive(A,B,r);drawFx();
 };
 $('kick').addEventListener('click',startMatch);
 {const gq=$('gq');let v='auto';try{v=localStorage.getItem('cine-quality')||'auto'}catch(e){}gq.value=v;
