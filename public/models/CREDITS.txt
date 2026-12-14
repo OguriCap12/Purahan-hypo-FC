@@ -1,0 +1,14 @@
+HYPO FC cutscene assets
+
+female.glb, male.glb
+  From "Universal Base Characters" (Standard) by Quaternius, https://quaternius.itch.io/universal-base-characters
+  Licence: CC0 1.0 (public domain). Superhero_Female / Superhero_Male bodies with the Long, Buns, BuzzedFemale,
+  SimpleParted and Buzzed hairstyles. Textures resized to 1024/512 px JPEG and unused textures removed for phones.
+
+anims.glb
+  From "Universal Animation Library" (Standard) by Quaternius, https://quaternius.itch.io/universal-animation-library
+  Licence: CC0 1.0 (public domain). Clips kept: Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Sprint_Loop, Idle_Talking_Loop,
+  Hit_Chest (rotations, plus the hips' position).
+
+Pose smoothing in the page uses Daniel Holden's critically damped spring (MIT licence), as found in NVIDIA MotionBricks.
+The motion-capture clips in MotionBricks are NOT used (their licence allows only internal evaluation).
