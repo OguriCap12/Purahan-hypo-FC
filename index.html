@@ -83,6 +83,18 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 </style>
 <nav class="chips" id="chips" aria-label="Formations"></nav>
 <nav class="chips tch" id="tchips" aria-label="Tactics"></nav>
+<style>
+.txp{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 14px;margin:4px 0 14px}
+.txp .tr{display:grid;gap:4px}.txp .tr>span{font:700 12px Barlow,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.txp .sg{display:flex;border:1px solid var(--line,#d9d9d9);border-radius:10px;overflow:hidden}
+.txp .sg button{flex:1 1 0;min-width:0;min-height:40px;padding:6px 4px;border:0;border-left:1px solid var(--line,#d9d9d9);background:transparent;font:600 13px Barlow,sans-serif;line-height:1.1}
+.txp .sg button:first-child{border-left:0}.txp .sg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(min-width:560px){.txp .tr:first-child{grid-column:span 2}}
+.txp .sg button{overflow-wrap:anywhere}
+.txh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 2px}.txh b{font:800 18px "Barlow Condensed",sans-serif}.txh small{color:var(--mut)}
+</style>
+<div class="txh"><b>Team instructions</b><small id="txs"></small></div>
+<div class="txp" id="txp" aria-label="Team instructions"></div>
 
 <style>
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
@@ -499,6 +511,9 @@ const nm=k=>get(k)==null?'Empty spot':S[get(k)][0];
 const full=pid=>pid==null?'—':(S[pid][2]||S[pid][0]);
 function render(){
   if(!T[st.t])st.t=0;const tc=T[st.t];
+  if(!st.tx)st.tx=txOf(tc[0]);st.tx=txFix(st.tx);
+  $('txp').innerHTML=TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((o,i)=>`<button data-k="${k}" data-v="${i+off}" aria-pressed="${st.tx[k]===i+off}">${o}</button>`).join('')}</div></div>`).join('');
+  $('txs').textContent=st.txc?'Custom, based on '+tc[0]:'From the '+tc[0]+' preset';
   const f={...F[st.f],slots:relax(F[st.f].slots.map(s=>shift(s,tc)))};
   $('tn').textContent='Tactic: '+tc[0];$('td').textContent=tc[1];$('tf').textContent='Famous for it: '+tc[2];
   $('bars').innerHTML=SL.map((l,i)=>`<div class="bar"><span>${l}</span><i><b style="width:${tc[4][i]}%"></b></i><span>${tc[4][i]}</span></div>`).join('');
@@ -548,7 +563,8 @@ document.addEventListener('touchend',e=>{if(drag&&!e.touches.length)end({type:'p
 document.addEventListener('touchcancel',()=>{if(drag)reset()});
 addEventListener('blur',()=>{if(drag)reset()});
 document.addEventListener('visibilitychange',()=>{if(drag)reset()});
-$('tchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.t=+b.dataset.i;sel=null;save();render()});
+$('tchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.t=+b.dataset.i;st.tx=txOf(T[st.t][0]);st.txc=0;sel=null;save();render()});
+$('txp').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;st.tx={...txFix(st.tx),[b.dataset.k]:+b.dataset.v};const p=txOf(T[st.t][0]);st.txc=TXK.some(([k])=>st.tx[k]!==p[k])?1:0;save();render()});
 // Hungarian algorithm: best assignment of players to slots (square cost matrix, minimises cost)
 const hung=a=>{const n=a.length,INF=1e9,u=Array(n+1).fill(0),v=Array(n+1).fill(0),p=Array(n+1).fill(0),way=Array(n+1).fill(0);
   for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=Array(n+1).fill(INF),used=Array(n+1).fill(false);
@@ -597,50 +613,73 @@ const profile=id=>{
   const dl=xi.filter(p=>p.role==='DEF').map(p=>p.gk?30:p.v[4]*.6+p.v[5]*.25+p.v[0]*.15),ml=xi.filter(p=>p.role==='MID').map(p=>p.gk?30:p.v[4]*.5+p.v[5]*.5),gk=xi.find(p=>p.role==='GK');
   const gkv=gk?(gk.gk?avg(gk.v):gk.e*.6):40;
   const def=(avg(dl)*dl.length+avg(ml)*ml.length*.5+gkv*2)/(dl.length+ml.length*.5+2);
-  return {t,xi,bench,slots,att,def,ovr:Math.round(avg(xi.map(p=>p.e))),form:F[s.f].n,tac:(T[s.t]||T[0])[0],risk:(T[s.t]||T[0])[4][5]};
+  return {t,xi,bench,slots,att,def,ovr:Math.round(avg(xi.map(p=>p.e))),form:F[s.f].n,tac:s.tx&&s.txc?'Custom':(T[s.t]||T[0])[0],tx:s.tx?txFix(s.tx):txOf((T[s.t]||T[0])[0]),risk:50};
 };
+// ----- team instructions: each one changes the match engine (see txRates) -----
+const TXK=[['ment','Mentality',['Very defensive','Defensive','Balanced','Attacking','Very attacking'],-2],['pass','Passing',['Short','Mixed','Direct'],-1],['tempo','Tempo',['Slow','Normal','Fast'],-1],
+  ['width','Width',['Narrow','Balanced','Wide'],-1],['press','Pressing',['Low','Medium','High'],-1],['line','Defensive line',['Deep','Normal','High'],-1],['tackle','Tackling',['Cautious','Normal','Aggressive'],-1],
+  ['trans','Transition',['Hold shape','Counterattack'],0],['build','Build-up',['Patient','Balanced','Direct'],-1]];
+const TX0={ment:0,pass:0,tempo:0,width:0,press:0,line:0,tackle:0,trans:0,build:0};
+const TXP={'Balanced':{},'Holding':{ment:-1,line:-1,tempo:-1,build:-1},'Park the bus':{ment:-2,line:-1,width:-1,tempo:-1,press:-1},'Catenaccio':{ment:-1,line:-1,width:-1,trans:1,pass:1},
+  'Counter-attack':{ment:-1,line:-1,trans:1,pass:1,tempo:1},'Long ball':{pass:1,build:1},'Wing play':{width:1,build:1},'Possession':{pass:-1,build:-1,tempo:-1},'Tiki-taka':{pass:-1,build:-1,tempo:1,press:1,line:1},
+  'High press':{press:1,line:1,tempo:1,tackle:1},'Total football':{ment:1,press:1,line:1,pass:-1,tempo:1,width:1},'Attacking':{ment:1,line:1},'All-out attack':{ment:2,line:1,tempo:1,press:1,width:1}};
+const txOf=name=>({...TX0,...(TXP[name]||{})});
+const txFix=o=>{const r={...TX0};if(o)for(const [k,,lab,off] of TXK){const v=+o[k];if(Number.isFinite(v))r[k]=Math.max(off,Math.min(off+lab.length-1,Math.round(v)))}return r};
+// how a side's instructions (a) against the opponent's (b) change scoring chances, minute by minute.
+// att: this side's chance rate; conc: multiplies the opponent's chance rate; tired: late-game fatigue from pressing and tempo.
+const txRates=(a,b,m)=>{
+  const f=m>60?(m-60)/30:0,tired=f*Math.max(0,.3*a.press+.2*a.tempo+.1*Math.max(0,a.ment))*.25;
+  const att=(1+.07*a.ment+.03*a.build+.02*a.pass+(a.trans===1&&(b.ment>=1||b.line>=1)?.07:0)+(a.pass>=1&&b.press>=1?.05:0)-(a.pass<=-1&&b.press>=1?.04:0)+.025*a.width*(b.width<=0?1:.5)-(a.trans===0?.02:0))*(1-tired);
+  const conc=(1+.06*a.ment-.04*a.press*(m<=60?1:-.5)-.03*a.line+(a.line>=1&&b.trans===1?.08:0)+(a.line<=-1&&b.width>=1?.03:0)-.06*a.tackle-(a.trans===0?.04:0)-(a.build<=-1?.03:0))*(1+tired);
+  return {att,conc,vol:1+.035*a.tempo,foul:1+.35*a.tackle+.15*a.press,card:1+.35*a.tackle,corner:1+.3*a.width,head:.06*a.width}};
+// expected chance rate for A against B over a whole match (used for the odds shown before kick-off)
+const lamT=(A,B)=>{let s=0;for(let m=1;m<=90;m++){const ra=txRates(A.tx,B.tx,m),rb=txRates(B.tx,A.tx,m);s+=ra.att*rb.conc*ra.vol*rb.vol}return lam(A,B)*s/90};
+const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const lam=(A,B)=>Math.max(.15,1.05*Math.exp((A.att-B.def)/14)*(1+(A.risk-50)/250)*(1+(B.risk-50)/350));
 const pois=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
 const odds=(la,lb)=>{let w=0,d=0,l=0;for(let i=0;i<=12;i++)for(let j=0;j<=12;j++){const p=pois(la,i)*pois(lb,j);if(i>j)w+=p;else if(i===j)d+=p;else l+=p}const t=w+d+l;return [w/t,d/t,l/t]};
-const pickScorer=X=>{const c=X.xi.filter(p=>!p.off&&p.role!=='GK'&&p.name!=='Empty'),w=c.map(p=>p.v[1]*(p.role==='ATT'?3:p.role==='MID'?1.2:.3));let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[0]};
-const pickAny=(X,f=()=>true)=>{const c=X.xi.filter(p=>!p.off&&p.name!=='Empty'&&f(p));return c[Math.floor(Math.random()*c.length)]};
-const playMatch=(A0,B0)=>{
+const pickScorer=(X,R=Math.random)=>{const c=X.xi.filter(p=>!p.off&&p.role!=='GK'&&p.name!=='Empty'),w=c.map(p=>p.v[1]*(p.role==='ATT'?3:p.role==='MID'?1.2:.3));let r=R()*w.reduce((a,b)=>a+b,0);for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[0]};
+const pickAny=(X,f=()=>true,R=Math.random)=>{const c=X.xi.filter(p=>!p.off&&p.name!=='Empty'&&f(p));return c[Math.floor(R()*c.length)]};
+// o.seed: same seed + same instructions = the same match, on any device or server.
+// o.tl: [timelineA, timelineB], each [[minute, instructions], ...]; a change applies from that minute on.
+const playMatch=(A0,B0,o={})=>{
+  const seed=o.seed!=null?o.seed>>>0:(Math.random()*4294967296)>>>0,R=mulberry32(seed),TL=o.tl||[[[0,A0.tx||TX0]],[[0,B0.tx||TX0]]],txAt=(sd,m)=>{let t=TL[sd][0][1];for(const [mm,x] of TL[sd])if(mm<=m)t=x;return t};
   // working copies so substitutions and sendings-off don't touch the saved lineup
   const W=[A0,B0].map(X=>({...X,xi:X.xi.map(p=>({...p})),bench:X.bench.slice(),subs:0,yc:{}}));
-  const [A,B]=W,base=[lam(A0,B0),lam(B0,A0)],mult=[1,1],end=90+1+Math.floor(Math.random()*5),ev=[];let ga=0,gb=0;
+  const [A,B]=W,base=[lam(A0,B0),lam(B0,A0)],mult=[1,1],end=90+1+Math.floor(R()*5),ev=[];let ga=0,gb=0;
   const idx=(X,p)=>X.xi.indexOf(p);
   const sendOff=(X,sd,p)=>{p.off=true;mult[sd]*=.78;mult[1-sd]*=1.15};
   for(let m=1;m<=end;m++){
     for(const sd of [0,1]){
-      const X=W[sd],O=W[1-sd],l=base[sd]*mult[sd],r=Math.random();
+      const X=W[sd],O=W[1-sd],ta=txAt(sd,m),tb=txAt(1-sd,m),ra=txRates(ta,tb,m),rb=txRates(tb,ta,m),l=base[sd]*mult[sd]*ra.att*rb.conc*ra.vol*rb.vol,r=R();
       if(r<l/90){
-        const sc=pickScorer(X);if(!sc)continue;if(sd)gb++;else ga++;const t=Math.random();
-        if(t<.09){const f=pickAny(O,p=>p.role!=='GK')||pickAny(O);ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,box:1,txt:`Foul in the box by ${f.name} on ${sc.name}. Penalty!`});ev.push({m,side:sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(X,sc),txt:`GOAL! ${sc.name} scores the penalty for ${X.t.name}`})}
-        else if(t<.16){const f=pickAny(O,p=>p.role!=='GK')||pickAny(O);ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,txt:`Foul by ${f.name} on ${sc.name}. Free kick in a dangerous spot`});ev.push({m,side:sd,k:'fk',sp:1,g:1,res:'goal',pi:idx(X,sc),txt:`GOAL! ${sc.name} curls in a free kick for ${X.t.name}`})}
-        else if(t<.25&&!(X.t.nohead||[]).includes(sc.name)){const tk=pickAny(X,p=>p.role!=='GK'&&p!==sc)||sc;ev.push({m,side:sd,k:'corner',sp:1,g:1,res:'goal',pi:idx(X,sc),ti:idx(X,tk),txt:`GOAL! ${sc.name} heads in ${tk.name}'s corner for ${X.t.name}`})}
+        const sc=pickScorer(X,R);if(!sc)continue;if(sd)gb++;else ga++;const t=R();
+        if(t<.09){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R);ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,box:1,txt:`Foul in the box by ${f.name} on ${sc.name}. Penalty!`});ev.push({m,side:sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(X,sc),txt:`GOAL! ${sc.name} scores the penalty for ${X.t.name}`})}
+        else if(t<.16){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R);ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,txt:`Foul by ${f.name} on ${sc.name}. Free kick in a dangerous spot`});ev.push({m,side:sd,k:'fk',sp:1,g:1,res:'goal',pi:idx(X,sc),txt:`GOAL! ${sc.name} curls in a free kick for ${X.t.name}`})}
+        else if(t<.25+ra.head&&!(X.t.nohead||[]).includes(sc.name)){const tk=pickAny(X,p=>p.role!=='GK'&&p!==sc,R)||sc;ev.push({m,side:sd,k:'corner',sp:1,g:1,res:'goal',pi:idx(X,sc),ti:idx(X,tk),txt:`GOAL! ${sc.name} heads in ${tk.name}'s corner for ${X.t.name}`})}
         else ev.push({m,side:sd,g:1,pi:idx(X,sc),txt:`GOAL! ${sc.name} scores for ${X.t.name}`});
       }
-      else if(r<l/90*2.2&&Math.random()<.35){const sc=pickScorer(X);if(!sc)continue;const gk=O.xi.find(p=>!p.off&&p.role==='GK'),sv=Math.random()<.5;ev.push({m,side:sd,pi:idx(X,sc),k:sv?'save':'post',txt:sv?`${sc.name} goes close, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} hits the post!`})}
-      if(Math.random()<.045){const nh=X.t.nohead||[];let sc=pickScorer(X);if(sc&&nh.includes(sc.name))sc=pickAny(X,p=>p.role!=='GK'&&!nh.includes(p.name));const tk=pickAny(X,p=>p.role!=='GK'&&p!==sc);if(sc&&tk){const q=Math.random(),res=q<.3?'save':q<.7?'clear':'wide';ev.push({m,side:sd,k:'corner',sp:1,res,pi:idx(X,sc),ti:idx(X,tk),txt:res==='save'?`${sc.name}'s header from the corner is saved`:res==='clear'?`${tk.name}'s corner is cleared`:`${sc.name} heads the corner wide`})}}
+      else if(r<l/90*2.2&&R()<.35){const sc=pickScorer(X,R);if(!sc)continue;const gk=O.xi.find(p=>!p.off&&p.role==='GK'),sv=R()<.5;ev.push({m,side:sd,pi:idx(X,sc),k:sv?'save':'post',txt:sv?`${sc.name} goes close, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} hits the post!`})}
+      if(R()<.045*ra.corner){const nh=X.t.nohead||[];let sc=pickScorer(X,R);if(sc&&nh.includes(sc.name))sc=pickAny(X,p=>p.role!=='GK'&&!nh.includes(p.name),R);const tk=pickAny(X,p=>p.role!=='GK'&&p!==sc,R);if(sc&&tk){const q=R(),res=q<.3?'save':q<.7?'clear':'wide';ev.push({m,side:sd,k:'corner',sp:1,res,pi:idx(X,sc),ti:idx(X,tk),txt:res==='save'?`${sc.name}'s header from the corner is saved`:res==='clear'?`${tk.name}'s corner is cleared`:`${sc.name} heads the corner wide`})}}
       // fouls committed by this side
-      if(Math.random()<.045){
-        const f=pickAny(X,p=>p.role!=='GK');const v=pickAny(O,p=>p.role!=='GK');if(!f||!v)continue;const q=Math.random();
+      if(R()<.045*ra.foul){
+        const f=pickAny(X,p=>p.role!=='GK',R);const v=pickAny(O,p=>p.role!=='GK',R);if(!f||!v)continue;const q=R();
         ev.push({m,side:sd,k:'foul',sp:1,pn:f.name,vn:v.name,txt:`Foul by ${f.name} on ${v.name}`});
-        if(q<.012){ev.push({m,side:sd,k:'red',sp:1,pn:f.name,pi:idx(X,f),txt:`RED CARD! ${f.name} is sent off`});sendOff(X,sd,f)}
-        else if(q<.19){X.yc[f.name]=(X.yc[f.name]||0)+1;if(X.yc[f.name]>=2){ev.push({m,side:sd,k:'card',sp:1,two:1,pn:f.name,pi:idx(X,f),txt:`Second yellow for ${f.name}. Sent off!`});sendOff(X,sd,f)}else ev.push({m,side:sd,k:'card',sp:1,pn:f.name,pi:idx(X,f),txt:`Yellow card for ${f.name}`})}
-        else if(q<.31){const sh=pickScorer(O);if(sh){const rr=Math.random(),res=rr<.45?'save':rr<.75?'wall':'wide';ev.push({m,side:1-sd,k:'fk',sp:1,res,pi:idx(O,sh),txt:res==='save'?`${sh.name}'s free kick is saved`:res==='wall'?`${sh.name}'s free kick hits the wall`:`${sh.name}'s free kick flies wide`})}}
-        else if(q<.33){const sh=pickScorer(O);if(sh){ev[ev.length-1].box=1;ev[ev.length-1].txt+='. Penalty!';const res=Math.random()<.55?'save':'miss';ev.push({m,side:1-sd,k:'pen',sp:1,res,pi:idx(O,sh),txt:res==='save'?`${sh.name}'s penalty is saved!`:`${sh.name} blazes the penalty over!`})}}
+        if(q<.012*ra.card){ev.push({m,side:sd,k:'red',sp:1,pn:f.name,pi:idx(X,f),txt:`RED CARD! ${f.name} is sent off`});sendOff(X,sd,f)}
+        else if(q<.19*ra.card){X.yc[f.name]=(X.yc[f.name]||0)+1;if(X.yc[f.name]>=2){ev.push({m,side:sd,k:'card',sp:1,two:1,pn:f.name,pi:idx(X,f),txt:`Second yellow for ${f.name}. Sent off!`});sendOff(X,sd,f)}else ev.push({m,side:sd,k:'card',sp:1,pn:f.name,pi:idx(X,f),txt:`Yellow card for ${f.name}`})}
+        else if(q<.31){const sh=pickScorer(O,R);if(sh){const rr=R(),res=rr<.45?'save':rr<.75?'wall':'wide';ev.push({m,side:1-sd,k:'fk',sp:1,res,pi:idx(O,sh),txt:res==='save'?`${sh.name}'s free kick is saved`:res==='wall'?`${sh.name}'s free kick hits the wall`:`${sh.name}'s free kick flies wide`})}}
+        else if(q<.33){const sh=pickScorer(O,R);if(sh){ev[ev.length-1].box=1;ev[ev.length-1].txt+='. Penalty!';const res=R()<.55?'save':'miss';ev.push({m,side:1-sd,k:'pen',sp:1,res,pi:idx(O,sh),txt:res==='save'?`${sh.name}'s penalty is saved!`:`${sh.name} blazes the penalty over!`})}}
         // a bad tackle can injure the player who was fouled
-        if(Math.random()<.06&&!v.off){const vi=idx(O,v),bi=O.subs<3?O.bench.findIndex(b=>!b.gk):-1;let sub=null;
+        if(R()<.06&&!v.off){const vi=idx(O,v),bi=O.subs<3?O.bench.findIndex(b=>!b.gk):-1;let sub=null;
           if(bi>=0){const b=O.bench.splice(bi,1)[0];sub=b.mk(v.pos);O.subs++;O.xi[vi]=sub}else sendOff(O,1-sd,v);
           ev[ev.findLastIndex(e=>e.k==='foul')].hurt=1;
           ev.push({m,side:1-sd,k:'inj',sp:1,severe:1,pi:vi,pn:v.name,sub,txt:sub?`${v.name} is stretchered off after the tackle. ${sub.name} comes on`:`${v.name} is stretchered off after the tackle. No subs left`})}
       }
       // injuries
-      if(Math.random()<.0015){const p=pickAny(X,q=>q.role!=='GK');if(p)ev.push({m,side:sd,k:'inj',sp:1,pi:idx(X,p),pn:p.name,txt:`${p.name} goes down after a knock but carries on`})}
+      if(R()<.0015){const p=pickAny(X,q=>q.role!=='GK',R);if(p)ev.push({m,side:sd,k:'inj',sp:1,pi:idx(X,p),pn:p.name,txt:`${p.name} goes down after a knock but carries on`})}
     }
   }
-  return {ga,gb,ev,end};
+  return {ga,gb,ev,end,seed};
 };
 let MA='purahan',MB='atharv',timer=null;
 const fillSel=()=>{for(const [id,v] of [['ha',MA],['hb',MB]])$(id).innerHTML=TEAMS.filter(t=>t.players.length>=11).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name}</option>`).join('')};
@@ -658,7 +697,7 @@ const drawMatch=()=>{
   const V=veiled();$('mx').hidden=!V;['pk','tm','odds','ol'].forEach(i=>$(i).hidden=V);
   if(V){if($('clk').textContent==='Not started'){$('na').textContent=$('nb').textContent='?';sizeCv();drawPitch()}return [profile(MA),profile(MB)]}
   if(!live)applyKits(TEAMS.find(t=>t.id===MA),TEAMS.find(t=>t.id===MB));
-  const A=profile(MA),B=profile(MB),[w,d,l]=odds(lam(A,B),lam(B,A));
+  const A=profile(MA),B=profile(MB),[w,d,l]=odds(lamT(A,B),lamT(B,A));
   $('tm').innerHTML=[A,B].map(X=>`<div class="panel"><small>${X.form} · ${X.tac}</small><b>${X.t.name}</b><div class="row"><span>Team OVR</span><strong>${X.ovr}</strong></div><div class="row"><span>Attack</span><strong>${Math.round(X.att)}</strong></div><div class="row"><span>Defence</span><strong>${Math.round(X.def)}</strong></div></div>`).join('');
   $('odds').innerHTML=`<span class="oa" style="width:${w*100}%">${pct(w)}</span><span class="od" style="width:${d*100}%">${pct(d)}</span><span class="ob" style="width:${l*100}%">${pct(l)}</span>`;
   $('ol').innerHTML=`<span>${A.t.name} win ${pct(w)}</span><span>Draw ${pct(d)}</span><span>${B.t.name} win ${pct(l)}</span>`;
