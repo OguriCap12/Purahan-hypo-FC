@@ -767,7 +767,7 @@ const flush=()=>{if(CAPT)return;drawShadows();drawBlobs();FACES.sort((a,b)=>b.z-
   for(let i=0;i<tg.length;i++)for(let j=0;j<i;j++){const a=tg[i],b=tg[j];if(Math.abs(a.x-b.x)<(a.w+b.w)/2+.3&&Math.abs(a.y-b.y)<3.8){a.y=b.y-3.9;j=-1}}
   for(const o of OVL){if(o.t==='tag')tag(o.x,Math.max(17.5,o.y),o.s,o.bg);else{cx.font=`800 ${o.sz}px "Barlow Condensed", sans-serif`;cx.textAlign='center';cx.lineWidth=o.sz*.14;cx.strokeStyle='rgba(0,0,0,.45)';cx.strokeText(o.s,o.x,o.y+o.sz*.35);cx.fillStyle='#fff';cx.fillText(o.s,o.x,o.y+o.sz*.35)}}OVL=[]};
 // ---------- Players: jointed bodies with knees, elbows, hair and faces ----------
-const SKIN='#c98b62',HAIR='#2b1a12',BOOT='#141414';
+const SKIN='#c98b62',HAIR='#0d0b0a',BOOT='#141414';
 const PD={L:{f:.03,ab:.05,k:.07,a:0},R:{f:-.02,ab:.05,k:.07,a:0},la:{f:.06,ab:.14,e:.32,r:0},ra:{f:.06,ab:.14,e:.32,r:0}};
 const human=(x,z,yaw,K,P={},o={})=>{if(CAPT){CAPT.actors.push({x,z,yaw,K,P:o.card?{...P,card:o.card}:P,o});return}
   const Lg=Object.assign({},PD.L,P.L),Rg=Object.assign({},PD.R,P.R),la=Object.assign({},PD.la,P.la),ra=Object.assign({},PD.ra,P.ra);
@@ -1108,7 +1108,7 @@ const rigInit=(T,sc,Q)=>{
   const per={eye:2,brow:2,lock:2,lash:2,thighS:2,thigh:2,shin:2,sock:2,boot:2,sleeve:2,upper:2,fore:2,hand:2};
   for(const k in defs){const [g,r]=defs[k],N=(per[k]||1)*30,m=k==='blob'?new T.MeshBasicMaterial({map:CINE.blobT,transparent:true,depthWrite:false}):new T.MeshStandardMaterial({color:0xffffff,roughness:r});
     const im=new T.InstancedMesh(g,m,N);im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.castShadow=!!Q.shadow&&k!=='blob';im.frustumCulled=false;im.setColorAt(0,new T.Color(1,1,1));im.count=0;sc.add(im);RIG[k]={im,n:0,N}}};
-const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],HAIRS=['#2b1a12','#1a1210','#4a2c1a','#6b3e22','#a8783e','#2b1a12'];
+const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],HAIRS=['#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a'];
 const hashN=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const rigPlayer=T=>{
   const G=()=>new T.Object3D(),slots=[],S=(par,key,role,p,r,s,lod,st)=>{const o=G();if(p)o.position.set(...p);if(r)o.rotation.set(...r);if(s)o.scale.set(...s);par.add(o);slots.push({o,key,role,lod:lod||0,st});return o};
