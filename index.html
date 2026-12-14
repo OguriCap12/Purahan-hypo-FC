@@ -1287,7 +1287,7 @@ const cineWorld=(T,sc,Q)=>{
     const sp=new T.Mesh(new T.PlaneGeometry(5.9,1.1),new T.MeshBasicMaterial({map:sign}));sp.rotation.y=Math.PI;sp.position.set(52.5,3.75,71.68);sc.add(sp)}
   const concrete=S3(0x2b3242),seat=S3(0x1f2535),roofM=S3(0x0e131c);
   const sides=[{c:[52.5,-5],len:121,o:[0,-1]},{c:[52.5,73],len:121,o:[0,1]},{c:[112,34],len:78,o:[1,0]},{c:[-7,34],len:78,o:[-1,0]}];
-  const per=Q.crowd,bodies=new T.InstancedMesh(new T.BoxGeometry(.42,.62,.32),cineMat(T,{roughness:.9}),per*4),heads=new T.InstancedMesh(new T.SphereGeometry(.13,8,6),cineMat(T,{roughness:.8}),per*4);
+  const per=Q.crowd,bodies=new T.InstancedMesh(new T.BoxGeometry(.42,.62,.32),cineMat(T,{roughness:.9}),per*4),heads=new T.InstancedMesh(Q.hq?new T.SphereGeometry(.13,6,4):new T.IcosahedronGeometry(.13,0),cineMat(T,{roughness:.8}),per*4);
   const CR=[],m4=new T.Matrix4(),q=new T.Quaternion(),cc=new T.Color(),shirt=[0xff5a36,0x2d6fd6,0xffd23f,0xf2f2f2,0x3ddc84,0xc43b2a,0x1f4fa8,0x8a8a8a],skin=[0xc98b62,0x8d5a3b,0xe0b090,0x5c3a24];
   let ci=0;
   for(const s of sides){const ang=Math.atan2(s.o[0],s.o[1]);
@@ -1318,6 +1318,16 @@ const cineWorld=(T,sc,Q)=>{
   // stretcher, shown only in the injury scene
   const st=new T.Group(),pm=S3(0x9aa0a8,{roughness:.4});for(const zz of [-.28,.28]){const p=new T.Mesh(new T.CylinderGeometry(.022,.022,2.5,6),pm);p.rotation.z=Math.PI/2;p.position.set(0,0,zz);p.castShadow=true;st.add(p)}
   const fab=new T.Mesh(new T.BoxGeometry(2.1,.02,.54),S3(0xe8e8e8));fab.position.y=-.01;fab.castShadow=true;st.add(fab);st.visible=false;sc.add(st);CINE.stretcher=st;
+  // static stadium pieces that share a look are merged into one mesh each: far fewer draw calls, same picture
+  {const keep=new Set([CINE.ball,CINE.net&&CINE.net.mesh,CINE.stretcher,CINE.conf]),grp=new Map();
+    for(const o of sc.children.slice()){if(!o.isMesh||o.isInstancedMesh||keep.has(o)||Array.isArray(o.material))continue;const m=o.material;if(m.map||m.transparent)continue;
+      const key=[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.roughness,m.side,o.castShadow,o.receiveShadow].join('|');if(!grp.has(key))grp.set(key,[]);grp.get(key).push(o)}
+    for(const list of grp.values()){if(list.length<2)continue;const parts=list.map(o=>{o.updateMatrixWorld(true);const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());g.applyMatrix4(o.matrixWorld);return g});
+      const n=parts.reduce((a,g)=>a+g.attributes.position.count,0),hasUv=parts.every(g=>g.attributes.uv),out=new T.BufferGeometry(),P=new Float32Array(n*3),N=new Float32Array(n*3),U=hasUv?new Float32Array(n*2):null;let off=0;
+      for(const g of parts){const c=g.attributes.position.count;P.set(g.attributes.position.array,off*3);N.set(g.attributes.normal.array,off*3);if(U)U.set(g.attributes.uv.array,off*2);off+=c;g.dispose()}
+      out.setAttribute('position',new T.BufferAttribute(P,3));out.setAttribute('normal',new T.BufferAttribute(N,3));if(U)out.setAttribute('uv',new T.BufferAttribute(U,2));out.computeBoundingSphere();
+      const mm=new T.Mesh(out,list[0].material);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;sc.add(mm);
+      for(const o of list){sc.remove(o);o.geometry.dispose();if(o.material!==list[0].material)o.material.dispose()}}}
 };
 // ----- players: one skeleton per player, all body parts drawn with shared instanced meshes -----
 // (a whole squad costs about 30 draw calls instead of 40 per player)
