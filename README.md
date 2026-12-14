@@ -1,5 +1,7 @@
 # HYPO FC
 
+Live: https://hypo-fc.vercel.app
+
 Football lineups, player stats and match day for **Purahan Hypo FC** and **Atharv Hypothesis FC**.
 
 - Lineup editor with formations, tactics and OVR ratings
