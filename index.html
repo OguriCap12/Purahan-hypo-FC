@@ -387,9 +387,8 @@ players:[
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
 {id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',cap:'Sunya',fm:15,male:['Haaland','Anderson','Doku','Cherki','Khusanov','Bouaddi','Semenyo'],kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
 ['Anshi',77,'GK',[78,76,70,79,50,76],'Right',3,1],
-['Samz',76,'CB',[78,50,68,70,78,74],'Left',3,2],
 ['Khusanov',79,'CB',[84,40,62,66,79,82],'Right',3,2],
-['Somz',76,'CB',[68,44,62,60,79,79],'Right',3,2],
+['Somz',79,'CB',[74,47,70,66,81,80],'Right',3,2],
 ['Anderson',78,'CDM',[70,64,78,74,78,79],'Right',3,3],
 ['Bouaddi',77,'CM',[72,62,78,79,72,72],'Right',3,3],
 ['Doku',81,'LW',[93,70,72,88,32,64],'Right',3,5],
@@ -448,9 +447,9 @@ const OUT=['Pace','Shooting','Passing','Dribbling','Defending','Physical'],GKL=[
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const cls=v=>v>=80?'hi':v>=70?'md':'lo';
 // a squad with fewer than 11 players goes into the slots of their own positions first, so the gaps are where nobody plays
-const fitXI=(pos,n)=>{if(n>=11)return [...Array(11)].map((_,i)=>i);const sl=F[0].slots.map(x=>x.p),xi=Array(11).fill(null),line=q=>q==='GK'?0:/B$/.test(q)?1:/M$/.test(q)?2:3;
+const fitXI=(pos,n,f=0)=>{if(n>=11)return [...Array(11)].map((_,i)=>i);const sl=(F[f]||F[0]).slots.map(x=>x.p),xi=Array(11).fill(null),line=q=>q==='GK'?0:/B$/.test(q)?1:/M$/.test(q)?2:3;
   const near={CDM:'CM',CAM:'CM',LW:'LM',RW:'RM',CF:'ST',LWB:'LB',RWB:'RB'};for(let i=0;i<n;i++){let k=sl.findIndex((q,j)=>xi[j]===null&&q===pos[i]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q===near[pos[i]]);if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&line(q)===line(pos[i]));if(k<0)k=sl.findIndex((q,j)=>xi[j]===null&&q!=='GK');if(k>=0)xi[k]=i}return xi};
-const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11));return {t:0,f:TM.fm||0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
+const def=()=>{const n=S.length,xi=fitXI(PRO.map(p=>p[0]),Math.min(n,11),TM.fm||0);return {t:0,f:TM.fm||0,xi,bench:n>11?[...Array(n-11)].map((_,i)=>i+11):[]}};
 let st;
 const loadTeam=id=>{
   TM=TEAMS.find(t=>t.id===id)||TEAMS[0];
@@ -562,7 +561,7 @@ const ROLE=p=>p==='GK'?'GK':['CB','LB','RB','LWB','RWB'].includes(p)?'DEF':['LW'
 const profile=id=>{
   const t=TEAMS.find(x=>x.id===id),pl=t.players,n=pl.length,key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;
   const alt=pl.map(p=>((t.alt||{})[p[0]]||'').split(' ').filter(Boolean));
-  let s={t:0,f:t.fm||0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11))};
+  let s={t:0,f:t.fm||0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11),t.fm||0)};
   try{const v=JSON.parse(localStorage.getItem(key));if(v&&v.xi&&v.xi.length===11&&F[v.f])s=v}catch(e){}
   const slots=relax(F[s.f].slots.map(x=>shift(x,T[s.t]||T[0])));
   const mkP=(pid,pos)=>{if(pid==null||!pl[pid])return {name:'Empty',pos,role:ROLE(pos),e:40,v:[40,40,40,40,40,40]};
@@ -670,6 +669,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const orderFx=L=>{let best=L,bad=1e9;for(let k=0;k<300&&bad;k++){const c=shuffle(L.slice());let n=0;for(let i=1;i<c.length;i++)if(c[i].some(x=>c[i-1].includes(x)))n++;if(n<bad){bad=n;best=c}}return best};
 const ensureFx=()=>{const ids=TEAMS.filter(t=>t.players.length>=11).map(t=>t.id),need=[];for(const a of ids)for(const b of ids)if(a!==b)need.push([a,b]);
   const F=TOUR.fx||(TOUR.fx={list:[],res:[],i:0});
+  {const ok=f=>ids.includes(f[0])&&ids.includes(f[1]),keep=F.list.filter((f,i)=>i<F.i||F.res[i]||ok(f));if(keep.length!==F.list.length){F.list=keep;saveTour()}}
   const have=new Set(F.list.map(f=>f.join('|'))),add=need.filter(f=>!have.has(f.join('|')));if(add.length){F.list.push(...orderFx(add));saveTour()}return F};
 // league table (league fixtures only; the Final is not in it)
 const leagueTbl=()=>Object.entries(TOUR.teams).map(([id,t])=>({id,pts:t.w*3+t.d,gd:t.gf-t.ga,gf:t.gf})).filter(t=>TEAMS.some(x=>x.id===t.id)).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
