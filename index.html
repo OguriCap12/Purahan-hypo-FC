@@ -1099,32 +1099,34 @@ const cineNumTex={},RIG={};
 const cineNum=(T,n)=>{if(cineNumTex[n])return cineNumTex[n];const c=cineTex(128,128,(g,w,h)=>{g.font='800 92px "Barlow Condensed", Barlow, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.45)';g.strokeText(n,64,70);g.fillStyle='#fff';g.fillText(n,64,70)});const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return cineNumTex[n]=t};
 const rigInit=(T,sc,Q)=>{
   const sg=Q.seg,cap=(r,l)=>new T.CapsuleGeometry(r,l,3,Math.max(6,sg-4)),cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,sg),sph=(...a)=>new T.SphereGeometry(1,...a);
-  const defs={shorts:[cyl(.105,.1,.2),.7],torso:[cyl(.108,.093,.38),.65],shoulder:[cap(.058,.3),.65],neck:[cyl(.038,.041,.12),.6],
+  const defs={shorts:[cyl(.097,.114,.2),.7],torso:[cyl(.103,.084,.38),.65],shoulder:[cap(.05,.25),.65],hairL:[cap(.072,.2),.55],lock:[cap(.022,.13),.55],bun:[sph(12,10),.55],lash:[new T.BoxGeometry(.008,.005,.032),.5],neck:[cyl(.038,.041,.12),.6],
     head:[sph(sg+2,sg),.6],hair1:[sph(sg+2,10,0,Math.PI*2,0,1.2),.55],hair2:[sph(sg,12,-Math.PI/2,Math.PI,.25,1.95),.55],
-    eye:[new T.SphereGeometry(.012,8,6),.3],brow:[new T.BoxGeometry(.006,.006,.03),.6],mouth:[new T.BoxGeometry(.006,.01,.036),.6],
-    p1:[cap(.04,.08),.55],p2:[cap(.034,.1),.55],p3:[cap(.024,.09),.55],
+    eye:[new T.SphereGeometry(.014,8,6),.3],brow:[new T.BoxGeometry(.006,.006,.03),.6],mouth:[new T.BoxGeometry(.006,.01,.036),.6],
+    p1:[cap(.048,.09),.55],p2:[cap(.042,.12),.55],p3:[cap(.03,.11),.55],
     thighS:[cyl(.084,.076,.18),.7],thigh:[cap(.062,.26),.6],shin:[cap(.05,.16),.6],sock:[cyl(.05,.037,.25),.75],boot:[cap(.042,.16),.4],
     sleeve:[cyl(.054,.048,.13),.65],upper:[cap(.04,.15),.6],fore:[cap(.033,.18),.6],hand:[sph(10,8),.6],card:[new T.BoxGeometry(.11,.16,.008),.5],blob:[new T.PlaneGeometry(.9,.9),1]};
-  const per={eye:2,brow:2,thighS:2,thigh:2,shin:2,sock:2,boot:2,sleeve:2,upper:2,fore:2,hand:2};
+  const per={eye:2,brow:2,lock:2,lash:2,thighS:2,thigh:2,shin:2,sock:2,boot:2,sleeve:2,upper:2,fore:2,hand:2};
   for(const k in defs){const [g,r]=defs[k],N=(per[k]||1)*30,m=k==='blob'?new T.MeshBasicMaterial({map:CINE.blobT,transparent:true,depthWrite:false}):new T.MeshStandardMaterial({color:0xffffff,roughness:r});
     const im=new T.InstancedMesh(g,m,N);im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.castShadow=!!Q.shadow&&k!=='blob';im.frustumCulled=false;im.setColorAt(0,new T.Color(1,1,1));im.count=0;sc.add(im);RIG[k]={im,n:0,N}}};
 const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],HAIRS=['#2b1a12','#1a1210','#4a2c1a','#6b3e22','#a8783e','#2b1a12'];
 const hashN=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const rigPlayer=T=>{
-  const G=()=>new T.Object3D(),slots=[],S=(par,key,role,p,r,s,lod)=>{const o=G();if(p)o.position.set(...p);if(r)o.rotation.set(...r);if(s)o.scale.set(...s);par.add(o);slots.push({o,key,role,lod:lod||0});return o};
+  const G=()=>new T.Object3D(),slots=[],S=(par,key,role,p,r,s,lod,st)=>{const o=G();if(p)o.position.set(...p);if(r)o.rotation.set(...r);if(s)o.scale.set(...s);par.add(o);slots.push({o,key,role,lod:lod||0,st});return o};
   const root=G(),inner=G();inner.matrixAutoUpdate=false;root.add(inner);S(root,'blob','blob',[0,.02,0],[-Math.PI/2,0,0]);
   const pelvis=G();inner.add(pelvis);const spine=G();spine.rotation.order='YZX';pelvis.add(spine);
-  S(spine,'shorts','sh',[0,.02,0],null,[1,1,1.6]);S(spine,'torso','s',[0,.28,0],null,[1,1,1.55]);S(spine,'shoulder','s',[0,.44,0],[Math.PI/2,0,0]);S(spine,'neck','skin',[.005,.51,0]);
+  S(spine,'shorts','sh',[0,.02,0],null,[1,1,1.62]);S(spine,'torso','s',[0,.28,0],null,[1,1,1.45]);S(spine,'shoulder','s',[0,.44,0],[Math.PI/2,0,0]);S(spine,'neck','skin',[.005,.51,0]);
   const neck=G();neck.rotation.order='ZYX';neck.position.set(0,.55,0);spine.add(neck);const head=G();head.position.set(.012,.11,0);neck.add(head);
   S(head,'head','skin',null,null,[.097,.118,.082]);S(head,'hair1','hair',[-.012,.012,0],null,[.106,.128,.09]);S(head,'hair2','hair',[-.012,0,0],null,[.106,.128,.092]);
-  for(const s of [-1,1]){S(head,'eye','eye',[.088,.012,s*.035],null,null,1);S(head,'brow','hair',[.092,.04,s*.036],null,null,1)}S(head,'mouth','lip',[.09,-.052,0],null,null,1);
+  for(const s of [-1,1]){S(head,'eye','eye',[.086,.012,s*.035],null,null,1);S(head,'lash','eye',[.092,.024,s*.036],null,null,1);S(head,'brow','hair',[.093,.044,s*.036],null,null,1);S(head,'lock','hair',[.0,-.075,s*.088],[0,0,.15],null,0,'long')}S(head,'mouth','lip',[.09,-.052,0],null,[1,.9,.85],1);
+  // hairstyles (picked per player): ponytail, long hair down, or a bun
+  S(head,'hairL','hair',[-.075,-.12,0],[0,0,.18],[.75,1,1.35],0,'long');S(head,'bun','hair',[-.1,.085,0],null,[.055,.055,.055],0,'bun');
   const pony=G();pony.position.set(-.1,.07,0);head.add(pony);let pj=pony;const pjs=[];
-  [['p1',.04,.08],['p2',.034,.1],['p3',.024,.09]].forEach(([k,r,l],i)=>{const j=G();pj.add(j);S(j,k,'hair',[0,-(l/2+r*.5),0],null,null,i>1?1:0);const nx=G();nx.position.set(0,-(l+r),0);j.add(nx);pjs.push(j);pj=nx});
+  [['p1',.048,.09],['p2',.042,.12],['p3',.03,.11]].forEach(([k,r,l],i)=>{const j=G();pj.add(j);S(j,k,'hair',[0,-(l/2+r*.5),0],null,null,0,'pony');const nx=G();nx.position.set(0,-(l+r),0);j.add(nx);pjs.push(j);pj=nx});
   const legs=[],arms=[];
-  for(const s of [-1,1]){const hip=G();hip.rotation.order='ZXY';hip.position.set(0,-.03,s*.088);pelvis.add(hip);S(hip,'thighS','sh',[0,-.09,0]);S(hip,'thigh','skin',[0,-.29,0]);
+  for(const s of [-1,1]){const hip=G();hip.rotation.order='ZXY';hip.position.set(0,-.03,s*.092);pelvis.add(hip);S(hip,'thighS','sh',[0,-.09,0]);S(hip,'thigh','skin',[0,-.29,0]);
     const knee=G();knee.position.set(0,-.43,0);hip.add(knee);S(knee,'shin','skin',[0,-.1,0]);S(knee,'sock','so',[0,-.29,0]);
     const ank=G();ank.position.set(0,-.42,0);knee.add(ank);S(ank,'boot','boot',[.07,-.035,0],[0,0,Math.PI/2]);legs.push({hip,knee,ank});
-    const shd=G();shd.rotation.order='ZXY';shd.position.set(0,.44,s*.19);spine.add(shd);S(shd,'sleeve','s',[0,-.065,0]);S(shd,'upper','skin',[0,-.19,0]);
+    const shd=G();shd.rotation.order='ZXY';shd.position.set(0,.44,s*.172);spine.add(shd);S(shd,'sleeve','s',[0,-.065,0]);S(shd,'upper','skin',[0,-.19,0]);
     const el=G();el.rotation.order='YZX';el.position.set(0,-.28,0);shd.add(el);S(el,'fore','skin',[0,-.125,0]);S(el,'hand','skin',[0,-.3,0],null,[.03,.05,.018]);if(s>0)S(el,'card','card',[0,-.37,0]);arms.push({shd,el})}
   // shirt numbers: two small textured planes per player
   const nf=new T.Mesh(new T.PlaneGeometry(.17,.17),new T.MeshStandardMaterial({transparent:true,roughness:.7})),nb=new T.Mesh(nf.geometry,new T.MeshStandardMaterial({transparent:true,roughness:.7}));
@@ -1143,8 +1145,8 @@ const rigPlayer=T=>{
 const RCOL={};const rcol=(T,h)=>RCOL[h]||(RCOL[h]=new T.Color(h));
 const rigDraw=(T,pool,A)=>{for(const k in RIG)RIG[k].n=0;const Q=CINE.Q;
   pool.forEach((a,i)=>{const d=A[i];a.nf.visible=a.nb.visible=false;if(!d)return;a.ph=d.o.ph||0;a.pose(d.x,d.z,d.yaw,d.P);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num;
-    const hs=hashN(d.o.name||i),col={s:d.K.s,sh:d.K.sh,so:d.K.so,skin:SKINS[hs%SKINS.length],hair:HAIRS[(hs>>3)%HAIRS.length],eye:'#1d1410',lip:'#9c4f45',boot:'#141414',card:d.P.card||'#ffd23f',blob:'#ffffff'};
-    for(const s of a.slots){if(s.key==='blob'&&(Q.shadow||d.P.noblob))continue;if(s.key==='card'&&!d.P.card)continue;if(s.lod&&(!Q.face||d.far))continue;const R=RIG[s.key];if(R.n>=R.N)continue;R.im.setMatrixAt(R.n,s.o.matrixWorld);R.im.setColorAt(R.n,rcol(T,col[s.role]));R.n++}});
+    const hs=hashN(d.o.name||i),col={s:d.K.s,sh:d.K.sh,so:d.K.so,skin:SKINS[hs%SKINS.length],hair:HAIRS[(hs>>3)%HAIRS.length],eye:'#1d1410',lip:'#c25a64',boot:'#141414',card:d.P.card||'#ffd23f',blob:'#ffffff'};
+    const hst=['pony','long','bun'][(hs>>5)%3];for(const s of a.slots){if(s.st&&s.st!==hst)continue;if(s.key==='blob'&&(Q.shadow||d.P.noblob))continue;if(s.key==='card'&&!d.P.card)continue;if(s.lod&&(!Q.face||d.far))continue;const R=RIG[s.key];if(R.n>=R.N)continue;R.im.setMatrixAt(R.n,s.o.matrixWorld);R.im.setColorAt(R.n,rcol(T,col[s.role]));R.n++}});
   for(const k in RIG){const R=RIG[k];R.im.count=R.n;R.im.instanceMatrix.needsUpdate=true;if(R.im.instanceColor)R.im.instanceColor.needsUpdate=true}};
 // ----- optional GLB actor (only when models/player.glb exists) -----
 const cineGlbActor=T=>{const G=CINE.glb,o=G.SU.clone(G.scene);o.updateMatrixWorld(true);const box=new T.Box3().setFromObject(o,true),h=box.max.y-box.min.y||1;o.scale.multiplyScalar(1.72/h);o.position.y=-box.min.y*1.72/h;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
