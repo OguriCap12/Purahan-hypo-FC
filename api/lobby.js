@@ -93,6 +93,17 @@ export function nextRound(lobby) {
   return win.length > 1 ? pairRound(r + 1, win) : [];
 }
 
+// tell every device in the lobby that something changed (Supabase Realtime broadcast). It carries no data:
+// devices then ask /api/lobby, which checks their club code. If it fails, the devices still poll every 2 seconds.
+async function notify(id) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
+  if (!id || !/^https:/.test(url || '')) return;
+  try {
+    await fetch(`${url}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ topic: 'hypo-' + id, event: 'changed', payload: {} }] }), signal: AbortSignal.timeout(1500) });
+  } catch { /* polling covers it */ }
+}
+
 async function rpc(p) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
   const r = await fetch(`${url}/rest/v1/rpc/lobby_act`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p }) });
@@ -112,13 +123,13 @@ export default async function handler(req, res) {
   if (JSON.stringify(b).length > 30000) return res.status(413).json({ ok: false, error: 'Too large' });
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '?').split(',')[0].trim().slice(0, 64);
   const base = { club, code, ip };
-  const send = j => res.status(200).json(j);
+  const send = async j => { if (j && j.ok && action !== 'state') await notify((j.lobby && j.lobby.id) || j.left); return res.status(200).json(j); };
   try {
     const E = engine();
     if (action === 'state') {
       let s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
       if (s.ok && s.lobby) s = await upkeep(E, base, s);
-      return send(s);
+      return res.status(200).json(s);
     }
     if (action === 'create' || action === 'leave' || action === 'unready' || action === 'close' || action === 'rematch')
       return send(await rpc({ ...base, action, lobby: str(b.lobby, 40) ? b.lobby : undefined }));
@@ -197,10 +208,10 @@ export default async function handler(req, res) {
 async function upkeep(E, base, s) {
   const L = s.lobby;
   const due = s.matches.filter(m => m.status === 'LIVE' && s.now >= m.start_at + m.end_min * m.ms_min + m.ht_ms);
-  if (due.length) s = await rpc({ ...base, action: 'finish', lobby: L.id, results: due.map(m => ({ match: m.id, result: resultOf(E, m, L.format) })) });
+  if (due.length) { s = await rpc({ ...base, action: 'finish', lobby: L.id, results: due.map(m => ({ match: m.id, result: resultOf(E, m, L.format) })) }); await notify(L.id); }
   const l2 = s.lobby;
   if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0
       && !l2.fixtures.some(f => f.r === l2.round && (f.st === 'pending' || f.st === 'live')))
-    s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, next: nextRound(l2) });
+    { s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, next: nextRound(l2) }); await notify(l2.id); }
   return s;
 }
