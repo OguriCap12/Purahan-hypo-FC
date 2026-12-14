@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/migrate.mjs",
+  "outputDirectory": "public",
+  "framework": null
+}

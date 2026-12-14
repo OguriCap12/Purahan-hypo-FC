@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HYPO FC – Football Management &amp; Auction Game</title>
+<title>HYPO FC – Football Management Game</title>
 <meta name="description" content="HYPO FC is an original football management and squad-building game: pick players and formations, compare player stats, simulate matches with live commentary, run a tournament and watch cinematic 3D match moments.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://hypo-fc.vercel.app/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HYPO FC","alternateName":"HYPO FC Game","url":"https://hypo-fc.vercel.app/"}</script>
 <meta name="application-name" content="HYPO FC"><meta name="apple-mobile-web-app-title" content="HYPO FC"><meta name="theme-color" content="#0b1310">
-<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC – Football Management &amp; Auction Game"><meta property="og:url" content="https://hypo-fc.vercel.app/"><meta property="og:description" content="An original football management and squad-building game: player selection, formations, match simulation, tournaments and cinematic match moments."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="HYPO FC – Football Management &amp; Auction Game">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC – Football Management Game"><meta property="og:url" content="https://hypo-fc.vercel.app/"><meta property="og:description" content="An original football management and squad-building game: player selection, formations, match simulation, tournaments and cinematic match moments."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="HYPO FC – Football Management Game">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5a36'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-weight='900' font-size='34' text-anchor='middle' fill='%23fff'%3EH%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a live 45-second animated match on a pitch, showing the ball, passes and goal scorers. Works like a tactics board or a fantasy team sheet.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -64,7 +64,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <nav class="chips teams" id="teams" aria-label="Teams"></nav>
-<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Hypo Match</a></nav>
+<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Hypo Match</a><a href="#account" id="t-account">Account</a></nav>
 <header id="hdr">
   <div>
     <h2 class="th" id="tname">Purahan Hypo FC</h2>
@@ -73,6 +73,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
   <div class="form"><b id="fname">4-4-2</b><span class="tovr" id="tovr"></span><span id="fstyle">Classic and balanced</span></div>
 </header>
 
+<p class="cloudst" id="cloudst" role="status" hidden></p>
 <div id="v-lineup" class="view">
 <style>
 .chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px}
@@ -228,6 +229,19 @@ ol .n{font-weight:600;text-align:end}
 </section>
 </div>
 
+<div id="v-account" class="view" hidden>
+<style>
+.cloudst{margin:-4px 0 12px;font:600 14px Barlow,sans-serif;color:var(--mut)}.cloudst b{color:var(--ink)}
+.acc{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);max-width:980px}
+@media(min-width:860px){.acc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.acc h2{margin:0 0 6px;font:800 26px/1.1 "Barlow Condensed",sans-serif}.acc p{margin:6px 0;color:var(--mut)}
+.acc form{display:grid;gap:10px}.acc label{display:grid;gap:4px;font:700 13px Barlow,sans-serif}
+.acc input,.acc select{font:16px Barlow,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.acc .row2{display:flex;gap:8px;flex-wrap:wrap}.acc .msg{min-height:1.2em;font-weight:600}.acc .msg.err{color:#c0392b}.acc .msg.ok{color:#1f8a4c}
+.acc .linkb{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer;min-height:auto}
+</style>
+<div class="acc" id="acct"><div class="panel"><p>Loading your account…</p></div></div>
+</div>
 <div id="v-match" class="view" hidden>
 <style>
 .mh .th{margin-bottom:4px}
@@ -496,7 +510,7 @@ const loadTeam=id=>{
   try{const s=JSON.parse(localStorage.getItem(KEY));const ids=s&&s.xi&&s.bench?[...s.xi,...s.bench].filter(x=>x!==null).sort((a,b)=>a-b):[];
     if(s.xi.length===11&&F[s.f]&&ids.length===S.length&&ids.every((v,i)=>v===i))st=s}catch(e){}
 };
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}if(window.cloudPush)cloudPush()};
 let sel=null,drag=null;
 const $=id=>document.getElementById(id);
 const pitch=$('pitch'),bench=$('bench'),hint=$('hint');
@@ -2048,16 +2062,87 @@ $('teams').innerHTML=TEAMS.map(t=>`<button data-id="${t.id}" aria-pressed="false
 let cur=null;
 const route=()=>{
   const h=location.hash.slice(1);let id='purahan',v='lineup';
-  if(h==='match'){v='match';id=cur||'purahan'}else if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
+  if(h==='match'){v='match';id=cur||'purahan'}else if(h==='account'){v='account';id=cur||'purahan'}else if(h==='stats')v='stats';else if(h&&h!=='lineup'){const m=h.match(/^(.+?)(-stats)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?'stats':'lineup'}}
   if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
-  $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('hdr').hidden=v==='match';$('teams').hidden=v==='match';
-  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management & Auction Game':(v==='match'?'Hypo Match':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
-  for(const n of ['lineup','stats','match']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+  $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('v-account').hidden=v!=='account';$('hdr').hidden=v==='match'||v==='account';$('teams').hidden=v==='match'||v==='account';
+  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management Game':(v==='match'?'Hypo Match':v==='account'?'Account':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
+  for(const n of ['lineup','stats','match','account']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   if(v==='stats')drawCards();
+  if(v==='account'&&window.drawAccount)drawAccount();
+  if(window.cloudStatus)cloudStatus();
   if(v==='match'){loadFx();drawTour();CINE.init()}else if(CINE.R)CINE.release();
 };
 $('teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.id+(location.hash.endsWith('stats')?'-stats':'')});
+// ---------- Online accounts (Supabase): sign-up/login, permanent club ownership, lineups saved to the account ----------
+// The page asks /api/config for the project's public address and publishable key; no secret ever reaches the browser.
+// Security lives in the database (row-level security): only a club's owner can change its saved setup.
+const CLOUD={sb:null,user:null,profile:null,clubs:[],owners:{},mine:null,off:false,busy:false,msg:'',err:'',view:'in',recovery:false,t:null,st:''};
+const escA=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const keyOf=id=>id==='purahan'?'lineup-board-v3':'lineup-board-'+id;
+const cloudStatus=()=>{const el=$('cloudst');if(!el)return;const id=cur,c=CLOUD.clubs.find(x=>x.id===id);let t='';
+  if(!CLOUD.sb||!id||location.hash==='#match'||location.hash==='#account'){el.hidden=true;return}
+  if(CLOUD.mine===id)t=CLOUD.st==='saving'?'Saving to your account…':CLOUD.st==='err'?'Could not save online. It is saved on this device; it will try again on your next change.':'<b>Your club.</b> Lineup and tactics are saved to your account and load on any device.';
+  else if(c&&c.owner)t=`Managed by <b>@${escA(CLOUD.owners[c.owner]||'a manager')}</b>. You see their saved lineup; changes you make here stay on this device.`;
+  else if(!CLOUD.user)t='<a href="#account">Sign in</a> to manage your club from any device.';
+  else t=CLOUD.mine?'':'This club has no manager yet. Claim yours on the <a href="#account">Account</a> page.';
+  el.innerHTML=t;el.hidden=!t};
+window.cloudStatus=cloudStatus;
+// load every club's saved setup from the database into this device (the database is the source of truth)
+const cloudPull=async()=>{const {data,error}=await CLOUD.sb.from('club_setups').select('club_id,data');if(error||!data)return;
+  let touched=false;for(const r of data){if(!r.data||!Array.isArray(r.data.xi))continue;try{localStorage.setItem(keyOf(r.club_id),JSON.stringify(r.data));if(r.club_id===cur)touched=true}catch(e){}}
+  if(touched){loadTeam(cur);render()}};
+const cloudRefresh=async()=>{if(!CLOUD.sb)return;
+  const c=await CLOUD.sb.from('clubs').select('id,name,short,manager,owner').order('id');CLOUD.clubs=c.data||[];
+  CLOUD.mine=CLOUD.user?(CLOUD.clubs.find(x=>x.owner===CLOUD.user.id)||{}).id||null:null;
+  CLOUD.profile=null;CLOUD.owners={};
+  if(CLOUD.user){const p=await CLOUD.sb.from('profiles').select('id,username');for(const r of p.data||[]){CLOUD.owners[r.id]=r.username;if(r.id===CLOUD.user.id)CLOUD.profile=r}}
+  await cloudPull();drawAccount();cloudStatus()};
+// save the signed-in owner's lineup (debounced); the database rejects anyone else
+window.cloudPush=()=>{if(!CLOUD.sb||!CLOUD.user||CLOUD.mine!==cur)return;clearTimeout(CLOUD.t);CLOUD.st='saving';cloudStatus();
+  CLOUD.t=setTimeout(async()=>{const id=CLOUD.mine,data=JSON.parse(JSON.stringify(st));const {error}=await CLOUD.sb.from('club_setups').upsert({club_id:id,data});CLOUD.st=error?'err':'';cloudStatus()},700)};
+const say2=(m,ok)=>{CLOUD.msg=ok?m:'';CLOUD.err=ok?'':m;drawAccount()};
+const authErr=e=>{const m=(e&&e.message)||'Something went wrong';if(/Invalid login/i.test(m))return 'Wrong email or password.';if(/Email not confirmed/i.test(m))return 'Confirm your email first: open the link we sent you.';if(/already registered/i.test(m))return 'That email already has an account. Sign in instead.';if(/rate limit|too many/i.test(m))return 'Too many tries. Wait a few minutes and try again.';return m};
+function drawAccount(){const box=$('acct');if(!box)return;const msg=`<p class="msg ${CLOUD.err?'err':'ok'}" role="alert">${escA(CLOUD.err||CLOUD.msg)}</p>`;
+  if(CLOUD.off){box.innerHTML='<div class="panel"><h2>Account</h2><p>Online accounts are not available right now. Everything still works on this device.</p></div>';return}
+  if(!CLOUD.sb){box.innerHTML='<div class="panel"><p>Loading your account…</p></div>';return}
+  if(CLOUD.recovery){box.innerHTML=`<div class="panel"><h2>Choose a new password</h2><form id="f-new"><label>New password<input type="password" name="p" autocomplete="new-password" minlength="8" required></label><label>Repeat it<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Save password</button>${msg}</form></div>`;return}
+  if(!CLOUD.user){const up=CLOUD.view==='up';
+    box.innerHTML=`<div class="panel"><h2>${up?'Create your manager account':'Sign in'}</h2><p>${up?'One account per manager. Your club, lineup and tactics follow you to any phone or computer.':'Use the email and password you signed up with.'}</p>
+      <form id="${up?'f-up':'f-in'}">${up?'<label>Username<input name="u" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required></label>':''}
+      <label>Email<input type="email" name="e" autocomplete="email" required></label><label>Password<input type="password" name="p" autocomplete="${up?'new-password':'current-password'}" minlength="${up?8:1}" required></label>
+      ${up?'<label>Repeat password<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>':''}<button class="pri" ${CLOUD.busy?'disabled':''}>${up?'Create account':'Sign in'}</button>${msg}</form>
+      <div class="row2"><button class="linkb" data-v="${up?'in':'up'}">${up?'I already have an account':'Create an account'}</button>${up?'':'<button class="linkb" id="b-forgot">Forgot password?</button>'}</div></div>`;return}
+  const me=CLOUD.profile?'@'+escA(CLOUD.profile.username):escA(CLOUD.user.email),club=CLOUD.clubs.find(c=>c.id===CLOUD.mine),free=CLOUD.clubs.filter(c=>!c.owner);
+  box.innerHTML=`<div class="panel"><h2>${me}</h2><p>${escA(CLOUD.user.email)}</p><div class="row2"><button id="b-out">Sign out</button></div></div>
+    <div class="panel">${club?`<h2>${escA(club.name)}</h2><p>You manage this club. Its lineup, formation and team instructions are saved to your account.</p><div class="row2"><a class="pri" href="#${escA(club.id)}" style="display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none">Manage lineup</a></div>`
+      :`<h2>Claim your club</h2><p>Ask Atharv for your club's claim code. Each code works once, for one club.</p>
+      ${free.length?`<form id="f-claim"><label>Club<select name="c" required>${free.map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select></label><label>Claim code<input name="k" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Claim club</button>${msg}</form>`:'<p>Every club already has a manager.</p>'}`}
+    ${club?msg:''}</div>`}
+window.drawAccount=drawAccount;
+document.addEventListener('click',e=>{const b=e.target.closest('#acct .linkb[data-v]');if(b){CLOUD.view=b.dataset.v;CLOUD.err=CLOUD.msg='';drawAccount();return}
+  if(e.target.closest('#b-out')){CLOUD.sb.auth.signOut().then(()=>say2('Signed out.',1))}
+  if(e.target.closest('#b-forgot')){const em=(document.querySelector('#f-in input[name=e]')||{}).value;if(!em){say2('Type your email above first, then press Forgot password.');return}
+    CLOUD.sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/#account'}).then(({error})=>say2(error?authErr(error):'If that email has an account, a reset link is on its way.',!error))}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.closest('#acct'))return;e.preventDefault();const v=n=>(f.elements[n]||{}).value||'';
+  CLOUD.busy=true;CLOUD.err=CLOUD.msg='';drawAccount();let r;
+  try{
+    if(f.id==='f-up'){if(v('p')!==v('p2'))throw {message:'The passwords do not match.'};if(!/^[A-Za-z0-9_]{3,20}$/.test(v('u')))throw {message:'Username: 3 to 20 letters, numbers or _.'};
+      r=await CLOUD.sb.auth.signUp({email:v('e').trim(),password:v('p'),options:{data:{username:v('u')},emailRedirectTo:location.origin+'/#account'}});if(r.error)throw r.error;
+      CLOUD.busy=false;CLOUD.view='in';say2(r.data.session?'Account created. You are signed in.':'Account created. Open the link we emailed you to confirm it, then sign in.',1);return}
+    if(f.id==='f-in'){r=await CLOUD.sb.auth.signInWithPassword({email:v('e').trim(),password:v('p')});if(r.error)throw r.error;CLOUD.busy=false;say2('',1);return}
+    if(f.id==='f-new'){if(v('p')!==v('p2'))throw {message:'The passwords do not match.'};r=await CLOUD.sb.auth.updateUser({password:v('p')});if(r.error)throw r.error;CLOUD.recovery=false;CLOUD.busy=false;say2('Password changed.',1);return}
+    if(f.id==='f-claim'){r=await CLOUD.sb.rpc('claim_club',{p_club:v('c'),p_code:v('k')});if(r.error)throw r.error;if(!r.data||!r.data.ok)throw {message:(r.data&&r.data.error)||'Could not claim the club.'};
+      // the first save to the account is this device's current lineup for that club
+      await cloudRefresh();CLOUD.busy=false;say2('Club claimed. It is yours on every device.',1);
+      if(cur===CLOUD.mine)cloudPush();else{const raw=localStorage.getItem(keyOf(CLOUD.mine));if(raw)await CLOUD.sb.from('club_setups').upsert({club_id:CLOUD.mine,data:JSON.parse(raw)})}return}
+  }catch(err){CLOUD.busy=false;say2(authErr(err))}});
+(async()=>{try{const r=await fetch('/api/config',{cache:'no-store'});const c=r.ok?await r.json():null;if(!c||!c.url||!c.key)throw new Error('no config');
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  CLOUD.sb=createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  CLOUD.sb.auth.onAuthStateChange((ev,s)=>{CLOUD.user=s&&s.user||null;if(ev==='PASSWORD_RECOVERY'){CLOUD.recovery=true;location.hash='account'}setTimeout(cloudRefresh,0)});
+  const {data}=await CLOUD.sb.auth.getSession();CLOUD.user=data.session&&data.session.user||null;await cloudRefresh();
+}catch(e){CLOUD.off=true;drawAccount();cloudStatus()}})();
 addEventListener('hashchange',route);route();
 }
 </script>
