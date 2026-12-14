@@ -352,7 +352,20 @@ players:[
 ['Sophs',95,'RW',[96,93,90,96,52,80],'Right',4,5],
 ['Oguri',86,'CF',[93,92,84,86,48,66],'Right',4,4],
 ['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]},
-{id:'aarav',name:'Aarav Hypothesis FC',players:[]}
+{id:'aarav',name:'Aarav Hypothesis FC',male:['Daksh','Tanz'],
+alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CDM CM','Aadya A.':'LW ST',Inju:'CF LW',Daksh:'CF',Tanz:'CDM',Ananya:'CAM',Aditi:'RW',Jigisha:'LB'},
+players:[
+['Kashvi',80,'GK',[81,78,72,83,52,79],'Right',3,1,'Kashvi (Qgis)'],
+['Samz',78,'LB',[82,52,72,74,77,73],'Left',3,2],
+['Rabiya',79,'CB',[72,62,78,74,79,78],'Right',3,3],
+['Jigisha',78,'CB',[70,46,64,62,80,79],'Right',3,2],
+['Leesh',77,'RB',[83,50,70,73,74,70],'Right',3,3],
+['Aadya A.',84,'LM',[86,85,72,82,35,76],'Right',4,4,'Aadya Aarya'],
+['Ananya',80,'CM',[75,74,82,80,64,70],'Right',3,3],
+['Tanz',80,'CM',[76,70,78,74,76,82],'Right',3,3],
+['Aditi',79,'RM',[84,74,76,80,46,64],'Right',3,3],
+['Daksh',82,'ST',[85,84,68,78,40,82],'Right',3,3],
+['Inju',85,'ST',[88,87,70,84,34,77],'Left',4,5]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY,ALT;
 // Rating drop when playing out of position: distance on the pitch between positions.
@@ -815,7 +828,7 @@ const human=(x,z,yaw,K,P={},o={})=>{if(CAPT){CAPT.actors.push({x,z,yaw,K,P:o.car
   for(const s of [-1,1]){dec(vadd(hc,vadd(vscl(F,.095),vadd(vscl(U,.012),vscl(S,s*.035)))),.012,.008,'#1d1410');dec(vadd(hc,vadd(vscl(F,.091),vadd(vscl(U,.04),vscl(S,s*.036)))),.016,.004,HAIR)}
   dec(vadd(hc,vadd(vscl(F,.093),vscl(U,-.052))),.019,.006,'#9c4f45');
   const sw=Math.sin(t*7+(o.ph||0))*.25,pa=vadd(hc,vadd(vscl(U,.07),vscl(F,-.1))),d1=vnrm(vadd(vscl(F,-.75),vadd(vscl(U,-.65),vscl(S,sw*.6)))),p1=vadd(pa,vscl(d1,.1)),d2=vnrm(vadd(vscl(F,-.35),vadd(vscl(U,-1),vscl(S,sw)))),p2=vadd(p1,vscl(d2,.12)),p3=vadd(p2,vscl(vnrm(vadd(d2,vscl(S,sw*.5))),.1));
-  CAST=true;seg(pa,p1,.034,.04,HAIR,6);seg(p1,p2,.04,.03,HAIR,6);seg(p2,p3,.03,.012,HAIR,5);
+  CAST=true;if(!isMale(o.name)){seg(pa,p1,.034,.04,HAIR,6);seg(p1,p2,.04,.03,HAIR,6);seg(p2,p3,.03,.012,HAIR,5);}
   const ring=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ring.push(vadd(hc,[Math.cos(a)*.1,0,Math.sin(a)*.1]))}SH.push(ring);CAST=false;
   if(o.num!=null&&o.num!==''){for(const fs of [1,-1]){const pt=W(tp([fs*.108,.3,0])),nn=vscl(Wd(mvm(Mt,[1,0,0])),fs);if(vdot(nn,vsub(CB.p,pt))>0){const c=toCam(pt);if(c[2]>NEAR){const p=prj(c);OVL.push({t:'num',x:p[0],y:p[1],s:String(o.num),sz:Math.max(1,Math.min(6,CB.k*.17/c[2]))})}}}}
   if(o.name)label(vadd(hc,[0,.36,0]),o.name,K.s);
@@ -945,7 +958,7 @@ const scene3D=(S,k,t)=>{
     cx.fillStyle='rgba(40,70,140,.12)';cx.fillRect(0,0,PW,PH);cx.fillStyle='rgba(0,0,0,.88)';cx.fillRect(0,0,PW,4);cx.fillRect(0,PH-4,PW,4);
     cx.font='800 3.2px Barlow, sans-serif';cx.textAlign='left';cx.fillStyle='#ff4d4d';cx.fillText('● REPLAY',3,PH-7);cx.fillStyle='#fff';cx.textAlign='right';cx.fillText('SLOW MOTION',PW-3,PH-7);
     const words={slide:'Late sliding tackle',trip:'Trip from behind',push:'Push in the back',shirt:'Shirt pull',high:'High boot',clip:'Clipped the ankles'};
-    banner('FOUL','#ffffff',`${words[S.kind]} by ${S.name} on ${S.victim}${S.hurt?'. She is hurt!':''}`);return}
+    banner('FOUL','#ffffff',`${words[S.kind]} by ${S.name} on ${S.victim}${S.hurt?'. '+(isMale(S.victim)?'He':'She')+' is hurt!':''}`);return}
   if(S.type==='fk'||S.type==='pen'||S.type==='corner'){
     const pen=S.type==='pen',cor=S.type==='corner',res=S.res;if(S.pz==null)S.pz=Math.random()<.5?31.7:36.3;
     if(cor){const m=ease(C3(k,.24,.42)),P0=[100.2,1.9,5.4],T0=[104.2,1,.7],P1=[90.8,3.6,40.8],T1=[100.5,1.3,32];camSet(shk(vlerp(P0,P1,m),t),vlerp(T0,T1,m),.8)}
@@ -1195,6 +1208,7 @@ const RCOL={};const rcol=(T,h)=>RCOL[h]||(RCOL[h]=new T.Color(h));
 // Body, face and kit are one mesh with smooth weights at hips, knees, ankles, shoulders, elbows, waist and neck.
 // Parts: 0 skin,1 shirt,2 trim,3 shorts,4 socks,5 boot,6 sole,7 hair,8 eye white,9 iris,10 lips,11 brow,12 hand
 const HQ={};
+const MALE=new Set();for(const t of TEAMS)for(const n of t.male||[])MALE.add(n);const isMale=n=>MALE.has(n);const pron=n=>isMale(n)?'he':'she';
 const hqBuild=T=>{if(HQ.geo)return HQ;
   const sg=CINE.prof==='high'?18:14,pos=[],nor=[],idx=[[],[]],sk=[],sw=[],part=[];
   const B={pelvis:0,spine:1,neck:2,head:3,hipL:4,kneeL:5,ankL:6,hipR:7,kneeR:8,ankR:9,shdL:10,elL:11,shdR:12,elR:13};
@@ -1282,8 +1296,8 @@ const hqPlayer=T=>{const H=hqBuild(T),B=H.B;
     setLook(d){const gk=d.K===GKK[0]||d.K===GKK[1],key=(d.o.name||'')+'|'+d.K.s+'|'+gk;if(P.look===key)return;P.look=key;
       const hs=hashN(d.o.name||''),C=h=>rcol(T,h),skin=C(SKINS[hs%SKINS.length]),pal=[skin,C(d.K.s),C(d.K.d||'#ffffff'),C(d.K.sh),C(d.K.so),C(BOOTS[(hs>>>7)%BOOTS.length]),C('#1b1b1b'),C('#0d0b0a'),C('#f4f1ec'),C('#2a1a12'),C('#b5555f'),C('#0d0b0a'),gk?C('#f2f2f2'):skin];
       const a=col.array;for(let i=0;i<H.n;i++){const c=pal[H.part[i]];a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}col.needsUpdate=true;
-      const st=['pony','long','bun'][(hs>>>5)%3];pony.visible=st==='pony';long.visible=st==='long';bun.visible=st==='bun';
-      P.h=d.o.name&&d.K!==REF?.95+((hs>>>11)%11)/100:1},
+      const m=isMale(d.o.name),st=m?'short':['pony','long','bun'][(hs>>>5)%3];pony.visible=st==='pony';long.visible=st==='long';bun.visible=st==='bun';
+      P.h=d.o.name&&d.K!==REF?(m?1.03:.95)+((hs>>>11)%11)/100:1},
     pose(x,z,yaw,Pz={}){const Lg=Object.assign({},PD.L,Pz.L),Rg=Object.assign({},PD.R,Pz.R),la=Object.assign({},PD.la,Pz.la),ra=Object.assign({},PD.ra,Pz.ra),t=Pz.t||0;
       root.position.set(x,Pz.y||0,z);root.rotation.y=-yaw;root.scale.setScalar(P.h||1);
       const pv=Pz.piv||[0,.93,0],Rm=Pz.rot||I3,m=new T.Matrix4().set(Rm[0][0],Rm[0][1],Rm[0][2],0,Rm[1][0],Rm[1][1],Rm[1][2],0,Rm[2][0],Rm[2][1],Rm[2][2],0,0,0,0,1);
@@ -1304,7 +1318,7 @@ const rigBlend=(a,key,k)=>{const J=a.blj||(a.blj=[a.spine,a.neck,...a.legs.flatM
 const rigDraw=(T,pool,A,dt=0,sk='')=>{for(const k in RIG)RIG[k].n=0;const Q=CINE.Q,bk=1-Math.exp(-dt*22);
   pool.forEach((a,i)=>{const d=A[i];a.nf.visible=a.nb.visible=false;if(!d)return;a.ph=d.o.ph||0;a.pose(d.x,d.z,d.yaw,d.P);rigBlend(a,sk+'|'+i+'|'+(d.o.name||''),bk);a.setNum(d.o.num);a.nf.visible=a.nb.visible=!!a.num;
     const hs=hashN(d.o.name||i),gk=d.K===GKK[0]||d.K===GKK[1],sk2=SKINS[hs%SKINS.length],col={s:d.K.s,sh:d.K.sh,so:d.K.so,skin:sk2,hand:gk?'#f2f2f2':sk2,hair:HAIRS[(hs>>>3)%HAIRS.length],eye:'#1d1410',lip:'#c25a64',boot:'#141414',card:d.P.card||'#ffd23f',blob:'#ffffff'};
-    const hst=['pony','long','bun'][(hs>>>5)%3];for(const s of a.slots){if(s.st&&s.st!==hst)continue;if(s.key==='blob'&&(Q.shadow||d.P.noblob))continue;if(s.key==='card'&&!d.P.card)continue;if(s.lod&&(!Q.face||d.far))continue;const R=RIG[s.key];if(R.n>=R.N)continue;R.im.setMatrixAt(R.n,s.o.matrixWorld);R.im.setColorAt(R.n,rcol(T,col[s.role]));R.n++}});
+    const hst=isMale(d.o.name)?'short':['pony','long','bun'][(hs>>>5)%3];for(const s of a.slots){if(s.st&&s.st!==hst)continue;if(s.key==='blob'&&(Q.shadow||d.P.noblob))continue;if(s.key==='card'&&!d.P.card)continue;if(s.lod&&(!Q.face||d.far))continue;const R=RIG[s.key];if(R.n>=R.N)continue;R.im.setMatrixAt(R.n,s.o.matrixWorld);R.im.setColorAt(R.n,rcol(T,col[s.role]));R.n++}});
   for(const k in RIG){const R=RIG[k];R.im.count=R.n;R.im.instanceMatrix.needsUpdate=true;if(R.im.instanceColor)R.im.instanceColor.needsUpdate=true}};
 // ----- optional GLB actor (only when models/player.glb exists) -----
 const cineGlbActor=T=>{const G=CINE.glb,o=G.SU.clone(G.scene);o.updateMatrixWorld(true);const box=new T.Box3().setFromObject(o,true),h=box.max.y-box.min.y||1;o.scale.multiplyScalar(1.72/h);o.position.y=-box.min.y*1.72/h;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});
@@ -1560,7 +1574,7 @@ const cineFoul=(S,k,t)=>{
     {a:2.8,b:7,replay:1,slow:1,from:{p:[cx0+Math.cos(S.ca)*4.6,1.25,34+Math.sin(S.ca)*4.6],t:[cx0,.7,34],fov:.72},to:{p:[cx0+Math.cos(S.ca+.7)*4.2,1.2,34+Math.sin(S.ca+.7)*4.2],t:[cx0+.6,.55,34]},shake:x=>Math.abs(x-4.42)<.15?.03:0}];
   const cam=DIRECTOR.at(shots,t),words={slide:'Late sliding tackle',trip:'Trip from behind',push:'Push in the back',shirt:'Shirt pull',high:'High boot',clip:'Clipped the ankles'};
   return {fx:[[1.9,'turf',cx0,34,1,0,kind==='slide'?16:8],[4.42,'turf',cx0,34,1,0,kind==='slide'?16:8]],actors:A,ball,cam,crowd:0,focus:[cx0,34],cues:[[1.9,'thud'],[1.95,'ooh'],[2.15,'whistle'],[4.42,'thud']],
-    overlay(){gfxScore(S);if(replay)gfxSlow(true);if(t>2.2)gfxLower(C3(t,2.2,2.6),'FOUL',words[kind]||'Foul',`${S.name} on ${S.victim}${S.hurt?' · she is hurt':''}`,kit.s)}};
+    overlay(){gfxScore(S);if(replay)gfxSlow(true);if(t>2.2)gfxLower(C3(t,2.2,2.6),'FOUL',words[kind]||'Foul',`${S.name} on ${S.victim}${S.hurt?' · '+pron(S.victim)+' is hurt':''}`,kit.s)}};
 };
 // ===== CELEBRATION: ball in the net, the run, the signature move, the group hug, close-up, wide shot =====
 const CSTYLES=['slide','jump','point','plane','spread','shush'];
