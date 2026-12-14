@@ -2553,6 +2553,17 @@ const mpChange=async kind=>{const o=ON.live;if(!o||ON.busy)return;const body=kin
 addEventListener('hashchange',route);route();
 }
 </script>
+<footer class="legal" id="legal">
+<style>.legal{max-width:1100px;margin:24px auto 0;padding:16px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.5}.legal summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}.legal p{margin:6px 0;max-width:75ch}</style>
+<details><summary>About, privacy and legal</summary>
+<p><b>HYPO FC is an unofficial, non-commercial fan game made for fun among friends.</b> It is not affiliated with, endorsed by or sponsored by FIFA, EA SPORTS, any football league, club, players' union or professional player.</p>
+<p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are made up for this game and are not official. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
+<p>Tactics descriptions mention real teams and coaches only as football history.</p>
+<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. Your lineups and league are saved in your own browser. If you play online, your club, its setup, lobby chat messages and your network (IP) address are stored on our database. The address is kept to block repeated wrong login codes. Ask the site owner to delete your club and its data at any time.</p>
+<p>3D graphics use three.js (MIT licence). Fonts are Barlow and Barlow Condensed (SIL Open Font License) from Google Fonts.</p>
+<p>If you own something you think is used here unfairly, contact the site owner through the GitHub page and it will be changed or removed quickly.</p>
+</details>
+</footer>
 <script>
 // pause all sound while the app is in the background, resume on return
 document.addEventListener('visibilitychange',()=>{try{const A=window.__AUD;if(!A||!A.ctx)return;if(document.hidden)A.ctx.suspend();else if(A.on())A.ctx.resume()}catch(e){}});
