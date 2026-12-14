@@ -63,6 +63,9 @@ create table if not exists public.lobby_matches(
   unique (lobby_id, round, home),
   unique (lobby_id, round, away));
 
+-- share of each cutscene's normal length (100 in real matches; smaller only in automated tests)
+alter table public.lobby_matches add column if not exists cut_pct int not null default 100 check (cut_pct between 1 and 100);
+
 alter table public.lobbies enable row level security;
 alter table public.lobby_members enable row level security;
 alter table public.lobby_chat enable row level security;
@@ -98,7 +101,7 @@ language sql stable security definer set search_path = '' as $$
     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'round', t.round, 'home', t.home, 'away', t.away,
                  'seed', t.seed, 'home_setup', t.home_setup, 'away_setup', t.away_setup, 'tl', t.tl, 'subs', t.subs,
                  'start_at', round(extract(epoch from t.start_at) * 1000), 'ms_min', t.ms_min, 'ht_ms', t.ht_ms,
-                 'end_min', t.end_min, 'status', t.status, 'result', t.result, 'ver', t.ver) order by t.home)
+                 'end_min', t.end_min, 'cut_pct', t.cut_pct, 'status', t.status, 'result', t.result, 'ver', t.ver) order by t.home)
                from public.lobby_matches t where t.lobby_id = l.id and t.round = l.round), '[]'::jsonb),
     'prep', (select m.prep from public.lobby_members m where m.lobby_id = l.id and m.club = p_me))
   from public.lobbies l where l.id = p_lobby
@@ -352,11 +355,11 @@ begin
        <> (select coalesce(jsonb_agg((g->>'a') || '|' || (g->>'b') order by g->>'a'), '[]'::jsonb) from jsonb_array_elements(p->'matches') g) then
       return jsonb_build_object('ok', false, 'error', 'The fixtures changed. Try again'); end if;
     for fj in select * from jsonb_array_elements(p->'matches') loop
-      insert into public.lobby_matches(lobby_id, round, home, away, seed, home_setup, away_setup, start_at, ms_min, ht_ms, end_min)
+      insert into public.lobby_matches(lobby_id, round, home, away, seed, home_setup, away_setup, start_at, ms_min, ht_ms, end_min, cut_pct)
       values (X.id, X.round, fj->>'a', fj->>'b', (fj->>'seed')::bigint,
         (select m.prep from public.lobby_members m where m.lobby_id = X.id and m.club = fj->>'a'),
         (select m.prep from public.lobby_members m where m.lobby_id = X.id and m.club = fj->>'b'),
-        now() + make_interval(secs => (p->>'delay_ms')::int / 1000.0), (p->>'ms_min')::int, (p->>'ht_ms')::int, (fj->>'end_min')::int);
+        now() + make_interval(secs => (p->>'delay_ms')::int / 1000.0), (p->>'ms_min')::int, (p->>'ht_ms')::int, (fj->>'end_min')::int, coalesce((p->>'cut_pct')::int, 100));
     end loop;
     update public.lobbies set status = 'STARTING', fixtures = (select jsonb_agg(case
         when (e.f->>'r')::int = X.round and e.f->>'st' = 'pending' then e.f || jsonb_build_object('st', 'live',
@@ -369,9 +372,9 @@ begin
     if mt.id is null or mt.status <> 'LIVE' then return jsonb_build_object('ok', false, 'error', 'That match is over'); end if;
     side := case when mt.home = me then 0 when mt.away = me then 1 else null end;
     if side is null then return jsonb_build_object('ok', false, 'error', 'You can only change your own club'); end if;
-    cur := public.lobby_minute(mt);
+    -- the server worked out the minute from the match clock (which stops for cutscenes); here only its range is checked
     minute := (p->>'minute')::int;
-    if minute is null or minute <= floor(cur) or minute < 2 or minute >= mt.end_min then
+    if minute is null or minute < 2 or minute >= mt.end_min then
       return jsonb_build_object('ok', false, 'error', 'Too late for that change'); end if;
     if p->>'kind' = 'tx' and jsonb_typeof(p->'entry') = 'object' then
       if jsonb_array_length(mt.tl->side) >= 30 then return jsonb_build_object('ok', false, 'error', 'That is enough changes for one match'); end if;

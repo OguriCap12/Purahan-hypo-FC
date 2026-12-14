@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HYPO FC – Football Management Game</title>
-<meta name="description" content="HYPO FC is an original football management and squad-building game: pick players and formations, compare player stats, simulate matches with live commentary, run a tournament and watch cinematic 3D match moments.">
+<meta name="description" content="HYPO FC is an original football management and squad-building game: pick players and formations, compare player stats, play live online matches against friends with commentary and cinematic 3D match moments.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://hypo-fc.vercel.app/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HYPO FC","alternateName":"HYPO FC Game","url":"https://hypo-fc.vercel.app/"}</script>
 <meta name="application-name" content="HYPO FC"><meta name="apple-mobile-web-app-title" content="HYPO FC"><meta name="theme-color" content="#0b1310">
-<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC – Football Management Game"><meta property="og:url" content="https://hypo-fc.vercel.app/"><meta property="og:description" content="An original football management and squad-building game: player selection, formations, match simulation, tournaments and cinematic match moments."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="HYPO FC – Football Management Game">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HYPO FC"><meta property="og:title" content="HYPO FC – Football Management Game"><meta property="og:url" content="https://hypo-fc.vercel.app/"><meta property="og:description" content="An original football management and squad-building game: player selection, formations, live online matches against friends and cinematic match moments."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="HYPO FC – Football Management Game">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff5a36'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-weight='900' font-size='34' text-anchor='middle' fill='%23fff'%3EH%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="An interactive football squad screen in the style of a mobile football game's lineup editor, with round jersey tokens showing each player's overall rating on preset formation slots on a green pitch, plus a three-player bench. Pick any of fifteen formations and thirteen tactics, from park the bus to tiki-taka, high press and long ball, and the cards snap into place; drag a card onto another slot or onto the bench to swap players. A swipeable row of player cards shows each player's rating, position and stats like pace, shooting and dribbling. A match page simulates games between the teams, shows win, draw and loss chances and plays out a live 45-second animated match on a pitch, showing the ball, passes and goal scorers. Works like a tactics board or a fantasy team sheet.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -50,7 +50,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 </style>
 <div class="wrap">
 <h1 class="brand-h"><a class="brand" href="#lineup" aria-label="HYPO FC, home"><i aria-hidden="true"></i>HYPO FC</a></h1>
-<p class="intro" id="intro">HYPO FC is an original football management and squad-building game. Pick your players and formation, compare player stats, simulate matches with live commentary, follow the tournament table and watch cinematic 3D match moments.</p>
+<p class="intro" id="intro">HYPO FC is an original football management and squad-building game. Pick your players and formation, compare player stats, play live online matches against your friends with commentary and cinematic 3D match moments.</p>
 <style>
 .teams button{font-size:17px}
 .teams button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -64,7 +64,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 .tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 <nav class="chips teams" id="teams" aria-label="Teams"></nav>
-<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#match" id="t-match">Hypo Match</a><a href="#play" id="t-play">Play online</a><a href="#account" id="t-account">Manager</a></nav>
+<nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#play" id="t-play">Play online</a><a href="#account" id="t-account">Manager</a></nav>
 <header id="hdr">
   <div>
     <h2 class="th" id="tname">Purahan Hypo FC</h2>
@@ -385,15 +385,15 @@ ol .n{font-weight:600;text-align:end}
 </style>
 <div class="mph" id="mph" hidden></div>
 <div class="mh sponly"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is a secret until kick-off. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
-<p data-sp class="mx" id="mx" hidden>❓ Mystery fixture. The teams are revealed when you press Kick off.</p>
-<div data-sp class="pick" id="pk"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
-<div data-sp class="fx" id="fx"></div>
-<div data-sp class="tm" id="tm"></div>
-<div data-sp class="odds" id="odds"></div>
-<div data-sp class="ol" id="ol"></div>
+<p data-solo class="mx" id="mx" hidden>❓ Mystery fixture. The teams are revealed when you press Kick off.</p>
+<div data-solo class="pick" id="pk"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
+<div data-solo class="fx" id="fx"></div>
+<div data-solo class="tm" id="tm"></div>
+<div data-solo class="odds" id="odds"></div>
+<div data-solo class="ol" id="ol"></div>
 <label class="gq">Cutscene sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
 <label class="gq">Cutscene quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Balanced</option><option value="high">High</option></select></label>
-<div data-sp class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
+<div data-solo class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
 <div class="board" aria-live="polite">
   <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
   <span class="clock" id="clk">Not started</span>
@@ -408,10 +408,10 @@ ol .n{font-weight:600;text-align:end}
 </div>
 <div class="mpctl" id="mpctl" hidden></div>
 <p class="res" id="res"></p>
-<section data-sp class="live-lb" id="livelb" aria-live="polite"></section>
+<section data-solo class="live-lb" id="livelb" aria-live="polite"></section>
 <div id="rep"></div>
 <style>
-body.mpmode [data-sp],body.mpmode .sponly{display:none!important}
+[data-solo],.sponly{display:none!important}
 .mph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#0f1d15;color:#fff}
 .mph b{font:800 20px "Barlow Condensed",sans-serif}.mph small{color:#9fb2a5}
 .mpctl{margin-top:14px;display:grid;gap:12px}@media(min-width:900px){.mpctl{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}.mpctl>p{grid-column:1/-1}}
@@ -455,7 +455,7 @@ body.mpmode [data-sp],body.mpmode .sponly{display:none!important}
 .rl .pr.hi{background:#3ddc84}.rl .pr.md{background:#ffd23f}.rl .pr.lo{background:#ff8a5c}
 #treset{margin-top:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 </style>
-<section class="tour"><h2>Tournament stats</h2><p>Every match you play adds to these stats. They are saved in this browser only, so each person's phone keeps its own tournament.</p><div id="tour"></div><button id="treset">Reset tournament</button></section>
+<section class="tour" hidden><h2>Tournament stats</h2><p>Every match you play adds to these stats. They are saved in this browser only, so each person's phone keeps its own tournament.</p><div id="tour"></div><button id="treset">Reset tournament</button></section>
 </div>
 </div>
 
@@ -837,6 +837,31 @@ const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let s
     if((e.k==='sub'||e.k==='inj')&&e.sub){xi[e.pi]=e.sub;used.add(e.sub.pid);subs++}
     else if((e.k==='inj'&&e.severe)||e.k==='red'||(e.k==='card'&&e.two))xi[e.pi]={...xi[e.pi],off:true}}
   return {xi,bench:X.bench.filter(b=>!used.has(b.pid)),subs}};
+// Online cutscenes: every match event gets its cutscenes, and the match clock stops while they play. The list and
+// the length of each one come only from the match itself, so the server and every device stop and restart the clock
+// at exactly the same moments (a 3D cutscene and its 2D fallback last the same time).
+const CUTMS={card:4800,brawl:5200,stretcher:6000,shot:5600,knock:5600,sub:5000,whistle:4800,fk:8300,corner:8600,pen:9600,foul:6600,celebrate:7900,celebrateSp:6800,ceremony:32500},CUTFADE=380;
+const cutMs=(it,pct=100)=>it.ms!=null?it.ms:Math.round((CUTFADE+CUTMS[it.type])*pct/100);
+// pauses: [{at: match time in ms, dur: ms, items: [{type, ei: event index}]}], in order
+const cutPlan=(r,o)=>{const P=[],pct=o.pct||100,add=(at,items)=>{if(!items.length)return;let p=P.length&&P[P.length-1].at===at?P[P.length-1]:null;if(!p){p={at,dur:0,items:[]};P.push(p)}for(const it of items){p.items.push(it);p.dur+=cutMs(it,pct)}};
+  const ht=()=>add(45*o.msMin,[{type:'whistle',ht:1},{type:'break',ms:o.htMs}]);
+  add(0,[{type:'ceremony'}]);let htd=false;
+  r.ev.forEach((e,i)=>{if(!htd&&e.m>45){ht();htd=true}
+    const it=[],R=mulberry32((r.seed^Math.imul(i+1,2654435761))>>>0);
+    if(e.k==='foul')it.push({type:'foul',ei:i});
+    else if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;if(R()<(red?.5:.25))it.push({type:'brawl',ei:i});it.push({type:'card',ei:i})}
+    else if(e.k==='inj'){if(e.severe){it.push({type:'stretcher',ei:i});if(e.sub)it.push({type:'sub',ei:i})}else it.push({type:'knock',ei:i})}
+    else if(e.k==='sub')it.push({type:'sub',ei:i});
+    else if(e.k==='fk'||e.k==='pen'||e.k==='corner'){it.push({type:e.k,ei:i});if(e.g)it.push({type:'celebrateSp',ei:i})}
+    else if(e.k==='tac'){}
+    else if(e.g){it.push({type:'shot',ei:i},{type:'celebrate',ei:i})}
+    else if(e.k==='save'||e.k==='post')it.push({type:'shot',ei:i});
+    add(e.m*o.msMin,it)});
+  if(!htd)ht();add(r.end*o.msMin,[{type:'whistle',ft:1}]);return P};
+// where the match is at wall time w (ms since the walk-out began): match time, and which pause (if any) is playing
+const cutAt=(P,w)=>{let wall=0,mt=0;for(let i=0;i<P.length;i++){const p=P[i],seg=p.at-mt;if(w<wall+seg)return {now:mt+w-wall,pi:-1};wall+=seg;mt=p.at;if(w<wall+p.dur)return {now:mt,pi:i,into:w-wall};wall+=p.dur}return {now:mt+w-wall,pi:-1}};
+// wall time from the walk-out to the end of the final-whistle cutscene
+const cutEnd=P=>{let wall=0,mt=0;for(const p of P){wall+=p.at-mt+p.dur;mt=p.at}return wall};
 //</engine>
 const profile=id=>{const t=TEAMS.find(x=>x.id===id),key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;let s=null;try{s=JSON.parse(localStorage.getItem(key))}catch(e){}return profileOf(t,s)};
 let MA='purahan',MB='atharv',timer=null;
@@ -1028,7 +1053,7 @@ const lerp=(a,b,k)=>a+(b-a)*k,cl=k=>Math.max(0,Math.min(1,k));
 const SCENE_MS={shot:4200,knock:4200,sub:3800,whistle:3600,brawl:2700,foul:2000,celebrate:2000,card:2700,stretcher:2600,fk:2300,pen:2100,corner:2400};
 const pickN=(L,sd,n,ex=[],f=q=>q.p.role!=='GK')=>L.T2[sd].filter(q=>!q.off&&f(q)&&!ex.includes(q.p.name)).sort(()=>Math.random()-.5).slice(0,n).map(q=>({n:q.p.name,o:Math.round(q.p.e)}));
 const ovrOf=(L,sd,name)=>{const q=L.T2[sd].find(q=>q.p.name===name);return q?Math.round(q.p.e):''};
-const startScene=(L,S,ts)=>{if(L.mp&&(L.mpQuiet||!mpSceneOK(S))){S.done&&S.done();return}const sd=S.side;S.mates=pickN(L,sd,4,[S.name,S.taker]);S.opps=pickN(L,1-sd,5);S.gk=(pickN(L,1-sd,1,[],q=>q.p.role==='GK')[0])||{n:'',o:''};S.o=ovrOf(L,sd,S.name);S.to=ovrOf(L,sd,S.taker);const me=L.T2[sd].find(q=>q.p.name===S.name);S.pos=me&&me.p.pos;S.sc={a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:Math.min(L.r.end,Math.floor((L.now||0)/L.msMin))};L.scene={...S,t0:ts,dur:(CINE.can(S)&&CINE.durOf(S))||SCENE_MS[S.type]}};
+const startScene=(L,S,ts)=>{if(L.mp&&!S.sched){S.done&&S.done();return}const sd=S.side;S.mates=pickN(L,sd,4,[S.name,S.taker]);S.opps=pickN(L,1-sd,5);S.gk=(pickN(L,1-sd,1,[],q=>q.p.role==='GK')[0])||{n:'',o:''};S.o=ovrOf(L,sd,S.name);S.to=ovrOf(L,sd,S.taker);const me=L.T2[sd].find(q=>q.p.name===S.name);S.pos=me&&me.p.pos;S.sc={a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:Math.min(L.r.end,Math.floor((L.now||0)/L.msMin))};L.scene={...S,t0:ts,dur:S.fixedDur||(CINE.can(S)&&CINE.durOf(S))||SCENE_MS[S.type]}};
 const nearestOn=(t,pt)=>{let bi=-1,bd=1e9;t.forEach((q,i)=>{if(!q.off&&q.p.role!=='GK'){const d=dist(q,pt);if(d<bd){bd=d;bi=i}}});return bi<0?0:bi};
 const setPiece=(L,e,ts)=>{
   L.done.add(e);const X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
@@ -1153,9 +1178,14 @@ const human=(x,z,yaw,K,P={},o={})=>{if(CAPT){CAPT.actors.push({x,z,yaw,K,P:o.car
   if(!P.noblob)blob(x,z,.34,.35);
 };
 // poses
-const stand=t=>({t,nod:.05+Math.sin(t*2.1)*.02});
-const run=(ph,a=1,t=0)=>({t,lean:.16*a,y:.05*a*Math.abs(Math.sin(ph)),L:{f:.8*a*Math.sin(ph),ab:.04,k:.2+1.2*a*Math.max(0,Math.cos(ph)),a:.2},R:{f:-.8*a*Math.sin(ph),ab:.04,k:.2+1.2*a*Math.max(0,-Math.cos(ph)),a:.2},la:{f:-.75*a*Math.sin(ph),ab:.12,e:.4+1.1*a},ra:{f:.75*a*Math.sin(ph),ab:.12,e:.4+1.1*a}});
-const walk=(ph,a=1,t=0)=>({t,lean:.04,L:{f:.42*a*Math.sin(ph),k:.12+.55*a*Math.max(0,Math.cos(ph))},R:{f:-.42*a*Math.sin(ph),k:.12+.55*a*Math.max(0,-Math.cos(ph))},la:{f:-.35*a*Math.sin(ph),ab:.1,e:.35},ra:{f:.35*a*Math.sin(ph),ab:.1,e:.35}});
+// standing: breathing, a slow weight shift from foot to foot and loose arms, so nobody stands frozen
+const stand=t=>{const w=Math.sin(t*.9),b=Math.sin(t*2.3);return {t,nod:.05+Math.sin(t*2.1)*.02,lean:.012*b,twist:.03*Math.sin(t*.6),hip:.008+.006*Math.max(0,b),L:{f:.03+.03*w,ab:.06+.025*w,k:.07+.05*Math.max(0,w)},R:{f:-.02-.03*w,ab:.06-.025*w,k:.07+.05*Math.max(0,-w)},la:{f:.06+.03*b,ab:.15,e:.32+.04*b},ra:{f:.06-.03*b,ab:.15,e:.32-.04*b}}};
+// running: the hips bob twice a stride, the chest turns against the legs, the swing knee folds high and the stance
+// knee stays soft, the ankle pushes off behind and lifts the toe on the way through, and the arms pump from a bent elbow
+const runLeg=(q,a)=>{const s=Math.sin(q),c=Math.cos(q),sw=Math.max(0,c);return {f:.1*a+.78*a*s,ab:.045,k:.24+1.45*a*Math.pow(sw,1.25)+.18*a*Math.max(0,-s)*Math.max(0,-c),a:.22*a*Math.sin(q+.7)}};
+const runArm=(q,a,sd)=>{const s=Math.sin(q);return {f:.08-.82*a*s,ab:.12+.04*a*Math.max(0,sd*s),e:1.05+.45*a+.28*a*Math.max(0,-s),r:.1*a}};
+const run=(ph,a=1,t=0)=>({t,lean:.15*a+.025*a*Math.sin(2*ph),twist:-.13*a*Math.sin(ph),nod:-.07*a,y:.045*a*Math.abs(Math.sin(ph)),L:runLeg(ph,a),R:runLeg(ph+Math.PI,a),la:runArm(ph,a,-1),ra:runArm(ph+Math.PI,a,1)});
+const walk=(ph,a=1,t=0)=>({t,lean:.04,twist:-.06*a*Math.sin(ph),y:.015*a*Math.abs(Math.sin(ph)),L:{f:.42*a*Math.sin(ph),k:.12+.6*a*Math.pow(Math.max(0,Math.cos(ph)),1.2),a:.12*a*Math.sin(ph+.6)},R:{f:-.42*a*Math.sin(ph),k:.12+.6*a*Math.pow(Math.max(0,-Math.cos(ph)),1.2),a:-.12*a*Math.sin(ph+.6)},la:{f:-.35*a*Math.sin(ph),ab:.1,e:.4},ra:{f:.35*a*Math.sin(ph),ab:.1,e:.4}});
 const kick=(p,t=0)=>{const b=C3(p,0,.45),s=C3(p,.45,.62),f2=C3(p,.62,1);
   const f=p<.45?lerp(.1,-.7,b):p<.62?lerp(-.7,1.25,s):lerp(1.25,1.45,f2),k=p<.45?lerp(.3,1.55,b):p<.62?lerp(1.55,.12,s):lerp(.12,.4,f2);
   return {t,lean:p<.62?.08:-.12,twist:lerp(.25,-.25,C3(p,.3,.8)),L:{f:.18,ab:.08,k:.35},R:{f,ab:.05,k,a:.5},la:{f:.2,ab:1.05,e:.5},ra:{f:-.3,ab:.55,e:.4}}};
@@ -1622,6 +1652,9 @@ const hqBuild=T=>{if(HQ.geo)return HQ;
     tube([0,.82,z],[0,.07,z],[[0,.074,.074],[.16,.072,.07,.004],[.3,.066,.063,.004],[.42,.054,.052,.006],[.5,.047,.046,.004],[.56,.049,.046],[.64,.056,.05,-.012],[.74,.05,.046,-.006],[.86,.038,.036],[.95,.031,.03],[1,.03,.029]],0,legW,false,false);
     // socks pulled up over the shin pads, from below the knee to the boot
     tube([0,.44,z],[0,.07,z],[[0,.053,.05,.004],[.08,.062,.054,.006],[.22,.066,.056,.004],[.45,.055,.05,-.004],[.75,.04,.038],[1,.034,.033]],4,legW,false,false);
+    // turned-down sock top and a stripe down the outside of the shorts, in the kit's second colour
+    {const g=new T.TorusGeometry(.058,.011,6,sg+2);g.rotateX(Math.PI/2);g.translate(.004,.435,z);add(g,2,legW)}
+    ell([0,.79,s*.176],[.016,.105,.006],2,(x,y)=>{const w=sm(.9,.8,y);return [[B.pelvis,1-w],[hip,w]]},{ws:8,hs:8});
     // boot and sole
     ell([.055,.05,z],[.125,.052,.048],5,one(ank),{ws:16,hs:10});ell([.06,.013,z],[.13,.016,.052],6,one(ank),{ws:16,hs:6});
     // shoulder, short sleeve, upper arm, forearm, hand with a thumb
@@ -1752,7 +1785,7 @@ const gfxLower=(k,title,line1,line2,col)=>{if(k<=0)return;const MAXW=PW-6,fit=(t
   cx.font=`800 ${s1}px "Barlow Condensed", sans-serif`;cx.fillStyle='#fff';cx.fillText(line1,x+3,58.7);cx.font=`600 ${s2}px Barlow, sans-serif`;cx.fillStyle='#b7c7bc';cx.fillText(line2,x+3,61.8)};
 const gfxBig=(txt,col,k)=>{if(k<=0)return;cx.globalAlpha=Math.min(1,k*3);cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,26,PW,13);cx.font='900 10px "Barlow Condensed", sans-serif';cx.textAlign='center';cx.fillStyle=col;cx.fillText(txt,PW/2,36.4);cx.globalAlpha=1};
 const gfxSlow=(replay)=>{cx.fillStyle='rgba(0,0,0,.85)';cx.fillRect(0,0,PW,2.4);cx.fillRect(0,PH-2.4,PW,2.4);cx.font='700 2.3px Barlow, sans-serif';cx.textAlign='left';cx.fillStyle=replay?'#ff4d4d':'#fff';cx.fillText(replay?'● REPLAY':'SLOW MOTION',3,PH-4)};
-const gfxSkip=()=>{cx.font='600 2.3px Barlow, sans-serif';cx.textAlign='right';cx.fillStyle='rgba(255,255,255,.7)';cx.fillText('Tap to skip',PW-3,PH-2.2)};
+const gfxSkip=()=>{if(live&&live.mp)return;cx.font='600 2.3px Barlow, sans-serif';cx.textAlign='right';cx.fillStyle='rgba(255,255,255,.7)';cx.fillText('Tap to skip',PW-3,PH-2.2)};
 const nmo=o=>o||{n:'',o:''};
 // canvas fallback plan for celebrations (used only when WebGL is unavailable)
 const celebPlan=(S,k,t,kit,m1,m2)=>{
@@ -2102,7 +2135,16 @@ CINE.render=(S,k,t)=>{
   const now=performance.now(),dt=Math.min(.1,(now-(CINE.lastT||now))/1000);CINE.lastT=now;
   if(!S._id){S._id=Math.random().toString(36).slice(2);CINE.rm=RM();CINE.fx.P.length=0;CINE.fx.trail.length=0;CINE.lag=null}
   // dynamic resolution: if frames are slow on this phone, render fewer pixels (the 2D overlay stays sharp)
-  if(dt>0){CINE.ema=CINE.ema==null?dt:CINE.ema*.92+dt*.08;CINE.slowN=CINE.ema>.048?(CINE.slowN||0)+1:0;if(CINE.slowN>45){const pr=R.getPixelRatio();if(pr>1){R.setPixelRatio(Math.max(1,pr*.75));CINE.w=0;CINE.slowN=0}}}
+  // aiming for 60 fps: if frames take longer than about 19 ms, the 3D picture drops resolution a step at a time
+  // (down to 60%; the 2D overlay stays sharp). As a last step, shadows redraw every other frame. After 5 smooth
+  // seconds it tries a step back up (at most three times, so it never flickers between sizes).
+  if(!S._fp){S._fp=1;CINE.ema=null;CINE.slowN=0;CINE.okN=0}
+  if(dt>0){CINE.ema=CINE.ema==null?dt:CINE.ema*.9+dt*.1;const pr=R.getPixelRatio(),mx=Math.min(devicePixelRatio||1,CINE.Q.dpr),mn=Math.min(mx,.6);
+    if(CINE.ema>.0195){CINE.slowN++;CINE.okN=0}else{CINE.slowN=0;CINE.okN++}
+    if(CINE.slowN>30){CINE.slowN=0;CINE.ema=.0167;if(pr>mn+.01){R.setPixelRatio(Math.max(mn,pr*.85));CINE.w=0}else if(R.shadowMap.enabled&&R.shadowMap.autoUpdate)R.shadowMap.autoUpdate=false}
+    if(CINE.okN>300&&pr<mx-.01&&(CINE.ups||0)<3){CINE.okN=0;CINE.ups=(CINE.ups||0)+1;R.setPixelRatio(Math.min(mx,pr*1.1));CINE.w=0}
+    if(R.shadowMap.enabled&&!R.shadowMap.autoUpdate)R.shadowMap.needsUpdate=(CINE.fr=(CINE.fr||0)+1)%2===0;
+    CINE.fps=Math.round(1/CINE.ema)}
   const F=S.type==='fk'?cineFK(S,k,t):S.type==='corner'?cineCorner(S,k,t):S.type==='pen'?cinePen(S,k,t):S.type==='foul'?cineFoul(S,k,t):S.type==='celebrate'?cineCelebrate(S,k,t):S.type==='ceremony'?cineCeremony(S,k,t):cineAdapt(S,k,t);
   const cs=F.cam;
   // tracking shots follow their subject with a short lag, like a camera operator; cuts snap
@@ -2154,10 +2196,12 @@ const draw2D=(L,ts)=>{
 const tick=ts=>{
   const L=live;if(!L)return;
   // online: the clock comes from the server, so every device shows the same minute
-  if(L.mp){const w=mpClock(L,ts);mpBoard(L);if(w<0){draw2D(L,ts);raf=requestAnimationFrame(tick);return}
-    if(!L.mpKick){L.mpKick=1;AUD.play('whistle')}if(L.mp.ht){L.act=null;L.pause=0}
-    // full time is the same moment on every device: any cutscene still running is cut
-    if(L.now/L.msMin>=L.r.end){if(L.scene){CINE.hide();L.scene=null}L.next=null;mpFinish(L);return}}
+  if(L.mp){const w=serverNow()-L.mp.start;
+    if(w<0){L.now=0;L.t0=ts;mpBoard(L);draw2D(L,ts);raf=requestAnimationFrame(tick);return}
+    if(w>=L.mpEnd){if(L.scene){CINE.hide();L.scene=null}L.mpPi=-1;L.now=L.r.end*L.msMin;mpFlush(L);mpBoard(L);mpFinish(L);return}
+    const M=cutAt(L.P,w);L.now=M.now;L.t0=ts-L.now;
+    if(M.pi>=0){const own=mpPause(L,M,ts);mpBoard(L);if(own){raf=requestAnimationFrame(tick);return}}
+    else{if(L.scene){CINE.hide();L.scene=null;L.fadeIn=ts}L.mpPi=-1;L.mp.ht=false;mpBoard(L);if(!L.mpKick){L.mpKick=1;AUD.play('whistle')}}}
   if(L.scene){const S=L.scene;if(L.skipReq){L.skipReq=false;S.t0=Math.min(S.t0,ts-FADE-S.dur)}if(L.rts&&ts-L.rts>250&&!L.mp)S.t0+=ts-L.rts-16;const el=ts-S.t0;if(L.rts)L.t0+=ts-L.rts;L.rts=ts;
     if(el<FADE){draw2D(L,ts);black(el/FADE)}
     else{const k=(el-FADE)/S.dur;
@@ -2210,7 +2254,7 @@ $('kick').addEventListener('click',startMatch);
   const lab=()=>{gq.options[0].textContent='Auto ('+GFX.detect().replace(/^./,c=>c.toUpperCase())+')'};lab();
   gq.addEventListener('change',()=>{try{localStorage.setItem('cine-quality',gq.value)}catch(e){}if(CINE.state!=='failed'){CINE.release();CINE.state='off';CINE.init()}})}
 {const sn=$('snd');sn.value=AUD.on()?'on':'off';sn.addEventListener('change',()=>{try{localStorage.setItem('cine-sound',sn.value)}catch(e){}if(sn.value==='off')AUD.crowd(false)})}
-document.querySelector('.cvw').addEventListener('click',()=>{if(live&&live.scene)live.skipReq=true});
+document.querySelector('.cvw').addEventListener('click',()=>{if(live&&live.scene&&!live.mp)live.skipReq=true});
 $('restart').addEventListener('click',startMatch);
 addEventListener('resize',()=>{if(live)sizeCv()});
 $('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length>=11).id;fillSel()}drawMatch()});
@@ -2224,13 +2268,13 @@ const route=()=>{
   if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}
   $('v-lineup').hidden=v!=='lineup';$('v-stats').hidden=v!=='stats';$('v-match').hidden=v!=='match';$('v-account').hidden=v!=='account';$('v-play').hidden=v!=='play';$('hdr').hidden=v==='match'||v==='account'||v==='play';$('teams').hidden=v==='match'||v==='account'||v==='play';
   $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=!location.hash||location.hash==='#lineup'?'HYPO FC – Football Management Game':(v==='match'?'Hypo Match':v==='account'?'Manager login':v==='play'?'Play online':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC';$('intro').hidden=v!=='lineup'}
-  for(const n of ['lineup','stats','match','play','account']){const t=$('t-'+n);if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+  for(const n of ['lineup','stats','play','account']){const t=$('t-'+n);if(!t)continue;if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
   if(v==='stats')drawCards();
   if(v==='account'&&window.drawAccount)drawAccount();
   if(window.cloudStatus)cloudStatus();
   if(v==='match'){const mt=window.__ON&&ON.s&&ON.s.matches.find(m=>m.status==='LIVE'&&(m.id===ON.watchId||m.home===meId()||m.away===meId()));
-    if(mt||(ON.live&&ON.live.done)){if(mt)mpEnsure()}else{mpStop();loadFx();drawTour()}CINE.init()}
+    if(mt||(ON.live&&ON.live.done)){if(mt)mpEnsure();CINE.init()}else{mpStop();location.replace('#play');return}}
   else{if(window.__ON&&ON.live)mpStop();if(CINE.R)CINE.release()}
   if(window.__ON){drawPlay();if(v==='play'&&!ON.t)ponPoll()}
 };
@@ -2487,6 +2531,7 @@ const mpStart=mt=>{const A=tOf(mt.home),B=tOf(mt.away);if(!A||!B)return;
   applyKits(A,B);$('na').textContent=A.name;$('nb').textContent=B.name;$('feed').innerHTML='';$('mpfeed').innerHTML='';$('lg').innerHTML='';$('mst').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';$('rep').innerHTML='';$('cap').textContent='';
   AUD.unlock&&AUD.unlock();
   startLive(PA,PB,r,{msMin:mt.ms_min,mp:{start:mt.start_at,ht_ms:mt.ht_ms,fmt:LBY()&&LBY().format}});
+  live.cutPct=mt.cut_pct||100;live.P=cutPlan(r,{msMin:mt.ms_min,htMs:mt.ht_ms,pct:live.cutPct});live.mpEnd=cutEnd(live.P);live.mpPi=-1;
   drawMpHead();drawMpCtl()};
 const mpStop=()=>{if(!ON.live&&!document.body.classList.contains('mpmode'))return;if(live&&live.mp){cancelAnimationFrame(raf);live=null;CINE.hide()}ON.live=null;
   document.body.classList.remove('mpmode');['mph','mpctl','mpfeed'].forEach(i=>$(i).hidden=true);$('feed').hidden=false;$('rep').innerHTML='';$('res').textContent='';$('clk').textContent='Not started';$('sc').textContent='0 – 0';$('mst').innerHTML='';$('cap').textContent='Press Kick off to start the match.'};
@@ -2494,8 +2539,34 @@ const mpStop=()=>{if(!ON.live&&!document.body.classList.contains('mpmode'))retur
 const mpUpdate=mt=>{const o=ON.live;o.mt=JSON.parse(JSON.stringify(mt));const L=live;if(!L||!L.mp)return;
   const r=mpRun(o.PA,o.PB,mt),old=L.r.ev,ne=r.ev;let i=0;while(i<old.length&&i<ne.length&&JSON.stringify(old[i])===JSON.stringify(ne[i]))i++;
   const keep=new Set(old.slice(0,i));L.evs=L.evs.filter(e=>keep.has(e.src)).concat(ne.slice(i).map(e=>({...e,src:e,tm:e.m*L.msMin}))).sort((a,b)=>a.tm-b.tm);
-  L.r={...r,ev:old.slice(0,i).concat(ne.slice(i))};L.mpShown=-1;
+  L.r={...r,ev:old.slice(0,i).concat(ne.slice(i))};L.mpShown=-1;L.P=cutPlan(L.r,{msMin:mt.ms_min,htMs:mt.ht_ms,pct:L.cutPct});L.mpEnd=cutEnd(L.P);
   if(ne.slice(i).some(e=>e.tm<L.now))L.mpRe=1};
+// a pause has started: what happened in it is applied to the 2D view at once; the cutscenes then play in order,
+// each starting and ending on the server's clock (no skipping online, so every device stays in step)
+const mpFlush=L=>{let g=20;while(L.next&&g--){const n=L.next;L.next=null;n.done&&n.done()}};
+const FOULK=['slide','trip','push','shirt','high','clip'];
+const mpSceneOf=(L,it)=>{const t=it.type;if(t==='ceremony')return {type:'ceremony',side:0,name:'',teams:cerTeams(L)};if(t==='whistle')return {type:'whistle',side:0,name:'',ft:!!it.ft};
+  const e=L.r.ev[it.ei],X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?q.p.name:(e.pn||''),R=mulberry32((L.r.seed^Math.imul(it.ei+7,40503))>>>0);
+  if(t==='foul')return {type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:FOULK[Math.floor(R()*6)],hurt:e.hurt,ca:R()*Math.PI*2,mz:R()<.5?1:-1};
+  if(t==='brawl'||t==='card')return {type:t,side:e.side,name:e.pn,red:e.k==='red'||!!e.two,two:e.two};
+  if(t==='stretcher')return {type:t,side:e.side,name:e.pn,sub:e.sub&&e.sub.name};
+  if(t==='sub')return {type:'sub',side:e.side,name:e.pn,sub:e.sub?e.sub.name:''};
+  if(t==='knock')return {type:'knock',side:e.side,name:e.pn};
+  if(t==='fk'||t==='pen'||t==='corner'){const tk=t==='corner'&&e.ti>=0?X[e.ti]:null;return {type:t,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?tk.p.name:'',res:e.res}}
+  if(t==='celebrate'||t==='celebrateSp')return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':undefined};
+  return {type:'shot',side:e.side,name:nm,res:e.g?'goal':e.k}};
+const mpPause=(L,M,ts)=>{const p=L.P[M.pi];
+  if(L.mpPi!==M.pi){L.mpPi=M.pi;L.mpHas=new Set(p.items.filter(x=>x.ei!=null).map(x=>x.ei));L.mpQuiet=true;
+    for(const e of L.evs){if(e.tm>p.at)break;if(L.done.has(e))continue;if(e.sp)setPiece(L,e,ts);
+      else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}else{const o=L.T2[1-e.side],gk=o.find(q=>!q.off&&q.p.role==='GK')||o[0];L.poss=1-e.side;L.hold=o.indexOf(gk);L.ball={x:gk.x,y:gk.y}}}}
+    mpFlush(L);L.mpQuiet=false;L.act=null;L.pause=0}
+  let off=M.into,i=0;for(;i<p.items.length-1;i++){const d=cutMs(p.items[i],L.cutPct);if(off<d)break;off-=d}
+  const it=p.items[i];L.mpRev=new Set(p.items.slice(0,i).map(x=>x.ei));if(/^celebrate/.test(it.type))L.mpRev.add(it.ei);L.mp.ht=it.type==='break';if(L.mpRK!==M.pi+':'+i){L.mpRK=M.pi+':'+i;L.mpShown=-1;mpBoard(L)}
+  if(it.type==='break'||(it.type==='ceremony'&&!CINE.can({type:'ceremony'}))){if(L.scene){CINE.hide();L.scene=null}draw2D(L,ts);
+    if(it.type==='ceremony')banner('THE TEAMS WALK OUT','#ffd23f',`${L.A.t.name} v ${L.B.t.name}`);else banner('HALF TIME','#ffd23f',L.mpGoals?`${L.A.t.name} ${L.mpGoals[0]} – ${L.mpGoals[1]} ${L.B.t.name}`:'');return true}
+  const key=M.pi+':'+i;
+  if(!L.scene||L.scene.key!==key){if(L.scene&&L.scene.key!==key)CINE.hide();startScene(L,{...mpSceneOf(L,it),sched:1,key,fixedDur:Math.max(100,cutMs(it,L.cutPct)-FADE)},ts)}
+  if(L.scene)L.scene.t0=ts-off;return false};
 const mpSceneOK=S=>S.type==='whistle'||S.type==='celebrate'||(S.type==='card'&&S.red)||(['shot','pen','fk','corner'].includes(S.type)&&S.res==='goal');
 const mpClock=(L,ts)=>{const m=L.mp,w=serverNow()-m.start;let now;m.ht=false;
   if(w<0)now=0;else if(w<45*L.msMin)now=w;else if(w<45*L.msMin+m.ht_ms){now=45*L.msMin;m.ht=true}else now=w-m.ht_ms;
@@ -2505,9 +2576,9 @@ const mpCatch=(L,ts)=>{const lim=L.now-(L.mp.ht?0:2500);let n=0;L.mpQuiet=true;
   for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e))continue;n++;if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
   L.mpQuiet=false;if(n){L.act=null;L.next=null;L.pause=0}};
 const KEYK=e=>e.g||e.k==='card'||e.k==='red'||e.k==='sub'||e.k==='tac'||(e.k==='inj'&&(e.severe||e.sub))||(e.k==='pen'&&!e.g);
-const mpBoard=L=>{const vis=L.r.ev.filter(e=>e.m*L.msMin<=L.now);let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
+const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
   const s=ga+' – '+gb;if($('sc').textContent!==s)$('sc').textContent=s;L.mpGoals=[ga,gb];
-  const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Kick-off in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";if($('clk').textContent!==c)$('clk').textContent=c;
+  const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Walk-out in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':L.mpPi===0&&L.now===0?'Walk-out':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";if($('clk').textContent!==c)$('clk').textContent=c;
   if(vis.length===L.mpShown)return;L.mpShown=vis.length;
   const z=()=>({sh:0,ot:0,co:0,fo:0,yc:0,rc:0}),q=[z(),z()];
   for(const e of vis){const t=q[e.side];if(!t)continue;
@@ -2529,7 +2600,7 @@ function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(
 // your own club during the match: new team instructions and substitutions (they start a few seconds later, for everyone)
 function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
   if(o.side<0||o.done||!L||!L.mp){put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can change it.</p>':'');return}
-  const mt=o.mt,P=o.side?o.PB:o.PA,cur=mpMinute(mt),tlx=mt.tl[o.side],curTx=tlx.length?tlx[tlx.length-1][1]:P.tx;
+  const mt=o.mt,P=o.side?o.PB:o.PA,cur=L.now/L.msMin,tlx=mt.tl[o.side],curTx=tlx.length?tlx[tlx.length-1][1]:P.tx;
   if(!ON.draft)ON.draft={...curTx};
   const sAt=stateAt(P,L.r,o.side,Math.floor(cur)+1),pend=mt.subs[o.side].filter(x=>x[0]>Math.floor(cur));
   const outs=sAt.xi.map((p,i)=>({p,i})).filter(({p,i})=>!p.off&&p.name!=='Empty'&&!pend.some(x=>x[1]===i)).sort((a,b)=>(a.p.role==='GK')-(b.p.role==='GK')),ins=sAt.bench.filter(b=>!pend.some(x=>x[2]===b.pid));
@@ -2559,7 +2630,7 @@ addEventListener('hashchange',route);route();
 <p><b>HYPO FC is an unofficial, non-commercial fan game made for fun among friends.</b> It is not affiliated with, endorsed by or sponsored by FIFA, EA SPORTS, any football league, club, players' union or professional player.</p>
 <p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are made up for this game and are not official. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
 <p>Tactics descriptions mention real teams and coaches only as football history.</p>
-<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. Your lineups and league are saved in your own browser. If you play online, your club, its setup, lobby chat messages and your network (IP) address are stored on our database. The address is kept to block repeated wrong login codes. Ask the site owner to delete your club and its data at any time.</p>
+<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. Your lineups are saved in your own browser. If you play online, your club, its setup, lobby chat messages and your network (IP) address are stored on our database. The address is kept to block repeated wrong login codes. Ask the site owner to delete your club and its data at any time.</p>
 <p>3D graphics use three.js (MIT licence). Fonts are Barlow and Barlow Condensed (SIL Open Font License) from Google Fonts.</p>
 <p>If you own something you think is used here unfairly, contact the site owner through the GitHub page and it will be changed or removed quickly.</p>
 </details>

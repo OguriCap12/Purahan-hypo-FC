@@ -5,7 +5,8 @@
 import crypto from 'node:crypto';
 import { engine } from './_engine.js';
 
-const MS_MIN = +process.env.LOBBY_MS_MIN || 2000;     // one match minute lasts 2 seconds: 90 minutes in 3 minutes, plus half-time
+const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of play lasts 1.5 seconds; the clock stops for every cutscene
+const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
 const ACTIONS = new Set(['create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
@@ -75,10 +76,9 @@ export function runMatch(E, mt, subs = mt.subs, tl = mt.tl) {
   const r = E.playMatch(PA, PB, { seed: Number(mt.seed), tl: tlOf(PA, PB, { tl }), subs });
   return { PA, PB, r };
 }
-export const minuteAt = (mt, now) => {
-  const w = now - mt.start_at;
-  return w < 0 ? 0 : w < 45 * mt.ms_min ? w / mt.ms_min : w < 45 * mt.ms_min + mt.ht_ms ? 45 : (w - mt.ht_ms) / mt.ms_min;
-};
+// the match clock, with its stops for cutscenes (the same schedule every device uses)
+export const planOf = (E, mt, r) => E.cutPlan(r || runMatch(E, mt).r, { msMin: mt.ms_min, htMs: mt.ht_ms, pct: mt.cut_pct || 100 });
+export const wallEnd = (E, mt) => mt.start_at + E.cutEnd(planOf(E, mt));
 export function resultOf(E, mt, format) {
   const { r } = runMatch(E, mt);
   const res = { ga: r.ga, gb: r.gb, pa: null, pb: null, w: r.ga > r.gb ? mt.home : r.gb > r.ga ? mt.away : null };
@@ -175,7 +175,7 @@ export default async function handler(req, res) {
         const seed = crypto.randomInt(0, 2 ** 32);
         return { a: f.a, b: f.b, seed, end_min: 91 + Math.floor(E.mulberry32(seed)() * 5) };   // the engine's first draw is the added time
       });
-      return send(await rpc({ ...base, action, matches, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS }));
+      return send(await rpc({ ...base, action, matches, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS, cut_pct: CUT_PCT }));
     }
     if (action === 'change') {
       const s = await rpc({ ...base, action: 'state' });
@@ -185,9 +185,12 @@ export default async function handler(req, res) {
       if (!mt || mt.status !== 'LIVE') return send({ ok: false, error: 'That match is over' });
       const side = mt.home === club ? 0 : mt.away === club ? 1 : -1;
       if (side < 0) return send({ ok: false, error: 'You can only change your own club' });
-      const now = s.now, cur = minuteAt(mt, now);
-      // a change starts a little after it is made, so every device hears about it before that minute is shown
-      const minute = Math.max(2, cur >= 45 && now - mt.start_at < 45 * mt.ms_min + mt.ht_ms ? 46 : Math.floor(cur) + 3);
+      const P = planOf(E, mt), at = E.cutAt(P, Math.max(0, s.now - mt.start_at)), cur = at.now / mt.ms_min;
+      if (s.now - mt.start_at >= E.cutEnd(P)) return send({ ok: false, error: 'That match is over' });
+      // a change starts a little after it is made, so every device hears about it before that minute is shown;
+      // during the half-time break it starts with the second half
+      const atHT = at.pi >= 0 && P[at.pi].items.some(x => x.type === 'break');
+      const minute = Math.max(2, atHT ? 46 : Math.floor(cur) + 3);
       if (minute >= mt.end_min) return send({ ok: false, error: 'Too late for that change' });
       if (b.kind === 'tx') {
         if (!b.entry || typeof b.entry !== 'object') return send({ ok: false, error: 'Not a valid change' });
@@ -215,7 +218,7 @@ export default async function handler(req, res) {
 // results once the final whistle has gone, then the next round (or the end)
 async function upkeep(E, base, s) {
   const L = s.lobby;
-  const due = s.matches.filter(m => m.status === 'LIVE' && s.now >= m.start_at + m.end_min * m.ms_min + m.ht_ms);
+  const due = s.matches.filter(m => m.status === 'LIVE' && s.now >= wallEnd(E, m));
   if (due.length) { s = await rpc({ ...base, action: 'finish', lobby: L.id, results: due.map(m => ({ match: m.id, result: resultOf(E, m, L.format) })) }); await notify(L.id); }
   const l2 = s.lobby;
   if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0

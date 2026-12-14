@@ -10,7 +10,7 @@ export function engineFrom(html) {
   let m;
   while ((m = re.exec(html))) parts.push(m[1]);
   if (parts.length < 2) throw new Error('engine markers not found');
-  const src = parts.join('\n') + '\nreturn {TEAMS,F,T,TXK,TX0,PIK,txFix,txOf,fitXI,profileOf,playMatch,shootout,stateAt,mulberry32};';
+  const src = parts.join('\n') + '\nreturn {TEAMS,F,T,TXK,TX0,PIK,txFix,txOf,fitXI,profileOf,playMatch,shootout,stateAt,mulberry32,cutPlan,cutAt,cutEnd};';
   return new Function(src)();
 }
 export function engine() {
