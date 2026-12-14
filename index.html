@@ -585,6 +585,8 @@ const drawPitch=()=>{cx.fillStyle='#2f8a4a';cx.fillRect(0,0,PW,PH);cx.fillStyle=
 const TKEY='tournament-v1';
 let TOUR={teams:{},players:{}};
 try{const v=JSON.parse(localStorage.getItem(TKEY));if(v&&v.teams&&v.players)TOUR=v}catch(e){}
+// matches saved while possession was broken stored NaN: count those as an even 50% so the average works again
+for(const k in TOUR.teams){const t=TOUR.teams[k];if(t&&!Number.isFinite(t.pos))t.pos=(t.p||0)*.5}
 const saveTour=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TOUR))}catch(e){}};
 const pst=(side,name,f,n=1)=>{if(!live||!name||name==='Empty')return;const mk=side+'|'+name,ms=live.ms[mk]||(live.ms[mk]={});ms[f]=(ms[f]||0)+n;const tid=side?live.B.t.id:live.A.t.id,k=tid+'|'+name;const o=TOUR.players[k]||(TOUR.players[k]={n:name,t:tid,g:0,a:0,sv:0,tk:0,sh:0,yc:0,rc:0,fl:0,cs:0,mp:0});o[f]=(o[f]||0)+n};
 const startLive=(A,B,r)=>{
@@ -1532,11 +1534,11 @@ const tick=ts=>{
       else{let ok3=false;if(CINE.can(S)){try{CINE.show();CINE.render(S,k,(el-FADE)/1000);ok3=true}catch(err){CINE.fail(err)}}if(!ok3){CINE.hide();if(S.type==='ceremony'){S.t0=ts-FADE-S.dur;cx.fillStyle='#000';cx.fillRect(0,0,PW,PH)}else scene3D(S,k,(el-FADE)/1000)}const ms=el-FADE,fi=Math.min(450,S.dur*.14);black(ms<fi?1-ms/fi:S.dur-ms<fi?1-(S.dur-ms)/fi:0)}}
     raf=requestAnimationFrame(tick);return}
   if(L.cer){L.cer=0;startScene(L,{type:'ceremony',side:0,name:'',teams:cerTeams(L),done:()=>AUD.play('whistle')},ts);raf=requestAnimationFrame(tick);return}
-  if(L.rts)L.lastT=L.now;L.rts=ts;
+  if(L.rts)L.lastT=L.now||0;L.rts=ts;
   if(L.next&&!L.act){const n=L.next;L.next=null;startScene(L,n,ts);raf=requestAnimationFrame(tick);return}
   L.now=ts-L.t0;const min=L.now/L.msMin;
   if(!L.act&&!(L.pause>0)&&!L.reset){const sp=L.evs.find(e=>e.sp&&!L.done.has(e)&&L.now>=e.tm);if(sp){setPiece(L,sp,ts);if(L.scene){raf=requestAnimationFrame(tick);return}}}
-  const dt=L.now-L.lastT;L.lastT=L.now;L.pt[L.poss]+=dt;
+  const dt=L.now-(L.lastT||0);L.lastT=L.now;if(dt>0&&dt<1000)L.pt[L.poss]+=dt;
   if(L.now-L.shape>7000&&!L.act){L.shape=L.now;const d=1-L.poss;say(Math.random()<.5?`${tname(d)} drop into a compact defensive block`:`${tname(d)} close the gaps and guard the pockets between the lines`,'def')}
   if((L.n=(L.n||0)+1)%15===0){const tp=L.pt[0]+L.pt[1]||1;$('mst').innerHTML=`<span>Possession <b>${Math.round(L.pt[0]/tp*100)}% – ${Math.round(L.pt[1]/tp*100)}%</b></span><span>Shots <b>${L.sh[0]} – ${L.sh[1]}</b></span><span>On target <b>${L.ot[0]} – ${L.ot[1]}</b></span><span>Corners <b>${L.co[0]} – ${L.co[1]}</b></span><span>Fouls <b>${L.fo[0]} – ${L.fo[1]}</b></span>${L.T2.some(t=>t.some(q=>q.off))?`<span>Players <b>${L.T2[0].filter(q=>!q.off).length} v ${L.T2[1].filter(q=>!q.off).length}</b></span>`:''}`}
   $('clk').textContent=min<=90?Math.floor(min)+"'":"90+"+Math.ceil(min-90)+"'";
