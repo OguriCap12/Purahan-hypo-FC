@@ -1347,9 +1347,12 @@ const turnTo=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 const short=n=>String(n||'').replace(/[^A-Za-z ]/g,'').trim().slice(0,3).toUpperCase();
 const gfxScore=S=>{const s=S.sc;if(!s)return;cx.fillStyle='rgba(8,12,20,.82)';cx.fillRect(3,3,31,5.6);cx.fillStyle=KIT[0].s;cx.fillRect(3,3,.8,5.6);cx.fillStyle=KIT[1].s;cx.fillRect(33.2,3,.8,5.6);
   cx.font='700 3px "Barlow Condensed", sans-serif';cx.textAlign='left';cx.fillStyle='#fff';cx.fillText(`${short(s.a)}  ${s.ga} – ${s.gb}  ${short(s.b)}`,5,6.9);cx.textAlign='right';cx.fillStyle='#ffd23f';cx.fillText(s.min+"'",32.6,6.9)};
-const gfxLower=(k,title,line1,line2,col)=>{if(k<=0)return;const x=lerp(-48,3,ease(C3(k,0,1)));cx.fillStyle='rgba(8,12,20,.86)';cx.fillRect(x,49,46,14);cx.fillStyle=col;cx.fillRect(x,49,1.2,14);
+// lower-third caption: the box grows to fit its text, and text that would still overflow the screen is scaled down
+const gfxLower=(k,title,line1,line2,col)=>{if(k<=0)return;const MAXW=PW-6,fit=(txt,font,size,max)=>{cx.font=font.replace('#',size);const w=cx.measureText(txt).width;if(w<=max)return [size,w];const s2=size*max/w;cx.font=font.replace('#',s2);return [s2,max]};
+  const [s1,w1]=fit(line1||'','800 #px "Barlow Condensed", sans-serif',5,MAXW-6),[s2,w2]=fit(line2||'','600 #px Barlow, sans-serif',2.5,MAXW-6);cx.font='800 2.6px Barlow, sans-serif';const wt=cx.measureText(title).width+2.4;
+  const W=Math.min(MAXW,Math.max(46,w1+6,w2+6,wt+6)),x=lerp(-W-2,3,ease(C3(k,0,1)));cx.fillStyle='rgba(8,12,20,.86)';cx.fillRect(x,49,W,14);cx.fillStyle=col;cx.fillRect(x,49,1.2,14);
   cx.font='800 2.6px Barlow, sans-serif';cx.fillStyle=col;cx.fillRect(x+3,50.6,cx.measureText(title).width+1.6,3.4);cx.textAlign='left';const c=rgbOf(col);cx.fillStyle=c[0]*.299+c[1]*.587+c[2]*.114>150?'#111':'#fff';cx.fillText(title,x+3.8,53.2);
-  cx.font='800 5px "Barlow Condensed", sans-serif';cx.fillStyle='#fff';cx.fillText(line1,x+3,58.7);cx.font='600 2.5px Barlow, sans-serif';cx.fillStyle='#b7c7bc';cx.fillText(line2,x+3,61.8)};
+  cx.font=`800 ${s1}px "Barlow Condensed", sans-serif`;cx.fillStyle='#fff';cx.fillText(line1,x+3,58.7);cx.font=`600 ${s2}px Barlow, sans-serif`;cx.fillStyle='#b7c7bc';cx.fillText(line2,x+3,61.8)};
 const gfxBig=(txt,col,k)=>{if(k<=0)return;cx.globalAlpha=Math.min(1,k*3);cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,26,PW,13);cx.font='900 10px "Barlow Condensed", sans-serif';cx.textAlign='center';cx.fillStyle=col;cx.fillText(txt,PW/2,36.4);cx.globalAlpha=1};
 const gfxSlow=(replay)=>{cx.fillStyle='rgba(0,0,0,.85)';cx.fillRect(0,0,PW,2.4);cx.fillRect(0,PH-2.4,PW,2.4);cx.font='700 2.3px Barlow, sans-serif';cx.textAlign='left';cx.fillStyle=replay?'#ff4d4d':'#fff';cx.fillText(replay?'● REPLAY':'SLOW MOTION',3,PH-4)};
 const gfxSkip=()=>{cx.font='600 2.3px Barlow, sans-serif';cx.textAlign='right';cx.fillStyle='rgba(255,255,255,.7)';cx.fillText('Tap to skip',PW-3,PH-2.2)};
