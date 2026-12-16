@@ -209,7 +209,25 @@ export default async function handler(req, res) {
       if (minute >= mt.end_min) return send({ ok: false, error: 'Too late for that change' });
       if (b.kind === 'tx') {
         if (!b.entry || typeof b.entry !== 'object') return send({ ok: false, error: 'Not a valid change' });
-        return send(await rpc({ ...base, action, match: mt.id, kind: 'tx', entry: E.txFix(b.entry), minute }));
+        const entry = E.txFix(b.entry);
+        // a new formation: the same players in the same order move to its positions (slot 0 is the goal in every formation)
+        if (b.f !== undefined) {
+          if (!Number.isInteger(b.f) || !E.F[b.f] || E.F[b.f].slots[0].p !== 'GK') return send({ ok: false, error: 'Not a valid formation' });
+          entry.f = b.f;
+        }
+        // new individual instructions for players of this club: [role, shooting, tackling, instruction]
+        if (b.pi !== undefined) {
+          const t = E.TEAMS.find(x => x.id === club), n = t ? t.players.length : 0, pi = {};
+          if (!b.pi || typeof b.pi !== 'object' || Array.isArray(b.pi) || Object.keys(b.pi).length > 11) return send({ ok: false, error: 'Not valid player instructions' });
+          for (const [k, v] of Object.entries(b.pi)) {
+            const pid = Number(k);
+            if (!Number.isInteger(pid) || pid < 0 || pid >= n || !Array.isArray(v) || v.length !== 4 || !v.every(x => Number.isInteger(x))) return send({ ok: false, error: 'Not valid player instructions' });
+            if (v.slice(0, 3).some(x => x < -1 || x > 1) || v[3] < 0 || v[3] > 9) return send({ ok: false, error: 'Not valid player instructions' });
+            pi[pid] = v;
+          }
+          entry.pi = pi;
+        }
+        return send(await rpc({ ...base, action, match: mt.id, kind: 'tx', entry, minute }));
       }
       if (b.kind === 'sub') {
         const e = b.entry;

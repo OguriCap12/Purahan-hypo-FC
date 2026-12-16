@@ -736,7 +736,7 @@ const drawCards=()=>{
   if(sortBy==='pos')ids.sort((a,b)=>ORD.indexOf(PRO[a][0])-ORD.indexOf(PRO[b][0])||OVR[b]-OVR[a]);
   else if(sortBy==='ovr')ids.sort((a,b)=>OVR[b]-OVR[a]);
   else{const k=SK[sortBy];ids=ids.filter(i=>PRO[i][0]!=='GK').sort((a,b)=>PRO[b][1][k]-PRO[a][1][k])}
-  if(!S.length){car.innerHTML='<p class="none">No players in this team yet.</p>';return}
+  if(!S.length){car.innerHTML='<p class="none">No players in this squad yet.</p>';return}
   const slots=F[st.f].slots;
   car.innerHTML=ids.map(i=>{const p=S[i],[pos,v0,foot,wf,sm]=PRO[i],L=pos==='GK'?GKL:OUT,xi=st.xi.indexOf(i),at=xi>=0?slots[xi].p:null,d=at?drop(i,at):0,e=at?eff(i,at):OVR[i],v=d?v0.map(x=>Math.max(20,Math.round(x*e/OVR[i]))):v0;return `<article class="pc${pos==='GK'?' g':''}${d?' outp':''}"><div class="top"><span class="big">${e}</span><span><small>${[pos,...ALT[i]].join(' · ')}</small><b>${p[2]||p[0]}${i===CAP?'<span class="cap2">C</span>':''}</b></span></div><div class="meta"><span>Foot <b>${foot}</b></span><span>Weak foot <b>${stars(wf)}</b></span><span>Skills <b>${stars(sm)}</b></span><span>${at?(d?`<b class="warn">Playing ${at}, out of position ▼${OVR[i]-e}</b>`:`Playing <b>${at}</b>`):'<b>On the bench</b>'}</span></div>${v.map((x,k)=>`<div class="st"><span>${L[k].slice(0,3).toUpperCase()}</span><span class="v ${cls(x)}">${x}</span><i><b style="width:${x}%"></b></i>${d?`<s>${v0[k]}</s>`:''}</div>`).join('')}</article>`}).join('');
   document.querySelectorAll('#sort button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sortBy));
@@ -766,12 +766,12 @@ const profileOf=(t,s0)=>{
   if(s0&&s0.xi&&s0.xi.length===11&&F[s0.f])s=s0;
   const slots=relax(F[s.f].slots.map(x=>shift(x,T[s.t]||T[0])));
   const mkP=(pid,pos)=>{if(pid==null||!pl[pid])return {name:'Empty',pos,role:ROLE(pos),e:40,v:[40,40,40,40,40,40]};
-    const P=pl[pid],e=Math.max(40,P[1]-dropP([P[2],...alt[pid]],pos)),k=e/P[1],[d,sh,tk,ri]=piOf(s,pid);return {name:P[7]||P[0],pid,pos,role:ROLE(pos),e,gk:P[2]==='GK',v:P[3].map(x=>x*k),d,sh,tk,ri}};
+    const P=pl[pid],e=Math.max(40,P[1]-dropP([P[2],...alt[pid]],pos)),k=e/P[1],[d,sh,tk,ri]=piOf(s,pid);return {name:P[7]||P[0],pid,pos,role:ROLE(pos),e,gk:P[2]==='GK',v:P[3].map(x=>x*k),d,sh,tk,ri,re:q=>mkP(pid,q)}};
   const xi=s.xi.map((pid,j)=>mkP(pid,slots[j].p));
   const bench=(s.bench||[]).filter(pid=>pl[pid]).map(pid=>({pid,mk:pos=>mkP(pid,pos),name:pl[pid][7]||pl[pid][0],gk:pl[pid][2]==='GK'}));
   const {att,def}=strength(xi),sp={};for(const k of ['pk','fk','ck'])if(Number.isInteger(s[k])&&pl[s[k]])sp[k]=s[k];
   const cap=Number.isInteger(s.cap)&&pl[s.cap]?s.cap:pl.findIndex(p=>p[0]===t.cap);
-  return {t,xi,bench,slots,att,def,ovr:Math.round(avgA(xi.map(p=>p.e))),form:F[s.f].n,tac:s.tx&&s.txc?'Custom':(T[s.t]||T[0])[0],tx:s.tx?txFix(s.tx):txOf((T[s.t]||T[0])[0]),risk:50,sp,cap};
+  return {t,xi,bench,slots,att,def,fi:s.f,tt:s.t,ovr:Math.round(avgA(xi.map(p=>p.e))),form:F[s.f].n,tac:s.tx&&s.txc?'Custom':(T[s.t]||T[0])[0],tx:s.tx?txFix(s.tx):txOf((T[s.t]||T[0])[0]),risk:50,sp,cap};
 };
 // ----- team instructions: each one changes the match engine (see txRates) -----
 const TXK=[['ment','Mentality',['Very defensive','Defensive','Balanced','Attacking','Very attacking'],-2],['pass','Passing',['Short','Mixed','Direct'],-1],['tempo','Tempo',['Slow','Normal','Fast'],-1],
@@ -840,7 +840,12 @@ const playMatch=(A0,B0,o={})=>{
   for(let m=1;m<=end;m++){
     // the managers' changes that start this minute
     for(const sd of [0,1]){const X=W[sd];
-      if(m>1&&TL[sd].some(c=>c[0]===m))ev.push({m,side:sd,k:'tac',sp:1,txt:`${X.t.name} change their team instructions`});
+      if(m>1&&TL[sd].some(c=>c[0]===m)){const ch=TL[sd].filter(c=>c[0]===m).map(c=>c[1]||{}),nf=ch.map(x=>x.f).filter(f=>Number.isInteger(f)&&F[f]).pop(),e0={m,side:sd,k:'tac',sp:1,txt:`${X.t.name} change their team instructions`};
+        if(nf!=null&&nf!==X.fi){const sl=relax(F[nf].slots.map(q=>shift(q,T[X.tt]||T[0])));X.fi=nf;X.slots=sl;
+          X.xi=X.xi.map((p,j)=>p.off||!p.re?p:{...p.re(sl[j].p),since:p.since,d:p.d,sh:p.sh,tk:p.tk,ri:p.ri});
+          Object.assign(e0,{f:nf,pos:sl.map(q=>q.p),xy:sl.map(q=>[q.x,q.y]),txt:`${X.t.name} switch to ${F[nf].n}`})}
+        for(const x of ch)if(x.pi&&typeof x.pi==='object')for(const k in x.pi){const j=X.xi.findIndex(p=>p.pid===+k&&!p.off);if(j<0)continue;const [d,sh,tk,ri]=piOf(x,+k);X.xi[j]={...X.xi[j],d,sh,tk,ri};(e0.pis=e0.pis||{})[k]=[d,sh,tk,ri];e0.pin=1}
+        if(e0.pin&&e0.f==null)e0.txt=`${X.t.name} change their instructions`;ev.push(e0)}
       for(const [mm,slot,pid] of SB[sd]){if(mm!==m)continue;const out=X.xi[slot],bi=X.bench.findIndex(b=>b.pid===pid);
         if(!out||out.off||out.name==='Empty'||bi<0||X.subs>=3)continue;   // not allowed (player sent off, already used, no subs left): ignored
         const b=X.bench.splice(bi,1)[0],np={...b.mk(out.pos),since:m};X.xi[slot]=np;X.subs++;
@@ -909,11 +914,13 @@ const shootout=(seed,r)=>{const R=mulberry32((seed^0x5bd1e995)>>>0);
   while(pa===pb){pa+=kick(A,B);pb+=kick(B,A);i++}
   return [pa,pb]};
 // who is on the pitch for side `side` at the start of minute m (after substitutions, injuries and sendings-off before m)
-const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let subs=0;
+const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let subs=0,fi=X.fi;
   for(const e of r.ev){if(e.m>=m)break;if(e.side!==side)continue;
+    if(e.k==='tac'){if(e.pos)for(let j=0;j<xi.length;j++){const p=xi[j];if(p&&!p.off&&p.re)xi[j]={...p.re(e.pos[j]),since:p.since,d:p.d,sh:p.sh,tk:p.tk,ri:p.ri}}
+      if(e.pis)for(const k in e.pis){const j=xi.findIndex(p=>p.pid===+k&&!p.off);if(j>=0){const [d,sh,tk,ri]=e.pis[k];xi[j]={...xi[j],d,sh,tk,ri}}}if(e.f!=null)fi=e.f;continue}
     if((e.k==='sub'||e.k==='inj')&&e.sub){xi[e.pi]=e.sub;used.add(e.sub.pid);subs++}
     else if((e.k==='inj'&&e.severe)||e.k==='red'||(e.k==='card'&&e.two))xi[e.pi]={...xi[e.pi],off:true}}
-  return {xi,bench:X.bench.filter(b=>!used.has(b.pid)),subs}};
+  return {xi,bench:X.bench.filter(b=>!used.has(b.pid)),subs,fi}};
 // Online cutscenes: every match event gets its cutscenes, and the match clock stops while they play. The list and
 // the length of each one come only from the match itself, so the server and every device stop and restart the clock
 // at exactly the same moments (a 3D cutscene and its 2D fallback last the same time).
@@ -1144,7 +1151,7 @@ const setPiece=(L,e,ts)=>{
   if(e.k==='foul'){L.fo[e.side]++;pst(e.side,e.pn,'fl');L.marks.push({x:L.ball.x,y:L.ball.y,c:'#fff'});say(e.txt,'def');L.poss=1-e.side;L.hold=nearestOn(L.T2[L.poss],L.ball);
     const KINDS=['slide','trip','push','shirt','high','clip'];let kd;do{kd=KINDS[Math.floor(Math.random()*KINDS.length)]}while(kd===L.lastFoul);L.lastFoul=kd;
     startScene(L,{type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:kd,hurt:e.hurt,ca:Math.random()*Math.PI*2,mz:Math.random()<.5?1:-1},ts);return}
-  if(e.k==='tac'){say(e.txt,'info');return}
+  if(e.k==='tac'){if(e.xy)X.forEach((q,i)=>{if(!e.xy[i])return;const b=toPitch({p:e.pos[i],x:e.xy[i][0],y:e.xy[i][1]},e.side);q.bx=b.x;q.by=b.y;if(q.p&&q.p.re&&!q.off)q.p={...q.p.re(e.pos[i]),since:q.p.since,d:q.p.d,sh:q.p.sh,tk:q.p.tk,ri:q.p.ri}});say(e.txt,'info');return}
   if(e.k==='sub'){if(q)q.p=e.sub;say(e.txt,'info');startScene(L,{type:'sub',side:e.side,name:e.pn,sub:e.sub.name},ts);return}
   if(e.k==='inj'&&!e.severe){say(e.txt,'info');startScene(L,{type:'knock',side:e.side,name:e.pn},ts);return}
   if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');
@@ -3274,23 +3281,33 @@ function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const 
   if(o.side<0||o.done||!L||!L.mp){put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can change it.</p>':'');return}
   const mt=o.mt,P=o.side?o.PB:o.PA,cur=L.now/L.msMin,tlx=mt.tl[o.side],curTx=tlx.length?tlx[tlx.length-1][1]:P.tx;
   if(!ON.draft)ON.draft={...curTx};
-  const sAt=stateAt(P,L.r,o.side,Math.floor(cur)+1),pend=mt.subs[o.side].filter(x=>x[0]>Math.floor(cur));
+  const sAt=stateAt(P,L.r,o.side,Math.floor(cur)+1),pendF=tlx.filter(x=>x[0]>Math.floor(cur)&&x[1]&&Number.isInteger(x[1].f)).map(x=>x[1].f).pop(),curF=pendF!=null?pendF:sAt.fi;if(ON.draftF==null)ON.draftF=curF;ON.curF=curF;pend=mt.subs[o.side].filter(x=>x[0]>Math.floor(cur));
   const outs=sAt.xi.map((p,i)=>({p,i})).filter(({p,i})=>!p.off&&p.name!=='Empty'&&!pend.some(x=>x[1]===i)).sort((a,b)=>(a.p.role==='GK')-(b.p.role==='GK')),ins=sAt.bench.filter(b=>!pend.some(x=>x[2]===b.pid));
   const left=Math.max(0,3-sAt.subs-pend.length),late=cur>=mt.end_min-3;
-  const pendTx=tlx.filter(x=>x[0]>Math.floor(cur)),sig=JSON.stringify([ON.draft,outs.map(x=>x.p.name+x.i),ins.map(b=>b.pid),left,late,pendTx.length,pend.length,ON.mpMsg]);
+  const pendTx=tlx.filter(x=>x[0]>Math.floor(cur)),onP=sAt.xi.filter(p=>!p.off&&p.name!=='Empty'),sig=JSON.stringify([ON.draft,ON.draftF,curF,onP.map(p=>p.pid+':'+p.d+p.ri),outs.map(x=>x.p.name+x.i),ins.map(b=>b.pid),left,late,pendTx.length,pend.length,ON.mpMsg]);
   if(!force&&el._sig===sig)return;
-  const keep=['mp-out','mp-in'].map(i=>$(i)&&$(i).value);el._sig=sig;el._h=null;
+  const keep=['mp-out','mp-in','mp-pp','mp-pd','mp-pr','mp-f'].map(i=>$(i)&&$(i).value);el._sig=sig;el._h=null;const selP=onP.find(p=>String(p.pid)===(keep[2]||''))||onP.find(p=>p.role!=='GK')||onP[0];
   el.innerHTML=`<div class="panel"><h2>Change tactics</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button data-mk="${k}" data-mv="${i+off}" aria-pressed="${ON.draft[k]===i+off}">${x}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="hostc" style="margin-top:10px"><label>Formation<select id="mp-f">${F.map((f,i)=>`<option value="${i}" ${i===ON.draftF?'selected':''}>${escA(f.n)}${i===curF?' (now)':''}</option>`).join('')}</select></label>
+    <label>Player<select id="mp-pp">${onP.map(p=>`<option value="${p.pid}" ${selP&&p.pid===selP.pid?'selected':''}>${escA(p.pos)} · ${escA(p.name)}</option>`).join('')}</select></label>
+    <label>Role<select id="mp-pd">${PIK[0][2].map((x,i)=>`<option value="${i-1}" ${(selP?selP.d:0)===i-1?'selected':''}>${x}</option>`).join('')}</select></label>
+    <label>Instruction<select id="mp-pr">${PIK[3][2].map((x,i)=>`<option value="${i}" ${(selP?selP.ri:0)===i?'selected':''}>${x}</option>`).join('')}</select></label></div>
+    <p class="sub">A new formation keeps your players in the same order; anyone out of position plays with the usual rating drop.</p>
     <div class="prow"><button class="pbtn pri" id="mp-tx" ${late?'disabled':''}>Apply new instructions</button><span class="sub">${pendTx.length?`New instructions start at ${pendTx[pendTx.length-1][0]}'.`:'Changes start about 3 match minutes after you apply them.'}</span></div></div>
     <div class="panel"><h2>Substitutions <small class="sub">${left} left</small></h2><div class="hostc"><label>Player off<select id="mp-out">${outs.map(({p,i})=>`<option value="${i}">${escA(p.pos)} · ${escA(p.name)} (${Math.round(p.e)})</option>`).join('')}</select></label>
     <label>Player on<select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')}</select></label></div>
     <div class="prow" style="margin-top:8px"><button class="pbtn pri" id="mp-sub" ${!left||!outs.length||!ins.length||late?'disabled':''}>Make substitution</button><span class="sub">${pend.length?pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', '):''}</span></div></div>
     <p class="msg ${/^(Done|New)/.test(ON.mpMsg)?'ok':'err'}" role="status">${escA(ON.mpMsg)}</p>`;
-  ['mp-out','mp-in'].forEach((i,k)=>{if(keep[k]!=null&&$(i)&&[...$(i).options].some(o=>o.value===keep[k]))$(i).value=keep[k]})}
+  ['mp-out','mp-in'].forEach((i,k)=>{if(keep[k]!=null&&$(i)&&[...$(i).options].some(o=>o.value===keep[k]))$(i).value=keep[k]});
+  if(keep[2]===(selP&&String(selP.pid)))['mp-pd','mp-pr'].forEach((i,k)=>{if(keep[3+k]!=null&&$(i))$(i).value=keep[3+k]})}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='mp-f')ON.draftF=+t.value;else if(t.id==='mp-pp')drawMpCtl(true)});
 const mpChange=async kind=>{const o=ON.live;if(!o||ON.busy)return;const body=kind==='tx'?{kind,entry:ON.draft}:{kind,entry:[+$('mp-out').value,+$('mp-in').value]};
+  if(kind==='tx'){const fsel=$('mp-f'),pp=$('mp-pp');if(fsel&&+fsel.value!==ON.curF)body.f=+fsel.value;
+    if(pp&&pp.value!==''){const P=o.side?o.PB:o.PA,sAt=stateAt(P,live.r,o.side,Math.floor(live.now/live.msMin)+1),pl=sAt.xi.find(p=>String(p.pid)===pp.value&&!p.off),d=+$('mp-pd').value,ri=+$('mp-pr').value;
+      if(pl&&(d!==pl.d||ri!==pl.ri))body.pi={[pl.pid]:[d,pl.sh||0,pl.tk||0,ri]}}}
   if(kind==='sub'&&(!Number.isInteger(body.entry[0])||!Number.isInteger(body.entry[1])))return;
   ON.busy=true;ON.mpMsg='Sending…';drawMpCtl(true);const t0=Date.now(),j=await lapi('change',{match:o.id,...body}),t1=Date.now();ON.busy=false;
-  if(j.ok){syncClock(j.now,t0,t1);ON.mpMsg='Done. Everyone sees the change from the minute shown.';applyState(j)}else ON.mpMsg=j.error||'That did not work';
+  if(j.ok){syncClock(j.now,t0,t1);ON.mpMsg='Done. Everyone sees the change from the minute shown.';ON.draftF=null;applyState(j)}else ON.mpMsg=j.error||'That did not work';
   drawMpCtl(true)};
 
 addEventListener('hashchange',route);route();
