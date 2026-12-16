@@ -9,7 +9,7 @@ const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of pla
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
-const ACTIONS = new Set(['create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
+const ACTIONS = new Set(['claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -39,7 +39,7 @@ export function cleanSetup(E, club, d) {
     const pi = {};
     for (const [k, v] of Object.entries(d.pi)) {
       const i = +k;
-      if (!isP(i) || !Array.isArray(v) || v.length !== 3 || !v.every(x => x === -1 || x === 0 || x === 1)) return { error: 'Not a valid player instruction' };
+      if (!isP(i) || !Array.isArray(v) || (v.length !== 3 && v.length !== 4) || !v.slice(0, 3).every(x => x === -1 || x === 0 || x === 1) || (v.length === 4 && !(Number.isInteger(v[3]) && v[3] >= 0 && v[3] <= 9))) return { error: 'Not a valid player instruction' };
       if (v.some(x => x)) pi[i] = v.slice();
     }
     if (Object.keys(pi).length) s.pi = pi;
@@ -135,7 +135,8 @@ export default async function handler(req, res) {
   if (!ACTIONS.has(action) || !str(club, 24) || !/^[a-z0-9-]{2,24}$/.test(club) || !str(code)) return res.status(400).json({ ok: false, error: 'Bad request' });
   if (JSON.stringify(b).length > 30000) return res.status(413).json({ ok: false, error: 'Too large' });
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '?').split(',')[0].trim().slice(0, 64);
-  const base = { club, code, ip };
+  // sid: this browser tab, so only one device at a time is in charge of a club
+  const base = { club, code, ip, ...(typeof b.sid === 'string' && /^[a-z0-9]{8,40}$/.test(b.sid) ? { sid: b.sid } : {}) };
   const send = async j => { if (j && j.ok && action !== 'state') await notify((j.lobby && j.lobby.id) || j.left); return res.status(200).json(j); };
   try {
     const E = engine();
@@ -150,6 +151,8 @@ export default async function handler(req, res) {
       if (!str(b.lobby_code, 12)) return send({ ok: false, error: 'Type the lobby code' });
       return send(await rpc({ ...base, action, lobby_code: b.lobby_code }));
     }
+    if (action === 'claim' || action === 'reclaim') return send(await rpc({ ...base, action, match: str(b.match, 40) ? b.match : undefined }));
+    if (action === 'invite') return send(await rpc({ ...base, action, target: /^[a-z0-9-]{2,24}$/.test(String(b.target || '')) ? b.target : '' }));
     if (action === 'chat') {
       if (!str(b.text, 300)) return send({ ok: false, error: 'Messages are 1 to 300 characters' });
       return send(await rpc({ ...base, action, text: b.text }));
@@ -229,5 +232,71 @@ async function upkeep(E, base, s) {
   if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0
       && !l2.fixtures.some(f => f.r === l2.round && (f.st === 'pending' || f.st === 'live')))
     { s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, next: nextRound(l2) }); await notify(l2.id); }
+  if (s.ok && s.lobby && s.lobby.status === 'IN_MATCH') s = await aiUpkeep(E, base, s);
   return s;
+}
+
+// A manager who has been gone for 30 seconds (or who left) hands the club to the AI. The database checks the 30 seconds
+// itself. The AI then makes a few sensible decisions at fixed points (half time, 60', 70', 80'), recorded in the match
+// timeline exactly like a manager's own changes, so every device and the server's result see the same match.
+export const AIKEYS = [['ht', 45], ['m60', 60], ['m70', 70], ['m80', 80]];
+export async function aiUpkeep(E, base, s) {
+  for (const mt of s.matches) {
+    if (mt.status !== 'LIVE') continue;
+    const P = planOf(E, mt), w = s.now - mt.start_at;
+    if (w < 0 || w >= E.cutEnd(P)) continue;
+    const at = E.cutAt(P, w), cur = at.now / mt.ms_min, atHT = at.pi >= 0 && P[at.pi].items.some(x => x.type === 'break');
+    const ctrl = mt.ctrl || [null, null];
+    for (const side of [0, 1]) {
+      const club = side ? mt.away : mt.home;
+      if (!ctrl[side]) {
+        const m = s.members.find(x => x.club === club);
+        if (!m || !m.active || m.seen >= 30) { const j = await rpc({ ...base, action: 'aitake', match: mt.id, side }); if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); } }
+        continue;
+      }
+      const done = ctrl[side].done || [];
+      const key = (AIKEYS.find(([k, m]) => !done.includes(k) && (k === 'ht' ? atHT || cur >= 46 : cur >= m && !atHT)) || [])[0];
+      if (!key) continue;
+      const minute = Math.max(2, atHT ? 46 : Math.floor(cur) + 3);
+      if (minute >= mt.end_min) continue;
+      const dec = aiDecide(E, mt, side, key, cur, minute) || { kind: 'none' };
+      const j = await rpc({ ...base, action: 'aichange', match: mt.id, side, key, minute, kind: dec.kind, entry: dec.entry });
+      if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); }
+    }
+  }
+  return s;
+}
+// what the AI does: chase a game it is losing, protect a lead late on, push for a winner in a level game at 80',
+// and use its substitutions on the weakest player still on the pitch (only if the engine can really make that change)
+export function aiDecide(E, mt, side, key, cur, minute) {
+  const { r, PA, PB } = runMatch(E, mt), g = [0, 0];
+  for (const e of r.ev) if (e.g && e.m <= cur) g[e.side]++;
+  const diff = g[side] - g[1 - side], P = side ? PB : PA, tlx = mt.tl[side] || [], tx0 = E.txFix(tlx.length ? tlx[tlx.length - 1][1] : P.tx), tx = { ...tx0 };
+  if (key === 'ht') { if (diff <= -2) tx.ment += 1; }
+  else if (diff < 0) { tx.ment += 1; tx.tempo += 1; tx.press += 1; }
+  else if (diff > 0 && key !== 'm60') { tx.ment -= 1; tx.line -= 1; }
+  else if (diff === 0 && key === 'm80') tx.ment += 1;
+  const nt = E.txFix(tx);
+  if (JSON.stringify(nt) !== JSON.stringify(tx0) && (key === 'ht' || key !== 'm60' || diff < 0)) return { kind: 'tx', entry: nt };
+  if (key === 'ht' || (mt.subs[side] || []).length >= 3) return null;
+  const gone = new Set(), used = new Set((mt.subs[side] || []).map(x => x[2]));
+  for (const e of r.ev) {
+    if (e.side !== side || e.m > cur) continue;
+    if (e.k === 'sub') { gone.add(e.pi); if (e.sub) used.add(e.sub.pid); }
+    if (e.k === 'red' || (e.k === 'card' && e.two)) gone.add(e.pi);
+  }
+  const cands = [];
+  P.xi.forEach((p, i) => {
+    if (gone.has(i) || p.role === 'GK' || p.name === 'Empty') return;
+    for (const b of P.bench) { if (b.gk || used.has(b.pid)) continue; cands.push([b.mk(p.pos).e - p.e - (diff < 0 && p.role === 'ATT' ? -1 : 0), i, b.pid]); }
+  });
+  cands.sort((a, b) => b[0] - a[0]);
+  const count = rr => rr.ev.filter(x => x.k === 'sub' && x.side === side && x.m === minute).length;
+  const base0 = count(r);
+  for (const [gain, i, pid] of cands.slice(0, 8)) {
+    if (gain < -4) break;
+    const subs = JSON.parse(JSON.stringify(mt.subs)); subs[side].push([minute, i, pid]);
+    if (count(runMatch(E, mt, subs).r) === base0 + 1) return { kind: 'sub', entry: [i, pid] };
+  }
+  return null;
 }
