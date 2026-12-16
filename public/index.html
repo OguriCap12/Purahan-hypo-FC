@@ -291,7 +291,9 @@ ol .n{font-weight:600;text-align:end}
 .hostc{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
 .hostc label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .chat{display:grid;gap:8px}.chat ol{list-style:none;margin:0;padding:8px;display:grid;gap:6px;max-height:240px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;align-content:start}
-.chat li{font-size:15px;line-height:1.35;overflow-wrap:anywhere}.chat li b{font-weight:700}.chat li small{color:var(--mut);margin-left:6px}.chat li.sys{color:var(--mut);font-style:italic}
+.chat li,#chatdock li{display:block;padding:7px 10px;border:0;border-radius:10px;background:var(--card);font-size:15px;line-height:1.35}
+.chat li .who,#chatdock li .who{font-weight:700;margin-right:6px;white-space:nowrap}.chat li small,#chatdock li small{float:right;margin-left:10px;color:var(--mut);font-size:12px;white-space:nowrap}
+.chat li .tx,#chatdock li .tx{overflow-wrap:break-word}.chat li.mine,#chatdock li.mine{background:rgba(255,210,63,.12)}.chat li.sys,#chatdock li.sys{background:none;color:var(--mut);font-style:italic;font-size:13px;padding:3px 10px}
 .chat form{display:flex;gap:8px}.chat input{flex:1}
 #chatdock .dk-btn{position:fixed;right:16px;bottom:18px;width:56px;height:56px;border-radius:50%;border:0;background:var(--acc,#ffd23f);color:#111;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:60;cursor:pointer}
 #chatdock .dk-btn b{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#e5484d;color:#fff;font:700 12px/22px Barlow,sans-serif;padding:0 5px}
@@ -299,9 +301,8 @@ ol .n{font-weight:600;text-align:end}
 #chatdock.open .dk-pan{transform:none}#chatdock.open .dk-btn{display:none}
 #chatdock .dk-h{display:flex;align-items:center;gap:6px}#chatdock .dk-h small{color:var(--mut)}#chatdock .dk-x{margin-left:auto;border:0;background:none;color:var(--ink);font-size:20px;width:44px;height:44px;cursor:pointer}
 #chatdock ol{flex:1;list-style:none;margin:0;padding:8px;display:grid;align-content:start;gap:6px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px}
-#chatdock li{font-size:15px;line-height:1.35;overflow-wrap:anywhere}#chatdock li small{color:var(--mut);margin-left:6px}#chatdock li.sys{color:var(--mut);font-style:italic}
 #chatdock form{display:flex;gap:8px}#chatdock input{flex:1;min-width:0}
-@media (min-width:1200px){body.dockon{padding-right:336px}#chatdock .dk-pan{top:12px;bottom:12px;right:12px;border:1px solid var(--line);border-radius:16px;box-shadow:none}#chatdock .dk-x{display:none}}
+@media (min-width:1200px){body.dockopen{padding-right:344px}#chatdock .dk-pan{width:320px;top:12px;bottom:12px;right:12px;border:1px solid var(--line);border-radius:16px;box-shadow:none}}
 #t-play.dot::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:6px;vertical-align:middle}
 .aiw{margin:6px 0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14px}.aiw.warn{background:rgba(255,210,63,.14)}.aiw.mine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(229,72,77,.14)}
 .odev{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -499,7 +500,7 @@ players:[
 ['Fatimah',79,'CB',[70,44,66,64,82,82],'Right',2,2],
 ['Shambhuvi',80,'CM',[74,72,81,78,68,74],'Right',3,3],
 ['Nishta',78,'LW',[50,74,70,80,36,90],'Left',3,4]]},
-{id:'atharv',name:'Atharv Hypothesis FC',kit:{s:'#2d6fd6',d:'#1d4fa3',sh:'#f2f2f2',so:'#2d6fd6'},gk:{s:'#7fdcff',d:'#4fb0d8',sh:'#f2f2f2',so:'#7fdcff'},mgr:'Maneesh',cap:'Sophs',
+{id:'atharv',name:'Atharv Hypothesis FC',kit:{s:'#2d6fd6',d:'#1d4fa3',sh:'#f2f2f2',so:'#2d6fd6'},gk:{s:'#7fdcff',d:'#4fb0d8',sh:'#f2f2f2',so:'#7fdcff'},mgr:'Maneesh',mgrMale:1,cap:'Sophs',
 alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CM CB',Asa:'CDM',Nokotan:'LM RW CM CAM',Sophs:'RM CM ST',Oguri:'ST CAM CM',Inju:'CF LW'},
 players:[
 ['Kashvi',88,'GK',[87,84,78,89,58,85],'Right',3,1],
@@ -527,7 +528,7 @@ players:[
 ['Aditi',87,'RM',[91,83,82,87,52,70],'Right',3,3],
 ['Daksh',88,'ST',[91,91,74,85,42,84],'Right',3,3],
 ['Inju',90,'ST',[93,92,75,89,39,82],'Left',4,5]]},
-{id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',cap:'Sunya',fm:15,male:['Donnarumma','Haaland','Anderson','Doku','Cherki','Khusanov','Bouaddi','Semenyo'],kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
+{id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',mgrMale:1,cap:'Sunya',fm:15,male:['Donnarumma','Haaland','Anderson','Doku','Cherki','Khusanov','Bouaddi','Semenyo'],kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
 ['Donnarumma',86,'GK',[86,79,73,87,51,83],'Right',3,1],
 ['Anshi',82,'CB',[74,49,72,68,82,81],'Right',3,2],
 ['Khusanov',84,'CB',[87,43,65,69,82,85],'Right',3,2],
@@ -539,11 +540,11 @@ players:[
 ['Semenyo',86,'RW',[89,83,75,85,48,83],'Right',4,3],
 ['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5],
 ['Haaland',87,'ST',[89,91,67,79,43,89],'Left',3,3]]},
-{id:'siddhant',name:'Siddhant Hypothesis FC',mgr:'Nevil',cap:'Yamz',fm:1,male:['Lamine','Raphinha','Fermín','Rodri','Pedri','Eric García','Cubarsí'],kit:{s:'#f5b700',d:'#c08f00',sh:'#1d1d1d',so:'#f5b700'},gk:{s:'#8e44ad',d:'#6c3483',sh:'#1d1d1d',so:'#8e44ad'},players:[
-['Battu',83,'GK',[82,79,75,82,77,79],'Right',3,1],
+{id:'siddhant',name:'Siddhant Hypothesis FC',mgr:'Nevil',cap:'Yamz',fm:1,male:['Lamine','Raphinha','Fermín','Rodri','Pedri','Joan García','Cubarsí'],kit:{s:'#f5b700',d:'#c08f00',sh:'#1d1d1d',so:'#f5b700'},gk:{s:'#8e44ad',d:'#6c3483',sh:'#1d1d1d',so:'#8e44ad'},players:[
+['Joan García',86,'GK',[85,80,77,86,53,83],'Right',3,1],
 ['Unna',82,'LB',[84,51,72,76,78,74],'Left',3,2],
 ['Cubarsí',86,'CB',[75,45,79,73,84,79],'Right',3,2],
-['Eric García',83,'CB',[61,45,77,71,79,74],'Right',3,2],
+['Battu',83,'CB',[84,49,70,74,78,75],'Right',3,2],
 ['Yamz',86,'RB',[76,51,72,70,89,88],'Right',3,2],
 ['Pedri',88,'CM',[77,73,89,91,67,69],'Right',4,4],
 ['Rodri',87,'CDM',[65,75,87,81,83,85],'Right',3,3],
@@ -1685,7 +1686,7 @@ const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],
   // darker complexions asked for by Atharv; real players as they look in public photos and broadcasts
   SKIN_OF={Nyons:'#5e3b27',Inju:'#6a4229',Ojasvi:'#6d442b',Shambhuvi:'#694129',Nishta:'#5f3c28',Ananya:'#6b432a',Tanz:'#62402a',Battu:'#5d3a26',Khanak:'#674029',
     Haaland:'#f0c9a9',Doku:'#5a3a28',Cherki:'#c38f6b',Semenyo:'#5c3a29',Donnarumma:'#e6bb98',Khusanov:'#e2b998',Anderson:'#eec6a7',Bouaddi:'#c4926e',
-    'Mbappé':'#8a5a3e',Valverde:'#dcad89',Diomande:'#5b3a2a',Pedri:'#dfb491',Rodri:'#e9c3a3','Fermín':'#dbac88',Raphinha:'#b07a55',Lamine:'#a06a48','Cubarsí':'#ecc5a5','Eric García':'#e8c0a0'},
+    'Mbappé':'#8a5a3e',Valverde:'#dcad89',Diomande:'#5b3a2a',Pedri:'#dfb491',Rodri:'#e9c3a3','Fermín':'#dbac88',Raphinha:'#b07a55',Lamine:'#a06a48','Cubarsí':'#ecc5a5','Joan García':'#e6bd9b'},
   skinOf=n=>SKIN_OF[n]||SKINS[hashN(n||'')%SKINS.length],HAIRS=['#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a'];
 const hashN=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const rigPlayer=T=>{
@@ -1727,7 +1728,7 @@ const RCOL={};const rcol=(T,h)=>RCOL[h]||(RCOL[h]=new T.Color(h));
 // Body, face and kit are one mesh with smooth weights at hips, knees, ankles, shoulders, elbows, waist and neck.
 // Parts: 0 skin,1 shirt,2 trim,3 shorts,4 socks,5 boot,6 sole,7 hair,8 eye white,9 iris,10 lips,11 brow,12 hand
 const HQ={};
-const MALE=new Set();for(const t of TEAMS)for(const n of t.male||[])MALE.add(n);const isMale=n=>MALE.has(n);const pron=n=>isMale(n)?'he':'she';
+const MALE=new Set();for(const t of TEAMS){for(const n of t.male||[])MALE.add(n);if(t.mgrMale&&t.mgr)MALE.add(t.mgr)}const isMale=n=>MALE.has(n);const pron=n=>isMale(n)?'he':'she';
 const hqBuild=T=>{if(HQ.geo)return HQ;
   const sg=CINE.prof==='high'||CINE.prof==='ultra'?18:14,pos=[],nor=[],idx=[[],[]],sk=[],sw=[],part=[];
   const B={pelvis:0,spine:1,neck:2,head:3,hipL:4,kneeL:5,ankL:6,hipR:7,kneeR:8,ankR:9,shdL:10,elL:11,shdR:12,elR:13};
@@ -1871,7 +1872,7 @@ const qmMake=(T,M,SU)=>{const o=SU.clone(M.scene);let body=null;const hair={};o.
   const mixer=new T.AnimationMixer(o),acts={};for(const k in (M.clips||{})){const a=mixer.clipAction(M.clips[k].clip);a.play();a.weight=0;acts[k]=a}
   return {root,o,body,bones,kc,mat,hair,hm,nf,nb,M,mixer,acts,rest:bones.map(b=>[b.position.clone(),b.quaternion.clone()]),prev:null,look:null,q:new T.Quaternion(),tq:[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],tv:[new T.Vector3(),new T.Vector3(),new T.Vector3()]}};
 // kit colours for one player
-const BUZZ=new Set(['Mbappé','Semenyo','Doku','Diomande','Khusanov','Anderson']),NOBUZZ=new Set(['Haaland','Pedri','Rodri','Fermín','Raphinha','Lamine','Cubarsí','Eric García','Valverde','Cherki','Donnarumma','Bouaddi']);
+const BUZZ=new Set(['Mbappé','Semenyo','Doku','Diomande','Khusanov','Anderson']),NOBUZZ=new Set(['Haaland','Pedri','Rodri','Fermín','Raphinha','Lamine','Cubarsí','Joan García','Valverde','Cherki','Donnarumma','Bouaddi']);
 const qmLook=(T,Q,d,P)=>{const gk=d.K===GKK[0]||d.K===GKK[1],key=(d.o.name||'')+'|'+d.K.s+'|'+gk;if(Q.look===key)return;Q.look=key;
   const hs=hashN(d.o.name||''),C=h=>rcol(T,h),skin=C(skinOf(d.o.name)),ref=C('#c08a68');
   Q.mat.userData.u.uSkin.value.setRGB(Math.min(1.6,skin.r/ref.r),Math.min(1.6,skin.g/ref.g),Math.min(1.6,skin.b/ref.b));
@@ -2850,8 +2851,10 @@ const serverNow=()=>Date.now()+ON.off;
 const syncClock=(now,t0,t1)=>{const rtt=t1-t0;if(!(now>0))return;const off=now-(t0+t1)/2;if(rtt<=ON.rtt*1.5||Math.abs(off-ON.off)>2000){ON.off=off;ON.rtt=Math.max(rtt,10)}else ON.off+=(off-ON.off)*.2};
 const SID=(()=>{try{let v=localStorage.getItem('hypo-sid');if(!v||!/^[a-z0-9]{8,40}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint32Array(3)),x=>x.toString(36)).join('').slice(0,20).padEnd(10,'0');localStorage.setItem('hypo-sid',v)}return v}catch(e){return ('t'+Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g,'').slice(0,24)}})();
 const lapi=async(action,extra={})=>{if(!CLOUD.me)return {ok:false,error:'Log in as your club’s manager first'};
-  try{const r=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,club:CLOUD.me.club,code:CLOUD.me.code,sid:SID,...extra})});
-    const j=await r.json().catch(()=>null);return j||{ok:false,error:'The server could not be reached. Try again',net:1}}catch(e){return {ok:false,error:'No connection. Trying again…',net:1}}};
+  // a request that hangs (weak mobile signal) is given up after a while, so it can never stop the page talking to the server
+  const ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),action==='state'?9000:15000):0;
+  try{const r=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,club:CLOUD.me.club,code:CLOUD.me.code,sid:SID,...extra}),signal:ac?ac.signal:undefined});
+    const j=await r.json().catch(()=>null);return j||{ok:false,error:'The server could not be reached. Try again',net:1}}catch(e){return {ok:false,error:'No connection. Trying again…',net:1}}finally{clearTimeout(tm)}};
 const meId=()=>CLOUD.me&&CLOUD.me.club;
 const LBY=()=>ON.s&&ON.s.lobby;
 const activeM=()=>ON.s?ON.s.members.filter(m=>m.active):[];
@@ -2870,13 +2873,30 @@ const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h;return true}return f
 const isActiveLobby=()=>{const l=LBY();return !!l&&!['COMPLETED','CANCELLED'].includes(l.status)};
 // ---- polling: every 2 s while in a lobby (also tells the server this device is still connected) ----
 const pollMs=()=>!CLOUD.me?0:isActiveLobby()?2000:(location.hash==='#play'?15000:(ON.view?15000:30000));   // away from a lobby: now and then, to hear about invitations
-const poll=async()=>{clearTimeout(ON.t);ON.t=null;if(!CLOUD.me||!CLOUD.cfg||document.hidden)return;
-  const t0=Date.now(),j=await lapi('state',ON.view?{lobby:ON.view}:{}),t1=Date.now();
-  if(j.ok){ON.fails=0;ON.polledAt=Date.now();syncClock(j.now,t0,t1);applyState(j)}
-  else{ON.fails++;if(/not right/.test(j.error||'')){CLOUD.me=null;try{localStorage.removeItem('hypo-manager')}catch(e){}ON.s=null}}
-  drawPlay();const ms=pollMs();if(ms)ON.t=setTimeout(poll,ON.fails?Math.min(8000,ms*(1+ON.fails)):ms)};
+const poll=async()=>{clearTimeout(ON.t);ON.t=null;if(!CLOUD.me||!CLOUD.cfg||document.hidden){hbSync();return}
+  if(ON.inPoll&&Date.now()-ON.inPoll<20000){ON.again=true;return}   // one request at a time; ask again as soon as it is back
+  ON.inPoll=ON.lastPoll=Date.now();
+  try{const t0=Date.now(),j=await lapi('state',ON.view?{lobby:ON.view}:{}),t1=Date.now();
+    if(j.ok){ON.fails=0;ON.polledAt=Date.now();syncClock(j.now,t0,t1);applyState(j)}
+    else{ON.fails++;if(/not right/.test(j.error||'')){CLOUD.me=null;try{localStorage.removeItem('hypo-manager')}catch(e){}ON.s=null}}
+    drawPlay()}
+  catch(e){console.error('poll',e)}
+  finally{ON.inPoll=0;hbSync();const ms=pollMs(),again=ON.again;ON.again=false;clearTimeout(ON.t);ON.t=ms?setTimeout(poll,again?30:ON.fails?Math.min(8000,ms*(1+ON.fails)):ms):null}};
 const ponPoll=()=>{clearTimeout(ON.t);ON.t=setTimeout(poll,30)};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)ponPoll()});
+// a safety net: if the polling loop has gone quiet for any reason, start it again
+setInterval(()=>{if(!CLOUD.me||!CLOUD.cfg||document.hidden)return;const ms=pollMs();if(!ms||(ON.inPoll&&Date.now()-ON.inPoll<20000))return;if(Date.now()-(ON.lastPoll||0)>ms+4000)ponPoll()},3000);
+// "still here": a background thread tells the server every 3 seconds that this manager is connected, while this page
+// is open and on screen in a lobby or match. It keeps going when the phone is busy drawing a cutscene, so a slow phone
+// is never mistaken for a manager who left. It stops as soon as the page is hidden (another app, locked screen).
+const HB={w:null,sig:''};
+function hbSync(){const on=!!(CLOUD.me&&CLOUD.cfg&&!document.hidden&&isActiveLobby());
+  const msg=on?{url:location.origin+'/api/lobby',body:{action:'beat',club:CLOUD.me.club,code:CLOUD.me.code,sid:SID}}:null,sig=msg?JSON.stringify(msg):'';
+  if(sig===HB.sig)return;HB.sig=sig;
+  if(!HB.w){if(!on)return;try{HB.w=new Worker(URL.createObjectURL(new Blob(['let t=null;onmessage=e=>{clearInterval(t);t=null;const m=e.data;if(!m)return;const go=()=>fetch(m.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(m.body)}).catch(()=>{});go();t=setInterval(go,3000)}'],{type:'text/javascript'})))}catch(e){HB.w=null;HB.sig='';return}}
+  try{HB.w.postMessage(msg)}catch(e){}}
+window.__HB=HB;
+document.addEventListener('visibilitychange',()=>{hbSync();if(!document.hidden)ponPoll()});
+addEventListener('pagehide',()=>{try{HB.w&&HB.w.postMessage(null);HB.sig=''}catch(e){}});
 addEventListener('online',ponPoll);
 const RT={ws:null,topic:'',ref:0,hb:null,ok:false};window.__RT=RT;
 const rtClose=()=>{clearInterval(RT.hb);RT.ok=false;if(RT.ws){const w=RT.ws;RT.ws=null;RT.topic='';try{w.close()}catch(e){}}};
@@ -2923,13 +2943,15 @@ const editorHome=()=>{const v=$('v-lineup');if(v.parentNode!==homeOfEditor){home
 const chatBox=key=>'';   // the chat lives in the dock (right side on big screens, a button on phones)
 const chatBox0=key=>`<div class="panel chat"><h2>Chat</h2><ol id="${key}-chat" aria-live="polite"></ol><form class="chatf"><input type="text" name="t" maxlength="300" placeholder="Message the other managers" aria-label="Chat message" autocomplete="off"><button class="pbtn sm pri">Send</button></form></div>`;
 const drawChat=key=>{const ol=$(key+'-chat');if(!ol||!ON.s)return;const near=ol.scrollHeight-ol.scrollTop-ol.clientHeight<40;
-  if(put(ol,ON.s.chat.length?ON.s.chat.map(c=>{const sys=/^\((left the lobby|removed by the host|left the match.*|lost connection.*|the AI manages.*|is back in charge)\)$/.test(c.body);return `<li class="${sys?'sys':''}"><b style="color:${escA(kitOf(c.club))}">${escA(shortOf(c.club))}</b> ${sys?escA(clubName(c.club)+' '+c.body.slice(1,-1)):escA(c.body)}<small>${new Date(c.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></li>`}).join(''):'<li class="sys">No messages yet.</li>')&&near)ol.scrollTop=ol.scrollHeight};
-const DOCK={open:false,seen:-1};
+  if(put(ol,ON.s.chat.length?ON.s.chat.map(c=>{const sys=/^\((left the lobby|removed by the host|left the match.*|lost connection.*|the AI manages.*|is back in charge)\)$/.test(c.body);return `<li class="${sys?'sys':c.club===meId()?'mine':''}"><small>${new Date(c.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${sys?'':`<b class="who" style="color:${escA(kitOf(c.club))}" title="${escA(clubName(c.club))}">${escA(c.club===meId()?'You':shortOf(c.club))}</b>`}<span class="tx">${sys?escA(clubName(c.club)+' '+c.body.slice(1,-1)):escA(c.body)}</span></li>`}).join(''):'<li class="sys">No messages yet.</li>')&&near)ol.scrollTop=ol.scrollHeight};
+const DOCK={open:false,seen:-1,collapsed:(()=>{try{return localStorage.getItem('hypo-chat-hidden')==='1'}catch(e){return false}})()};
+const wideDock=()=>matchMedia('(min-width:1200px)').matches;
 const dockCtx=()=>{const l=LBY();if(!l)return '';return location.hash==='#match'||['STARTING','IN_MATCH'].includes(l.status)?'Match':['PREPARING','READY_CHECK'].includes(l.status)?'Preparation':'Lobby'};
 function drawDock(){let d=$('chatdock');const on=!!(CLOUD.me&&ON.s&&ON.s.lobby&&isActiveLobby()&&['#play','#match'].includes(location.hash));
   if(!d){if(!on)return;d=document.createElement('div');d.id='chatdock';d.innerHTML=`<button class="dk-btn" id="dk-btn" aria-label="Open chat"><span aria-hidden="true">💬</span><b id="dk-n" hidden></b></button><aside class="dk-pan" aria-label="Chat"><div class="dk-h"><b>Chat</b> <small id="dk-ctx"></small><button class="dk-x" id="dk-x" aria-label="Close chat">✕</button></div><ol id="dk-chat" aria-live="polite"></ol><form class="chatf"><input type="text" name="t" maxlength="300" placeholder="Message the other managers" aria-label="Chat message" autocomplete="off"><button class="pbtn sm pri">Send</button></form></aside>`;document.body.appendChild(d)}
-  d.hidden=!on;document.body.classList.toggle('dockon',on);if(!on)return;
-  const open=matchMedia('(min-width:1200px)').matches||DOCK.open;d.classList.toggle('open',open);put($('dk-ctx'),'· '+dockCtx());drawChat('dk');
+  d.hidden=!on;document.body.classList.toggle('dockon',on);if(!on){document.body.classList.remove('dockopen');return}
+  const wide=wideDock(),open=wide?!DOCK.collapsed:DOCK.open;d.classList.toggle('open',open);document.body.classList.toggle('dockopen',wide&&open);
+  {const x=$('dk-x');if(x){x.textContent=wide?'›':'✕';x.setAttribute('aria-label',wide?'Hide chat':'Close chat')}}put($('dk-ctx'),'· '+dockCtx());drawChat('dk');
   const ch=ON.s.chat||[],last=ch.length?ch[ch.length-1].id:0;if(DOCK.seen<0||open)DOCK.seen=last;
   const un=ch.filter(c=>c.id>DOCK.seen&&c.club!==meId()).length,n=$('dk-n');n.hidden=!un;n.textContent=un>9?'9+':String(un)}
 addEventListener('hashchange',()=>setTimeout(drawDock,0));addEventListener('resize',()=>drawDock());
@@ -3020,8 +3042,8 @@ function drawRoom(conn){
 }
 // ---- clicks and forms ----
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-watch]');if(!b)return;
-  if(b.id==='dk-btn'){DOCK.open=true;drawDock();const i=document.querySelector('#chatdock input');if(i)i.focus();return}
-  if(b.id==='dk-x'){DOCK.open=false;drawDock();return}
+  if(b.id==='dk-btn'){DOCK.open=true;DOCK.collapsed=false;try{localStorage.removeItem('hypo-chat-hidden')}catch(e){}drawDock();const i=document.querySelector('#chatdock input');if(i)i.focus();return}
+  if(b.id==='dk-x'){DOCK.open=false;if(wideDock()){DOCK.collapsed=true;try{localStorage.setItem('hypo-chat-hidden','1')}catch(e){}}drawDock();return}
   if(!b.closest('#v-play,#v-account,#v-match'))return;const id=b.id,me=meId();
   if(id==='od-claim'){lact('claim',{},()=>{ON.otherDev=false});return}
   if(b.dataset.joincode){lact('join',{lobby_code:b.dataset.joincode},()=>{if(location.hash!=='#play')location.hash='#play'});return}
@@ -3166,10 +3188,12 @@ function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(
 // your own club during the match: new team instructions and substitutions (they start a few seconds later, for everyone)
 // who is in charge of each club right now: its manager, or the AI (after 30 seconds away, or after leaving)
 const ctrlHTML=o=>{const mt=o.mt,ct=mt.ctrl||[null,null];let h='';if(o.done)return '';
+  const stale=Date.now()-(ON.polledAt||0)>10000;   // this device has not heard from the server for a while
+  if(stale){h+=`<p class="aiw warn" role="status">⏳ Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}
   [0,1].forEach(sd=>{const club=sd?mt.away:mt.home,m=mOf(club),nm=escA(clubName(club));
     if(ct[sd]){if(sd===o.side&&ct[sd].by==='timeout')h+=`<div class="aiw mine" role="alert">You were away for 30 seconds, so the AI took over your club. <button class="pbtn sm pri" id="mp-reclaim">Take back control</button></div>`;
       else h+=`<p class="aiw">🤖 The AI is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}.</p>`}
-    else if(m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">⚠ ${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
+    else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">⚠ ${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
       clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}});
   return h};
 function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;

@@ -9,7 +9,7 @@ const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of pla
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
-const ACTIONS = new Set(['claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
+const ACTIONS = new Set(['beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -109,9 +109,9 @@ async function notify(id) {
   } catch { /* polling covers it */ }
 }
 
-async function rpc(p) {
+async function rpc(p, fn = 'lobby_act') {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
-  const r = await fetch(`${url}/rest/v1/rpc/lobby_act`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p }) });
+  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p }) });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) { console.error('lobby rpc', p.action, r.status, j); throw new Error('db'); }
   return j;
@@ -139,6 +139,8 @@ export default async function handler(req, res) {
   const base = { club, code, ip, ...(typeof b.sid === 'string' && /^[a-z0-9]{8,40}$/.test(b.sid) ? { sid: b.sid } : {}) };
   const send = async j => { if (j && j.ok && action !== 'state') await notify((j.lobby && j.lobby.id) || j.left); return res.status(200).json(j); };
   try {
+    // "still here" signal from the page's background thread: only records that this club's manager is connected
+    if (action === 'beat') return res.status(200).json(await rpc(base, 'lobby_beat'));
     const E = engine();
     if (action === 'state') {
       let s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
