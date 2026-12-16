@@ -416,7 +416,7 @@ ol .n{font-weight:600;text-align:end}
 <div data-solo class="odds" id="odds"></div>
 <div data-solo class="ol" id="ol"></div>
 <label class="gq">Cutscene sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
-<label class="gq">Cutscene quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
+<label class="gq">Cutscene quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
 <div data-solo class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
 <div class="board" aria-live="polite">
   <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
@@ -1521,7 +1521,7 @@ const scene3D=(S,k,t)=>{
 // If Three.js, WebGL or an asset fails, the canvas cutscene renderer above is used instead.
 const CINE={hqPool:[],state:'off',types:{celebrate:1,fk:1,corner:1,pen:1,foul:1,ceremony:1,card:1,brawl:1,stretcher:1,shot:1,knock:1,sub:1,whistle:1,ftcel:1,drama:1,trophy:1},pool:[],glbPool:[],lastT:0};
 CINE.durOf=S=>({card:4800,brawl:5200,stretcher:6000,shot:5600,knock:5600,sub:5000,whistle:4800,fk:8300,corner:8600,pen:9600,foul:6600,ceremony:CER.DUR*1000,celebrate:S.from?6800:7900,ftcel:9000,drama:6200,trophy:8000}[S.type]||0);
-// ----- graphics quality: low / balanced / high, picked from the device or set by the viewer -----
+// ----- graphics quality: Low / Medium ('balanced') / High / Ultra, picked from the device or set by the viewer -----
 const GFX={
   pick(){let v='auto';try{v=localStorage.getItem('cine-quality')||'auto'}catch(e){}return v==='auto'?GFX.detect():v},
   detect(){if(GFX.auto)return GFX.auto;let p='balanced';try{const c=document.createElement('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');
@@ -1841,7 +1841,7 @@ const qmPrep=(T,scene)=>{scene.updateMatrixWorld(true);let body=null;const hair=
   const map=chain.map(([qb,dj,child,dl,canon,w])=>{const d0=child?bp(child).sub(bp(qb)).normalize():canon.clone();const sw=new T.Quaternion().setFromUnitVectors(canon,d0),h0=right.clone().applyQuaternion(sw);
     const F0=qmFrame(T,d0,h0);return {qb,dj,dl,w,bi:B[qb],Wb:bq(qb),F0i:F0.clone().invert()}});
   // kit regions from the skin weights and the bind pose
-  const g=body.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,n=P.count,reg=new Uint8Array(n);
+  const g=body.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,n=P.count,reg=new Uint8Array(n),sreg=new Uint8Array(n);
   const seg=(a,b,p)=>{const A=bp(a),Bv=bp(b),ab=Bv.clone().sub(A);return Math.max(0,Math.min(1,p.clone().sub(A).dot(ab)/ab.lengthSq()))};
   const nm=sk.bones.map(b=>b.name),waist=(bp('pelvis').y*.35+bp('spine_01').y*.65),neckY=bp('neck_01').y+.02,v=new T.Vector3();
   for(let i=0;i<n;i++){v.fromBufferAttribute(P,i);let best=0,bw=-1;const gc=(A,i,k)=>k===0?A.getX(i):k===1?A.getY(i):k===2?A.getZ(i):A.getW(i);for(let k=0;k<4;k++){const w=gc(SW,i,k);if(w>bw){bw=w;best=gc(SI,i,k)}}const j=nm[best]||'';let r=0;
@@ -1851,14 +1851,14 @@ const qmPrep=(T,scene)=>{scene.updateMatrixWorld(true);let body=null;const hair=
     else if(/^thigh/.test(j))r=seg(j,j.replace('thigh','calf'),v)<.42?3:0;
     else if(/^calf/.test(j))r=seg(j,j.replace('calf','foot'),v)>.14?4:0;
     else if(/^(foot|ball)/.test(j))r=5;else if(/^(hand|thumb|index|middle|ring|pinky)/.test(j))r=6;
-    reg[i]=r}
+    reg[i]=r;sreg[i]=/^(upperarm|lowerarm)/.test(j)?1:/^(thigh|calf)/.test(j)?3:r===4?3:r}
   // shirt numbers: just in front of and behind the chest, in spine_03's space
   let zf=-1e9,zb=1e9,yc=0,c=0;for(let i=0;i<n;i++){if(reg[i]!==1)continue;v.fromBufferAttribute(P,i);if(Math.abs(v.dot(left))>.05)continue;const y=v.y;if(y<bp('spine_02').y||y>bp('spine_03').y+.05)continue;const z=v.dot(fwd);zf=Math.max(zf,z);zb=Math.min(zb,z);yc+=y;c++}
   yc=c?yc/c:bp('spine_03').y;const inv3=sk.boneInverses[B['spine_03']];
   const toS3=(z,d)=>{const p=new T.Vector3(0,yc,0).add(fwd.clone().multiplyScalar(z+d*.012));return p.applyMatrix4(inv3)};
   // hair: kept in the model's space, then hung on the head bone
   const headInv=sk.boneInverses[B['Head']];
-  return {scene,body,hair,extra,B,s,map,reg,fwd,up,left,nf:toS3(zf,1),nb:toS3(zb,-1),headInv,footY:bp('foot_l').y*s,mats:{}}};
+  return {scene,body,hair,extra,B,s,map,reg,sreg,fwd,up,left,nf:toS3(zf,1),nb:toS3(zb,-1),headInv,footY:bp('foot_l').y*s,mats:{}}};
 // recorded movement (Quaternius Universal Animation Library, CC0): idle, walk, jog, sprint. Only rotations are used,
 // plus the hips' bob, moved onto this body's own hip height. For each loop we find the moment the left foot is
 // furthest forward, so the clip can be played in step with the cutscene's own stride timing.
@@ -1898,7 +1898,7 @@ const BUZZ=new Set(['Mbappé','Semenyo','Doku','Diomande','Khusanov','Anderson']
 const qmLook=(T,Q,d,P)=>{const gk=d.K===GKK[0]||d.K===GKK[1],key=(d.o.name||'')+'|'+d.K.s+'|'+gk;if(Q.look===key)return;Q.look=key;
   const hs=hashN(d.o.name||''),C=h=>rcol(T,h),skin=C(skinOf(d.o.name)),ref=C('#c08a68');
   Q.mat.userData.u.uSkin.value.setRGB(Math.min(1.6,skin.r/ref.r),Math.min(1.6,skin.g/ref.g),Math.min(1.6,skin.b/ref.b));
-  const pal=[null,C(d.K.s),C(d.K.d||'#ffffff'),C(d.K.sh),C(d.K.so),C(BOOTS[(hs>>>7)%BOOTS.length]),gk?C('#f2f2f2'):null],a=Q.kc.array,R=Q.M.reg;
+  const pal=[null,C(d.K.s),C(d.K.d||'#ffffff'),C(d.K.sh),C(d.K.so),C(BOOTS[(hs>>>7)%BOOTS.length]),gk?C('#f2f2f2'):null],a=Q.kc.array,R=d.K===MGRK&&Q.M.sreg?Q.M.sreg:Q.M.reg;
   for(let i=0;i<R.length;i++){const c=pal[R[i]];if(c){a[i*4]=c.r;a[i*4+1]=c.g;a[i*4+2]=c.b;a[i*4+3]=1}else a[i*4+3]=0}Q.kc.needsUpdate=true;
   const m=isMale(d.o.name),st=m?(BUZZ.has(d.o.name)?'Buzzed':NOBUZZ.has(d.o.name)?'SimpleParted':['SimpleParted','Buzzed'][(hs>>>5)%2]):({pony:'Buns',long:'Long',bun:'Buns'})[['pony','long','bun'][(hs>>>5)%3]]||'Long';
   for(const k in Q.hair)Q.hair[k].visible=k===st;
@@ -2781,7 +2781,8 @@ const startMatch=()=>{
 $('kick').addEventListener('click',startMatch);
 {const gq=$('gq');let v='auto';try{v=localStorage.getItem('cine-quality')||'auto'}catch(e){}gq.value=v;
   const lab=()=>{gq.options[0].textContent='Auto ('+GFX.detect().replace(/^./,c=>c.toUpperCase())+')'};lab();
-  gq.addEventListener('change',()=>{try{localStorage.setItem('cine-quality',gq.value)}catch(e){}if(CINE.state!=='failed'){CINE.release();CINE.state='off';CINE.init()}})}
+  const gqw=()=>{let w=$('gqw');if(!w){w=document.createElement('small');w.id='gqw';w.className='sub';w.style.display='block';gq.closest('label').after(w)}const ph=Math.min(screen.width,screen.height)<700;w.textContent=gq.value==='ultra'&&ph?'Ultra is made for strong computers. On a phone it can get hot and slow; Medium or Auto plays smoother.':'';w.hidden=!w.textContent};gqw();
+  gq.addEventListener('change',()=>{gqw();try{localStorage.setItem('cine-quality',gq.value)}catch(e){}if(CINE.state!=='failed'){CINE.release();CINE.state='off';CINE.init()}})}
 {const sn=$('snd');sn.value=AUD.on()?'on':'off';sn.addEventListener('change',()=>{try{localStorage.setItem('cine-sound',sn.value)}catch(e){}if(sn.value==='off')AUD.crowd(false)})}
 document.querySelector('.cvw').addEventListener('click',()=>{if(!live)return;if(live.mp){if(live.mpPi>=0)live.mpSkip=live.mpPi}else if(live.scene)live.skipReq=true});
 $('restart').addEventListener('click',startMatch);
@@ -3072,9 +3073,10 @@ function drawPlay(){
   if(key==='lobby'){
     const host=l.host===me,act2=activeM(),n=act2.length,canPrep=n>=2&&(l.format!=='single'||n===2);
     if(!box.firstChild)box.innerHTML=`<div id="pl-conn"></div><div class="panel" id="pl-lob"></div><div class="panel" id="pl-ctl"></div><div class="panel" id="pl-invbox"></div><div id="pl-msg"></div>${chatBox('pl')}`;
-    {const inl=new Set(act2.map(m=>m.club)),opts=(CLOUD.clubs||[]).filter(c=>!inl.has(c.id));put($('pl-invbox'),opts.length?`<h2>Invite a friend</h2><p class="sub">They see the invitation next time they open HYPO FC, even if they are not online now.</p><form class="prow" id="pl-inv"><select name="c" aria-label="Club to invite">${opts.map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm pri" ${ON.busy?'disabled':''}>Send invitation</button></form>`:'')}
+    {const inl=new Set(act2.map(m=>m.club)),opts=(CLOUD.clubs||[]).filter(c=>!inl.has(c.id));put($('pl-invbox'),opts.length?`<h2>Invite a friend</h2><p class="sub">They see the invitation next time they open HYPO FC, even if they are not online now.</p><form class="prow" id="pl-inv"><select name="c" aria-label="Club to invite">${opts.map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm pri" ${ON.busy?'disabled':''}>Send invitation</button></form>
+      ${host&&l.status==='OPEN'&&n<l.max?`<h2 style="margin-top:14px">No friend online?</h2><p class="sub">Play against the AI: it manages another club with that club's saved lineup and tactics, and makes its own changes during the match.</p><form class="prow" id="pl-ai"><select name="c" aria-label="Club for the AI">${opts.filter(c=>{const t=TEAMS.find(x=>x.id===c.id);return t&&t.players.length>=11}).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm" ${ON.busy?'disabled':''}>Add AI opponent</button></form>`:''}`:'')}
     put($('pl-conn'),conn);
-    put($('pl-lob'),`${head}<p class="sub">Host: <b>${escA(clubName(l.host))}</b> · ${n} of ${l.max} clubs · ${FMT[l.format]}</p><ul class="mems">${act2.map(m=>{const [c,t]=netOf(m);return `<li>${badge(m.club)}<span class="who"><b>${escA(m.name)}</b><small>Manager ${escA(m.manager||'')}</small></span><span class="prow" style="gap:6px;justify-content:end">${m.club===l.host?'<span class="tag host">Host</span>':''}${m.club===me?'<span class="tag you">You</span>':''}<span class="net ${c}"><i></i>${t}</span>${host&&m.club!==me?`<button class="pbtn sm ghost" data-rm="${escA(m.club)}">Remove</button>`:''}</span></li>`}).join('')}</ul>`);
+    put($('pl-lob'),`${head}<p class="sub">Host: <b>${escA(clubName(l.host))}</b> · ${n} of ${l.max} clubs · ${FMT[l.format]}</p><ul class="mems">${act2.map(m=>{const [c,t]=netOf(m);return `<li>${badge(m.club)}<span class="who"><b>${escA(m.name)}</b><small>${m.ai?'Managed by the AI':'Manager '+escA(m.manager||'')}</small></span><span class="prow" style="gap:6px;justify-content:end">${m.club===l.host?'<span class="tag host">Host</span>':''}${m.club===me?'<span class="tag you">You</span>':''}${m.ai?'<span class="tag">AI</span>':`<span class="net ${c}"><i></i>${t}</span>`}${host&&m.club!==me?`<button class="pbtn sm ghost" data-rm="${escA(m.club)}">Remove</button>`:''}</span></li>`}).join('')}</ul>`);
     if(host){const sig=`${l.max}|${l.format}|${n}|${ON.busy}`;const c=$('pl-ctl');if(c._sig!==sig&&!c.contains(document.activeElement)){c._sig=sig;c.innerHTML=`<h2>Host controls</h2><div class="hostc"><label>Clubs allowed<select id="pl-max">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k===l.max?'selected':''} ${k<n?'disabled':''}>${k}</option>`).join('')}</select></label>
       <label>Format<select id="pl-fmt">${Object.entries(FMT).map(([k,t])=>`<option value="${k}" ${k===l.format?'selected':''}>${t}</option>`).join('')}</select></label></div>
       <p class="sub">${l.format==='single'?'A single match needs exactly two clubs.':l.format==='knockout'?'Winners go through, level matches go to penalties. With an odd number of clubs one gets a bye.':'Everyone plays everyone once. With an odd number of clubs one rests each round.'}</p>
@@ -3150,6 +3152,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
 document.addEventListener('change',e=>{const s=e.target;if(s.id==='pl-max')lact('settings',{max:+s.value});else if(s.id==='pl-fmt')lact('settings',{format:s.value})});
 document.addEventListener('submit',e=>{const f=e.target;
   if(f.classList.contains('chatf')){e.preventDefault();const t=f.elements.t.value.trim();if(!t)return;f.elements.t.value='';lapi('chat',{text:t}).then(j=>{if(j.ok)applyState(j);else toast(j.error,1);drawPlay()})}
+  else if(f.id==='pl-ai'){e.preventDefault();const c=f.elements.c.value;if(c)lact('addai',{target:c},()=>toast(clubName(c)+' joins, managed by the AI. Start the preparation when you are ready.'))}
   else if(f.id==='pl-inv'){e.preventDefault();const c=f.elements.c.value;if(c)lact('invite',{target:c},()=>toast('Invitation sent to '+clubName(c)+'. They will see it when they open HYPO FC.'))}
   else if(f.id==='pl-join'||f.id==='ac-join'){e.preventDefault();const c=f.elements.c.value.trim().toUpperCase();if(!c)return;ON.pendJoin='';lact('join',{lobby_code:c},()=>{if(location.hash!=='#play')location.hash='#play'})}});
 // after a manager logs in from an invite link, join that lobby
@@ -3271,7 +3274,7 @@ const ctrlHTML=o=>{const mt=o.mt,ct=mt.ctrl||[null,null];let h='';if(o.done)retu
   if(stale){h+=`<p class="aiw warn" role="status">⏳ Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}
   [0,1].forEach(sd=>{const club=sd?mt.away:mt.home,m=mOf(club),nm=escA(clubName(club));
     if(ct[sd]){if(sd===o.side&&ct[sd].by==='timeout')h+=`<div class="aiw mine" role="alert">You were away for 30 seconds, so the AI took over your club. <button class="pbtn sm pri" id="mp-reclaim">Take back control</button></div>`;
-      else h+=`<p class="aiw">🤖 The AI is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}.</p>`}
+      else h+=`<p class="aiw">🤖 The AI ${ct[sd].by==='ai'?`manages ${nm} in this match`:`is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}`}.</p>`}
     else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">⚠ ${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
       clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}});
   return h};

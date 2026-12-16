@@ -10,7 +10,7 @@ const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of pla
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
-const ACTIONS = new Set(['beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
+const ACTIONS = new Set(['addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -159,6 +159,18 @@ export default async function handler(req, res) {
       return send(await rpc({ ...base, action, lobby_code: b.lobby_code }));
     }
     if (action === 'claim' || action === 'reclaim') return send(await rpc({ ...base, action, match: str(b.match, 40) ? b.match : undefined }));
+    if (action === 'addai') {
+      // an AI-managed opponent: the club's lineup saved online (checked like any manager's), or its default lineup
+      const target = String(b.target || ''), t = E.TEAMS.find(x => x.id === target);
+      if (!t || t.players.length < 11) return send({ ok: false, error: 'Pick a club for the AI' });
+      let saved = null;
+      try { const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/club_setups?select=club_id,data&club_id=eq.${target}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY } });
+        const rows = await r.json(); const row = Array.isArray(rows) && rows.find(x => x.club_id === target); saved = row && row.data; } catch { saved = null; }
+      let c = saved ? cleanSetup(E, target, saved) : { error: 'none' };
+      if (c.error) { const n = t.players.length, f = t.fm || 0; c = cleanSetup(E, target, { f, t: 0, xi: E.fitXI(t.players.map(p => p[2]), 11, f), bench: [...Array(n - 11).keys()].map(i => i + 11) }); }
+      if (c.error) return send({ ok: false, error: 'That club cannot play right now' });
+      return send(await rpc({ ...base, action, target, data: c.setup }));
+    }
     if (action === 'invite') return send(await rpc({ ...base, action, target: /^[a-z0-9-]{2,24}$/.test(String(b.target || '')) ? b.target : '' }));
     if (action === 'chat') {
       if (!str(b.text, 300)) return send({ ok: false, error: 'Messages are 1 to 300 characters' });
