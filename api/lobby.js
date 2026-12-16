@@ -88,7 +88,7 @@ export const wallEnd = (E, mt) => mt.start_at + E.cutEnd(planOf(E, mt));
 export function resultOf(E, mt, format) {
   const { r } = runMatch(E, mt);
   const res = { ga: r.ga, gb: r.gb, pa: null, pb: null, w: r.ga > r.gb ? mt.home : r.gb > r.ga ? mt.away : null };
-  if (res.w === null && format === 'knockout') { const [pa, pb] = E.shootout(Number(mt.seed)); res.pa = pa; res.pb = pb; res.w = pa > pb ? mt.home : mt.away; }
+  if (res.w === null && format === 'knockout') { const [pa, pb] = E.shootout(Number(mt.seed), r); /* takers and keepers on the pitch at full time */ res.pa = pa; res.pb = pb; res.w = pa > pb ? mt.home : mt.away; }
   return res;
 }
 // what comes after a finished round: the next knockout round from the winners (league rounds were drawn at the start)

@@ -4,7 +4,7 @@
 // in the browser and no response contains it.
 import { sessionToken, sameOrigin, setSession, clearSession } from './_auth.js';
 
-const ACTIONS = new Set(['me', 'signup', 'login', 'verify', 'logout', 'admin']);
+const ACTIONS = new Set(['me', 'signup', 'login', 'verify', 'logout', 'admin', 'data']);
 const str = (v, n) => typeof v === 'string' && v.length > 0 && v.length <= n;
 
 async function rpc(fn, p) {
@@ -48,6 +48,12 @@ export default async function handler(req, res) {
         if (token) await rpc('acct_logout', { token });
         clearSession(res);
         return res.status(200).json({ ok: true });
+      case 'data':   // the account's Hypo League (tournament stats, fixtures, results): read, or save a new copy
+        if (!token) return res.status(200).json({ ok: false, error: 'Log in first' });
+        if (b.key !== 'tour') return res.status(400).json({ ok: false, error: 'Bad request' });
+        if (b.data !== undefined && (!b.data || typeof b.data !== 'object' || Array.isArray(b.data) || JSON.stringify(b.data).length > 240000))
+          return res.status(200).json({ ok: false, error: 'Too large' });
+        return reply(await rpc('acct_data', { token, key: 'tour', ...(b.data !== undefined ? { data: b.data } : {}) }));
       case 'admin':
         if (!token) return res.status(200).json({ ok: false, error: 'Log in first' });
         return reply(await rpc('acct_admin', { token, op: b.op, account: typeof b.account === 'string' ? b.account : undefined, club: typeof b.club === 'string' ? b.club : undefined }));

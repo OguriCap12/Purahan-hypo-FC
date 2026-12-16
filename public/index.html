@@ -67,8 +67,8 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 <nav class="tabs" aria-label="Pages"><a href="#lineup" id="t-lineup">Lineup</a><a href="#stats" id="t-stats">Player stats</a><a href="#play" id="t-play">Play online</a><a href="#account" id="t-account">Manager</a></nav>
 <header id="hdr">
   <div>
-    <h2 class="th" id="tname">Purahan Hypo FC</h2>
-    <p class="sub" id="tsub">11 on the pitch · 3 on the bench · Captain Ojasvi · Manager Namz</p>
+    <h2 class="th" id="tname">HYPO FC</h2>
+    <p class="sub" id="tsub">Loading the squad…</p>
   </div>
   <div class="form"><b id="fname">4-4-2</b><span class="tovr" id="tovr"></span><span id="fstyle">Classic and balanced</span></div>
 </header>
@@ -124,7 +124,7 @@ h1,.th{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:800}
 <div class="grid">
 <section>
   <div class="pitch" id="pitch">
-    <p class="emptymsg" id="empty" hidden>No players in this team yet.<br>Tell Claude who to add.</p>
+    <p class="emptymsg" id="empty" hidden></p>
     <svg viewBox="0 0 68 105" aria-hidden="true" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".35">
       <rect x="2" y="2" width="64" height="101"/>
       <line x1="2" y1="52.5" x2="66" y2="52.5"/>
@@ -237,7 +237,7 @@ ol .n{font-weight:600;text-align:end}
 </style>
 <section class="stats" aria-label="Player stats">
   <div class="sh">
-    <div><h2>Player stats</h2><p>Every player's card with the positions they can play. Ratings are made up for fun.</p></div>
+    <div><h2>Player stats</h2><p>Every player's card with the positions they can play. All ratings are HYPO FC’s own estimates for this game, not official ratings from EA SPORTS FC, any league or any club.</p></div>
   </div>
   <nav class="chips" id="sort" aria-label="Sort players"><button data-s="pos" aria-pressed="true">By position</button><button data-s="ovr" aria-pressed="false">Highest OVR</button><button data-s="sho" aria-pressed="false">Shooting</button><button data-s="pac" aria-pressed="false">Pace</button><button data-s="dri" aria-pressed="false">Dribbling</button><button data-s="def" aria-pressed="false">Defending</button></nav>
   <div class="car" id="car"></div>
@@ -408,7 +408,7 @@ ol .n{font-weight:600;text-align:end}
 .res b{color:var(--ink)}
 </style>
 <div class="mph" id="mph" hidden></div>
-<div class="mh sponly"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is a secret until kick-off. The chances come from each team's saved lineup, formation and tactic, but every match is played out randomly.</p></div>
+<div class="mh sponly"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is a secret until kick-off. Every match is simulated from the players' ratings and positions, the formation, the tactics and tiredness: better finishing, defending and goalkeeping change what happens. A little luck inside each chance (a deflection, a keeper's reaction) keeps matches unpredictable, but the winner is never picked at random.</p></div>
 <p data-solo class="mx" id="mx" hidden>❓ Mystery fixture. The teams are revealed when you press Kick off.</p>
 <div data-solo class="pick" id="pk"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
 <div data-solo class="fx" id="fx"></div>
@@ -479,7 +479,7 @@ ol .n{font-weight:600;text-align:end}
 .rl .pr.hi{background:#3ddc84}.rl .pr.md{background:#ffd23f}.rl .pr.lo{background:#ff8a5c}
 #treset{margin-top:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 </style>
-<section class="tour" hidden><h2>Tournament stats</h2><p>Every match you play adds to these stats. They are saved in this browser only, so each person's phone keeps its own tournament.</p><div id="tour"></div><button id="treset">Reset tournament</button></section>
+<section class="tour" hidden><h2>Tournament stats</h2><p>Every match you play here adds to these stats. When you are logged in they are saved to your HYPO account and load on every device where you log in; otherwise they stay in this browser.</p><div id="tour"></div><button id="treset">Reset tournament</button></section>
 </div>
 </div>
 
@@ -660,9 +660,9 @@ function render(){
   const xs=st.xi.map((p,i)=>p==null?null:eff(p,f.slots[i].p)).filter(v=>v!=null);
   $('tovr').textContent=xs.length?'Team OVR '+Math.round(xs.reduce((a,v)=>a+v,0)/xs.length):'Team OVR —';
   $('tname').textContent=TM.name;document.title=TM.name+' lineup · HYPO FC';
-  $('tsub').textContent=[`${on.length} on the pitch`,`${st.bench.length} on the bench`,CAP>=0&&S[CAP]&&'Captain '+S[CAP][0],TM.mgr&&'Manager '+TM.mgr].filter(Boolean).join(' · ');
+  $('tsub').textContent=S.length?[`${on.length} on the pitch`,`${st.bench.length} on the bench`,CAP>=0&&S[CAP]&&'Captain '+S[CAP][0],TM.mgr&&'Manager '+TM.mgr].filter(Boolean).join(' · '):['No players in this squad yet',TM.mgr&&'Manager '+TM.mgr].filter(Boolean).join(' · ');
   $('mname').textContent=TM.mgr||'Not chosen yet';$('mb').textContent=TM.mgr?TM.mgr[0].toUpperCase():'?';
-  $('empty').hidden=S.length>0;$('bench').dataset.none=st.bench.length?'':'1';
+  $('empty').hidden=S.length>0;if(!S.length)$('empty').textContent='No players in this squad yet.';$('bench').dataset.none=st.bench.length?'':'1';
   $('fname').textContent=f.n;$('fstyle').textContent=f.s+' · '+tc[0];$('lt').textContent='Starting XI · '+f.n;
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.f));
   f.slots.forEach((s,i)=>{const t=toks[i],pid=st.xi[i];t.style.left=s.x+'%';t.style.top=s.y+'%';t.innerHTML=card(pid,s.p);t.classList.toggle('gk',s.p==='GK');t.classList.toggle('sel',sel==='x'+i);t.setAttribute('aria-label',`${full(pid)}, ${FULL[s.p]}`)});
@@ -894,10 +894,20 @@ const playMatch=(A0,B0,o={})=>{
       if(R()<.0015){const p=pickAny(X,q=>q.role!=='GK',R);if(p)ev.push({m,side:sd,k:'inj',sp:1,pi:idx(X,p),pn:p.name,txt:`${p.name} goes down after a knock but carries on`})}
     }
   }
-  return {ga,gb,ev,end,seed,pm};
+  return {ga,gb,ev,end,seed,pm,fin:W.map(X=>X.xi.filter(p=>!p.off).map(p=>({n:p.name,v:p.v,gk:!!p.gk,pk:X.sp&&X.sp.pk===p.pid?1:0})))};
 };
 // penalty shoot-out after a level knockout match, decided by the match seed so every device and the server agree
-const shootout=seed=>{const R=mulberry32((seed^0x5bd1e995)>>>0),k=()=>R()<.75?1:0;let pa=0,pb=0;for(let i=0;i<5;i++){pa+=k();pb+=k()}while(pa===pb){pa+=k();pb+=k()}return [pa,pb]};
+// penalty shoot-out after a draw (knockout ties and the league final): five kicks each, then sudden death. The chosen
+// penalty taker goes first, then the best finishers still on the pitch; every kick depends on the taker's shooting
+// against the keeper's diving and reflexes. Luck decides single kicks; the better takers and keeper win more often.
+const shootout=(seed,r)=>{const R=mulberry32((seed^0x5bd1e995)>>>0);
+  const side=sd=>{const f=(r&&r.fin&&r.fin[sd])||[],gk=f.find(p=>p.gk),out=f.filter(p=>!p.gk).sort((a,b)=>(b.pk-a.pk)||(b.v[1]-a.v[1])||(a.n<b.n?-1:1));
+    return {order:out.length?out:[{v:[70,70,70,70,70,70],pk:0}],gq:gk?(gk.v[0]+gk.v[3])/2:70}};
+  const A=side(0),B=side(1),p=(t,g)=>Math.min(.9,Math.max(.55,.74+(t.v[1]-80)/120+(t.pk?.03:0)-(g-80)/150));
+  let pa=0,pb=0,i=0;const kick=(X,O)=>R()<p(X.order[i%X.order.length],O.gq)?1:0;
+  for(;i<5;i++){pa+=kick(A,B);pb+=kick(B,A)}
+  while(pa===pb){pa+=kick(A,B);pb+=kick(B,A);i++}
+  return [pa,pb]};
 // who is on the pitch for side `side` at the start of minute m (after substitutions, injuries and sendings-off before m)
 const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let subs=0;
   for(const e of r.ev){if(e.m>=m)break;if(e.side!==side)continue;
@@ -974,14 +984,14 @@ const drawPitch=()=>{cx.fillStyle='#2f8a4a';cx.fillRect(0,0,PW,PH);cx.fillStyle=
   cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=.35;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
   cx.beginPath();cx.arc(PW/2,PH/2,9.15,0,7);cx.stroke();cx.strokeRect(1,PH/2-20.16,16.5,40.32);cx.strokeRect(PW-17.5,PH/2-20.16,16.5,40.32);
   cx.strokeRect(1,PH/2-9.16,5.5,18.32);cx.strokeRect(PW-6.5,PH/2-9.16,5.5,18.32);cx.beginPath();cx.arc(12,PH/2,9.15,-.927,.927);cx.stroke();cx.beginPath();cx.arc(PW-12,PH/2,9.15,Math.PI-.927,Math.PI+.927);cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(12,PH/2,.4,0,7);cx.fill();cx.beginPath();cx.arc(PW-12,PH/2,.4,0,7);cx.fill();cx.lineWidth=.6;cx.strokeStyle='#fff';cx.strokeRect(-1,PH/2-3.66,2,7.32);cx.strokeRect(PW-1,PH/2-3.66,2,7.32)};
-// ---------- Tournament stats (saved in this browser) ----------
+// ---------- Tournament stats (in this browser, and on the HYPO account when logged in) ----------
 const TKEY='tournament-v1';
 let TOUR={teams:{},players:{}};
 try{const v=JSON.parse(localStorage.getItem(TKEY));if(v&&v.teams&&v.players)TOUR=v}catch(e){}
 // Possession is averaged only over matches that recorded it (pn). A bug after the ceremony update stored NaN,
 // which also wiped that team's earlier total. Those values exist nowhere else, so they are marked unavailable (pna), not guessed.
 for(const k in TOUR.teams){const t=TOUR.teams[k];if(!t||t.pn!=null)continue;if(Number.isFinite(t.pos)){t.pn=t.p;t.pna=0}else{t.pos=0;t.pn=0;t.pna=t.p}}
-const saveTour=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TOUR))}catch(e){}};
+const saveTour=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TOUR))}catch(e){}if(window.tourPush)window.tourPush()};
 // Hypo League: a single round robin (each pair meets once) between every team that has players, played in a random order,
 // with no team playing two fixtures in a row where that can be avoided. New teams get their fixtures added at the end.
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1082,9 +1092,8 @@ const recordMatch=L=>{drawReport(L);
   const F=ensureFx(),isFinal=F.i>=F.list.length&&F.final&&!F.final.res&&F.final.a===L.A.t.id&&F.final.b===L.B.t.id;
   {const c=F.list[F.i];if(!isFinal&&c&&c[0]===L.A.t.id&&c[1]===L.B.t.id){F.res[F.i]=[L.ga,L.gb];F.i++}}
   if(isFinal){let res=[L.ga,L.gb],win=L.ga>L.gb?F.final.a:F.final.b;
-    if(L.ga===L.gb){// shoot-out: five kicks each, then sudden death; each kick scored 75% of the time
-      let pa=0,pb=0;const kick=()=>Math.random()<.75?1:0;for(let k=0;k<5;k++){pa+=kick();pb+=kick()}
-      while(pa===pb){pa+=kick();pb+=kick()}res=[L.ga,L.gb,pa,pb];win=pa>pb?F.final.a:F.final.b;
+    if(L.ga===L.gb){// shoot-out: takers' finishing against the keepers (see shootout)
+      const [pa,pb]=shootout(L.r.seed,L.r);res=[L.ga,L.gb,pa,pb];win=pa>pb?F.final.a:F.final.b;
       L.pens=`${(win===F.final.a?L.A:L.B).t.name} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
     F.final.res=res;F.final.win=win}
   const tp=L.pt[0]+L.pt[1],okp=Number.isFinite(tp)&&tp>0,sides=[[L.A,L.ga,L.gb,okp?L.pt[0]/tp:null,0],[L.B,L.gb,L.ga,okp?L.pt[1]/tp:null,1]];
@@ -2827,10 +2836,11 @@ const cloudStatus=()=>{applyLock();const el=$('cloudst');if(!el)return;const id=
   if(CLOUD.me&&CLOUD.me.club===id)t=CLOUD.st==='saving'?'Saving online…':CLOUD.st==='err'?'Could not save online. It is saved on this device and will try again on your next change.':'<b>You manage this club.</b> Lineup and tactics are saved online and load on every device where you log in.';
   else if(CLOUD.acct&&CLOUD.acct.clubs.includes(id))t='You manage this club too. <a href="#account">Switch to it</a> on the Manager page to change it.';
   else t=CLOUD.me?'You can look at this club, but only its manager can change it.':'Only a club’s manager can change its lineup. <a href="#account">Log in</a> on the Manager page.';
+  if(CLOUD.pullErr)t='<b>Could not load the latest lineups from the server.</b> Showing the last ones saved on this device. '+t;
   el.innerHTML=t;el.hidden=!t};
 window.cloudStatus=cloudStatus;
 // every club's saved setup comes from the database (the shared source of truth)
-const cloudPull=async()=>{let rows=[];try{rows=await rest('club_setups?select=club_id,data')}catch(e){return []}
+const cloudPull=async()=>{let rows=[];try{rows=await rest('club_setups?select=club_id,data');CLOUD.pullErr=0}catch(e){CLOUD.pullErr=1;cloudStatus();return []}
   let touched=false;for(const r of rows){if(!r.data||!Array.isArray(r.data.xi))continue;try{localStorage.setItem(keyOf(r.club_id),JSON.stringify(r.data));if(r.club_id===cur)touched=true}catch(e){}}
   if(touched){loadTeam(cur);render()}return rows};
 window.cloudPush=()=>{if(!CLOUD.cfg||!CLOUD.me||CLOUD.me.club!==cur)return;clearTimeout(CLOUD.t);CLOUD.st='saving';cloudStatus();
@@ -2842,7 +2852,17 @@ const say2=(m,ok)=>{CLOUD.msg=ok?m:'';CLOUD.err=ok?'':m;drawAccount()};
 // A club with nothing saved online yet gets this device's own lineup (so nothing made before accounts is lost).
 const afterLogin=async()=>{const rows=await cloudPull();
   if(CLOUD.me&&!rows.some(x=>x.club_id===CLOUD.me.club)){const raw=localStorage.getItem(keyOf(CLOUD.me.club));if(raw){try{await api({action:'save',club:CLOUD.me.club,data:JSON.parse(raw)})}catch(e){}}}
-  cloudStatus();if(window.__ON){ON.s=null;ON.view=null;ponPoll();if(ON.pendJoin&&CLOUD.me){location.hash='#play';tryPendingJoin()}}};
+  cloudStatus();tourPull();if(window.__ON){ON.s=null;ON.view=null;ponPoll();if(ON.pendJoin&&CLOUD.me){location.hash='#play';tryPendingJoin()}}};
+// the Hypo League (tournament stats) follows the account: the copy with more matches played wins, and a local copy
+// that gets replaced is kept aside on this device first, so no record is lost
+const TSYNC={t:null,last:''},canonJ=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const tourCount=T=>Object.values((T&&T.teams)||{}).reduce((a,t)=>a+(t.p||0),0)+((T&&T.fx&&T.fx.final&&T.fx.final.res)?1:0);
+window.tourPush=()=>{if(!CLOUD.acct)return;clearTimeout(TSYNC.t);TSYNC.t=setTimeout(async()=>{const d=canonJ(TOUR);if(d===TSYNC.last)return;const j=await aapi({action:'data',key:'tour',data:TOUR});if(j.ok)TSYNC.last=d},1500)};
+const tourPull=async()=>{if(!CLOUD.acct)return;const j=await aapi({action:'data',key:'tour'});if(!j.ok)return;
+  const srv=j.data&&j.data.teams&&j.data.players?j.data:null,nl=tourCount(TOUR),ns=tourCount(srv);
+  if(srv&&ns>=nl){if(nl>0&&canonJ(srv)!==canonJ(TOUR)){try{localStorage.setItem(TKEY+'-replaced',JSON.stringify(TOUR))}catch(e){}}
+    TOUR=srv;try{localStorage.setItem(TKEY,JSON.stringify(TOUR))}catch(e){}TSYNC.last=canonJ(TOUR);try{ensureFx();drawTour();drawFx()}catch(e){}}
+  else if(nl>0){if(srv&&ns>0){try{localStorage.setItem(TKEY+'-server-replaced',JSON.stringify(srv))}catch(e){}}window.tourPush()}};
 const clubOpts=(skip,pick)=>(CLOUD.clubs.length?CLOUD.clubs:TEAMS).filter(c=>!skip.includes(c.id)).map(c=>`<option value="${escA(c.id)}" ${c.id===pick?'selected':''}>${escA(c.name)}</option>`).join('');
 const userForm=(id,label,newPw)=>`<form id="${id}"><label>Username<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required></label><label>Password<input name="p" type="password" autocomplete="${newPw?'new-password':'current-password'}" ${newPw?'minlength="8"':''} maxlength="72" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>${label}</button></form>`;
 function drawAccount(){const box=$('acct');if(!box)return;const msg=`<p class="msg ${CLOUD.err?'err':'ok'}" role="alert">${escA(CLOUD.err||CLOUD.msg)}</p>`;
@@ -2890,7 +2910,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!['f-login','f-
   // a login from before accounts kept the club's code on this device: swap it for an account login once, then forget it
   const old=savedClub();if(old&&old.code){const j=await aapi({action:'verify',club:old.club,code:old.code});if(j.ok){keepClub(old.club);setAcct(j)}else if(!j.net)keepClub(null);else keepClub(old.club)}
   if(!CLOUD.ready){const j=await aapi({action:'me'});setAcct(j.ok?j:j.net?{net:1}:null)}
-  await cloudPull();drawAccount();cloudStatus();ponPoll();tryPendingJoin();drawPlay();
+  await cloudPull();drawAccount();cloudStatus();ponPoll();tryPendingJoin();drawPlay();tourPull();
 }catch(e){CLOUD.off=true;CLOUD.ready=true;drawAccount();cloudStatus();drawPlay()}})();
 // ---------- HYPO MATCH online: create/join a lobby, tactical room, READY, host starts, one shared live match ----------
 // Identity is the club code login above. Every request carries the club and its code; the server checks the code,
@@ -3023,7 +3043,7 @@ const champion=()=>{const l=LBY();if(!l||l.status!=='COMPLETED')return null;if(l
 function drawPlay(){
   const v=location.hash==='#play';if(!v){editorHome();return}
   const box=$('play'),room=$('room'),me=meId(),l=LBY();
-  let key=!CLOUD.cfg?'load':CLOUD.off?'off':!CLOUD.me?'login':!l?'hub':l.status==='OPEN'?'lobby':['PREPARING','READY_CHECK'].includes(l.status)?(myFx()&&myFx().st==='pending'?'room':'bye'):['STARTING','IN_MATCH'].includes(l.status)?'live':l.status==='COMPLETED'?'done':'closed';
+  let key=!CLOUD.cfg||(!CLOUD.off&&!CLOUD.ready)?'load':CLOUD.off?'off':!CLOUD.me?'login':!l?'hub':l.status==='OPEN'?'lobby':['PREPARING','READY_CHECK'].includes(l.status)?(myFx()&&myFx().st==='pending'?'room':'bye'):['STARTING','IN_MATCH'].includes(l.status)?'live':l.status==='COMPLETED'?'done':'closed';
   document.querySelector('.wrap').classList.toggle('wide',key==='room');
   room.hidden=key!=='room';box.hidden=key==='room';
   if(key!=='room')editorHome();
@@ -3156,7 +3176,7 @@ const mpUpdate=mt=>{const o=ON.live;o.mt=JSON.parse(JSON.stringify(mt));const L=
 // each starting and ending on the server's clock (no skipping online, so every device stays in step)
 const mpFlush=L=>{let g=20;while(L.next&&g--){const n=L.next;L.next=null;n.done&&n.done()}};
 const FOULK=['slide','trip','push','shirt','high','clip'];
-const ftWin=L=>{const ga=L.r.ga,gb=L.r.gb;if(ga!==gb)return {win:ga>gb?0:1,pens:null};if(L.mp&&L.mp.fmt==='knockout'){const pp=shootout(L.r.seed);return {win:pp[0]>pp[1]?0:1,pens:pp}}return {win:null,pens:null}};
+const ftWin=L=>{const ga=L.r.ga,gb=L.r.gb;if(ga!==gb)return {win:ga>gb?0:1,pens:null};if(L.mp&&L.mp.fmt==='knockout'){const pp=shootout(L.r.seed,L.r);return {win:pp[0]>pp[1]?0:1,pens:pp}}return {win:null,pens:null}};
 const mpSceneOf=(L,it)=>{const t=it.type;if(t==='ceremony')return {type:'ceremony',side:0,name:'',teams:cerTeams(L)};if(t==='whistle')return {type:'whistle',side:0,name:'',ft:!!it.ft};
   if(t==='ftcel'){const w=ftWin(L);return {type:'ftcel',side:w.win==null?0:w.win,name:'',win:w.win,pens:w.pens}}
   const e=L.r.ev[it.ei],X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?q.p.name:(e.pn||''),R=mulberry32((L.r.seed^Math.imul(it.ei+7,40503))>>>0);
@@ -3230,7 +3250,7 @@ const trophyOf=L=>{const l=LBY(),o=ON.live;if(!l||!o||!o.mt||l.format==='single'
   const X=win?L.B:L.A;return {type:'trophy',side:win,name:'',club:X.t.name,comp:l.format==='knockout'?'CUP WINNERS':'LEAGUE CHAMPIONS',mgr:X.t.mgr||''}};
 const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,gb]=L.mpGoals||[L.r.ga,L.r.gb],A=o.PA.t,B=o.PB.t;
   let txt=ga>gb?`<b>${escA(A.name)}</b> win ${ga}–${gb}.`:gb>ga?`<b>${escA(B.name)}</b> win ${gb}–${ga}.`:`It's a <b>${ga}–${gb} draw</b>.`;
-  if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
+  if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed,L.r);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
   const q=L.mpQ||[{},{}],sc=sd=>L.r.ev.filter(e=>e.g&&e.side===sd).map(e=>`${escA((e.txt.match(/GOAL! (.+?) (scores|curls|heads)/)||[])[1]||'')} ${e.m}'`).join(', ');
   $('rep').innerHTML=`<h2 class="rh">Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp"><h3>${escA(t.name)}</h3><p class="rs">${escA((sd?o.PB:o.PA).form)} · ${escA((sd?o.PB:o.PA).tac)}</p><p class="rs">Goals: <b>${sc(sd)||'none'}</b></p><div class="rk"><span>Shots <b>${q[sd].sh||0}</b></span><span>On target <b>${q[sd].ot||0}</b></span><span>Corners <b>${q[sd].co||0}</b></span><span>Fouls <b>${q[sd].fo||0}</b></span><span>Yellow <b>${q[sd].yc||0}</b></span><span>Red <b>${q[sd].rc||0}</b></span><span>Saves <b>${q[sd].sv||0}</b></span></div></div>`).join('')}</div>`;
@@ -3280,7 +3300,7 @@ addEventListener('hashchange',route);route();
 <style>.legal{max-width:1100px;margin:24px auto 0;padding:16px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.5}.legal summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:44px;display:flex;align-items:center}.legal p{margin:6px 0;max-width:75ch}</style>
 <details><summary>About, privacy and legal</summary>
 <p><b>HYPO FC is an unofficial, non-commercial fan game made for fun among friends.</b> It is not affiliated with, endorsed by or sponsored by FIFA, EA SPORTS, any football league, club, players' union or professional player.</p>
-<p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are made up for this game and are not official. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
+<p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are HYPO FC’s own estimates for this game, not official ratings. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
 <p>Tactics descriptions mention real teams and coaches only as football history.</p>
 <p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. A HYPO account is a username and a password (stored only as a secure hash, never as the password itself); no email is needed. Your login is a cookie that only this site's server can read. Managers' lineups and tactics and online match results are saved on our database so they load on every device; without logging in, the game keeps your changes in this browser only. Online play also stores lobby chat messages and the network (IP) address of each login attempt, used to slow down password guessing. Club access codes are never stored in your browser. Ask the site owner to delete your account and its data at any time.</p>
 <p>3D graphics use three.js (MIT licence). Player models and movement clips are by Quaternius (Universal Base Characters and Universal Animation Library, CC0 public domain). Pose smoothing uses Daniel Holden's spring-damper (MIT licence). Fonts are Barlow and Barlow Condensed (SIL Open Font License) from Google Fonts.</p>
