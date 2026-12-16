@@ -257,6 +257,12 @@ ol .n{font-weight:600;text-align:end}
 .acc button,.acc a.pri{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Barlow,sans-serif;cursor:pointer}
 .acc .pri,.acc button.pri{background:var(--acc);border-color:var(--acc);color:#fff}.acc button:disabled{opacity:.6}
 .acc .linkb{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer;min-height:auto}
+.acc h3.ah{margin:16px 0 6px;font:800 19px/1.1 "Barlow Condensed",sans-serif}.acc .sub{font-size:13px}
+.acc .myclubs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.acc .myclubs li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.acc .myclubs li>b,.acc .myclubs li>span{flex:1;min-width:10em}.acc .myclubs li small{display:block;color:var(--mut);font-size:12px}.acc .myclubs li.rv{opacity:.6}
+.acc .myclubs .tag{flex:none;width:auto;font:700 12px Barlow,sans-serif;background:#1f8a4c;color:#fff;border-radius:999px;padding:4px 10px}
+.acc .myclubs a{font-weight:700;color:var(--acc)}.acc button.sm{min-height:38px;padding:6px 12px;font-size:14px}
 </style>
 <div class="acc" id="acct"><div class="panel"><p>Loading your account…</p></div></div>
 </div>
@@ -2787,25 +2793,40 @@ const route=()=>{
   if(window.__ON){drawPlay();if(v==='play'&&!ON.t)ponPoll()}
 };
 $('teams').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;location.hash=b.dataset.id+(location.hash.endsWith('stats')?'-stats':'')});
-// ---------- Manager login by club code (no email or password) ----------
-// Reads come straight from the database with the public key. Saves go to /api/club with the code,
-// and the server checks the code on every save, so only a club's manager can change it online.
-const CLOUD={cfg:null,me:null,clubs:[],off:false,busy:false,msg:'',err:'',t:null,st:''};
+// ---------- HYPO accounts and club managers ----------
+// You log in with a HYPO account (username + password, no email) on any phone or computer. A club's Manager Access
+// Code is entered once per account and the server remembers it, so every device where you log in manages your club
+// straight away. The login itself is an HttpOnly cookie that this page cannot read, and the access code is never
+// kept in the browser: it is sent once, checked by the server, and forgotten.
+// Reads come straight from the database with the public key; every save and online action is checked by the server.
+const CLOUD={cfg:null,me:null,acct:null,clubs:[],off:false,busy:false,msg:'',err:'',t:null,st:'',ready:false,adm:null};
 const escA=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const keyOf=id=>id==='purahan'?'lineup-board-v3':'lineup-board-'+id;
-try{const m=JSON.parse(localStorage.getItem('hypo-manager'));if(m&&m.club&&m.code)CLOUD.me=m}catch(e){}
+// which of the account's clubs this device is managing right now (only the club's id, nothing secret)
+const savedClub=()=>{try{const m=JSON.parse(localStorage.getItem('hypo-manager'));return m&&typeof m.club==='string'?m:null}catch(e){return null}};
+const keepClub=club=>{try{if(club)localStorage.setItem('hypo-manager',JSON.stringify({club}));else localStorage.removeItem('hypo-manager')}catch(e){}};
 const rest=async path=>{const r=await fetch(CLOUD.cfg.url+'/rest/v1/'+path,{headers:{apikey:CLOUD.cfg.key}});if(!r.ok)throw new Error('read failed');return r.json()};
-const api=async body=>{const r=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json().catch(()=>({ok:false,error:'The server could not be reached'}))};
+const api=async body=>{try{const r=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return {ok:false,error:'The server could not be reached',net:1}}};
+const aapi=async body=>{try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return {ok:false,error:'No connection. Try again',net:1}}};
 const clubName=id=>(CLOUD.clubs.find(c=>c.id===id)||TEAMS.find(t=>t.id===id)||{name:id}).name;
+// the server's answer about this device's login: who is logged in and which clubs they manage
+const setAcct=j=>{
+  if(j&&j.ok&&j.account){const cl=j.clubs||[],want=(savedClub()||{}).club,club=cl.includes(want)?want:cl[0]||null;
+    CLOUD.acct={username:j.account.username||null,admin:!!j.account.admin,clubs:cl,removed:j.removed||[]};CLOUD.me=club?{club}:null;keepClub(club)}
+  else{CLOUD.acct=null;CLOUD.me=null;CLOUD.adm=null;if(!(j&&j.net))keepClub(null)}
+  CLOUD.ready=true};
+// the server says this device is not logged in (any more) or no longer manages its club
+const relogin=why=>{setAcct(null);if(window.__ON){ON.s=null;ON.view=null}CLOUD.err=why||'Please log in again.';CLOUD.msg='';drawAccount();cloudStatus()};
 // only the logged-in manager can change a club; everyone else sees it read-only (offline: the local game works as before)
 const lockedNow=()=>!CLOUD.off&&!(CLOUD.me&&CLOUD.me.club===cur);window.cloudLocked=lockedNow;
 const applyLock=()=>{const v=$('v-lineup');if(!v)return;const L=lockedNow();v.inert=L;v.classList.toggle('ro',L);
   if(!v.dataset.lk){v.dataset.lk=1;for(const ev of ['pointerdown','pointerup','mousedown','touchstart','click','dblclick','keydown','dragstart'])v.addEventListener(ev,e=>{if(lockedNow()){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false})}};
 const cloudStatus=()=>{applyLock();const el=$('cloudst');if(!el)return;const id=cur;let t='';
   if(!id||location.hash==='#match'||location.hash==='#account'||location.hash==='#play'){el.hidden=true;return}
-  if(!CLOUD.cfg){el.innerHTML='Checking who manages this club…';el.hidden=false;return}
-  if(CLOUD.me&&CLOUD.me.club===id)t=CLOUD.st==='saving'?'Saving online…':CLOUD.st==='err'?'Could not save online. It is saved on this device and will try again on your next change.':'<b>You manage this club.</b> Lineup and tactics are saved online and load on any device.';
-  else t=CLOUD.me?'You can look at this club, but only its manager can change it.':'Only a club’s manager can change its lineup. <a href="#account">Manager login</a> with your club code.';
+  if(!CLOUD.cfg||!CLOUD.ready){el.innerHTML='Checking who manages this club…';el.hidden=false;return}
+  if(CLOUD.me&&CLOUD.me.club===id)t=CLOUD.st==='saving'?'Saving online…':CLOUD.st==='err'?'Could not save online. It is saved on this device and will try again on your next change.':'<b>You manage this club.</b> Lineup and tactics are saved online and load on every device where you log in.';
+  else if(CLOUD.acct&&CLOUD.acct.clubs.includes(id))t='You manage this club too. <a href="#account">Switch to it</a> on the Manager page to change it.';
+  else t=CLOUD.me?'You can look at this club, but only its manager can change it.':'Only a club’s manager can change its lineup. <a href="#account">Log in</a> on the Manager page.';
   el.innerHTML=t;el.hidden=!t};
 window.cloudStatus=cloudStatus;
 // every club's saved setup comes from the database (the shared source of truth)
@@ -2813,33 +2834,64 @@ const cloudPull=async()=>{let rows=[];try{rows=await rest('club_setups?select=cl
   let touched=false;for(const r of rows){if(!r.data||!Array.isArray(r.data.xi))continue;try{localStorage.setItem(keyOf(r.club_id),JSON.stringify(r.data));if(r.club_id===cur)touched=true}catch(e){}}
   if(touched){loadTeam(cur);render()}return rows};
 window.cloudPush=()=>{if(!CLOUD.cfg||!CLOUD.me||CLOUD.me.club!==cur)return;clearTimeout(CLOUD.t);CLOUD.st='saving';cloudStatus();
-  CLOUD.t=setTimeout(async()=>{const r=await api({action:'save',club:CLOUD.me.club,code:CLOUD.me.code,data:JSON.parse(JSON.stringify(st))});
-    if(r&&!r.ok&&/not right/.test(r.error||'')){CLOUD.me=null;try{localStorage.removeItem('hypo-manager')}catch(e){}}
+  CLOUD.t=setTimeout(async()=>{const r=await api({action:'save',club:CLOUD.me.club,data:JSON.parse(JSON.stringify(st))});
+    if(r&&r.relogin){relogin(r.error);return}
     CLOUD.st=r&&r.ok?'':'err';cloudStatus()},700)};
 const say2=(m,ok)=>{CLOUD.msg=ok?m:'';CLOUD.err=ok?'':m;drawAccount()};
+// after logging in or verifying a club on this device: fresh lineups from the server, and online play picks up the club.
+// A club with nothing saved online yet gets this device's own lineup (so nothing made before accounts is lost).
+const afterLogin=async()=>{const rows=await cloudPull();
+  if(CLOUD.me&&!rows.some(x=>x.club_id===CLOUD.me.club)){const raw=localStorage.getItem(keyOf(CLOUD.me.club));if(raw){try{await api({action:'save',club:CLOUD.me.club,data:JSON.parse(raw)})}catch(e){}}}
+  cloudStatus();if(window.__ON){ON.s=null;ON.view=null;ponPoll();if(ON.pendJoin&&CLOUD.me){location.hash='#play';tryPendingJoin()}}};
+const clubOpts=(skip,pick)=>(CLOUD.clubs.length?CLOUD.clubs:TEAMS).filter(c=>!skip.includes(c.id)).map(c=>`<option value="${escA(c.id)}" ${c.id===pick?'selected':''}>${escA(c.name)}</option>`).join('');
+const userForm=(id,label,newPw)=>`<form id="${id}"><label>Username<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required></label><label>Password<input name="p" type="password" autocomplete="${newPw?'new-password':'current-password'}" ${newPw?'minlength="8"':''} maxlength="72" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>${label}</button></form>`;
 function drawAccount(){const box=$('acct');if(!box)return;const msg=`<p class="msg ${CLOUD.err?'err':'ok'}" role="alert">${escA(CLOUD.err||CLOUD.msg)}</p>`;
-  if(CLOUD.off){box.innerHTML='<div class="panel"><h2>Manager login</h2><p>Online saving is not available right now. Everything still works on this device.</p></div>';return}
-  if(!CLOUD.cfg){box.innerHTML='<div class="panel"><p>Loading…</p></div>';return}
-  if(CLOUD.me){box.innerHTML=`<div class="panel"><h2>${escA(clubName(CLOUD.me.club))}</h2><p>You are logged in as this club’s manager on this device. Your lineup, formation and team instructions save online and load on any device where you enter the code.</p>
-      <div class="row2"><a class="pri" href="#${escA(CLOUD.me.club)}" style="display:inline-block;text-decoration:none">Manage lineup</a><button id="b-out">Log out on this device</button></div>${msg}</div>
-    <div class="panel"><h2>Play a friend online</h2>${window.__ON&&ON.s&&ON.s.lobby&&!['COMPLETED','CANCELLED'].includes(ON.s.lobby.status)?`<p>You are in lobby <b>${escA(ON.s.lobby.code)}</b>.</p><div class="row2"><a class="pri" href="#play" style="display:inline-block;text-decoration:none">Open lobby</a></div>`
-      :`<p>Create a match and send the code to a friend, or join a friend’s match with their code.</p><div class="row2"><button class="pri" id="ac-create">CREATE MATCH</button></div><form id="ac-join" class="row2" style="margin-top:8px"><input name="c" maxlength="8" placeholder="CODE" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" style="width:9em;text-transform:uppercase;letter-spacing:.15em;font-weight:700"><button>JOIN MATCH</button></form>`}</div>`;return}
-  const pick=CLOUD.pick||cur,list=(CLOUD.clubs.length?CLOUD.clubs:TEAMS).map(c=>`<option value="${escA(c.id)}" ${c.id===pick?'selected':''}>${escA(c.name)}</option>`).join('');
-  box.innerHTML=`<div class="panel"><h2>Manager login</h2><p>Pick your club and enter its code. Ask Atharv for your club’s code.</p>
-    <form id="f-code"><label>Club<select name="c" required>${list}</select></label><label>Club code<input name="k" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" value="${escA(CLOUD.typed||'')}" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Log in</button>${msg}</form></div>`}
+  if(CLOUD.off){box.innerHTML='<div class="panel"><h2>Manager</h2><p>Online accounts are not available right now. Everything still works on this device.</p></div>';return}
+  if(!CLOUD.cfg||!CLOUD.ready){box.innerHTML='<div class="panel"><p>Loading your account…</p></div>';return}
+  const A=CLOUD.acct;
+  if(!A){box.innerHTML=`<div class="panel"><h2>Log in</h2><p>Log in with your HYPO account on any phone or computer. Your clubs stay verified on every device where you log in.</p>${userForm('f-login','Log in',false)}${msg}</div>
+    <div class="panel"><h2>New here?</h2><p>Create a HYPO account: just a username and a password, no email. Then enter your club’s Manager Access Code once. Ask Atharv for your club’s code.</p>${userForm('f-signup','Create account',true)}</div>`;return}
+  const me=CLOUD.me&&CLOUD.me.club,clubs=A.clubs.map(id=>`<li><b>${escA(clubName(id))}</b>${id===me?'<span class="tag">Managing here</span>':`<button class="sm" data-mclub="${escA(id)}">Manage on this device</button>`}<a href="#${escA(id)}">Lineup</a></li>`).join('');
+  box.innerHTML=`<div class="panel"><h2>${A.username?'@'+escA(A.username):'This device'}</h2>
+      ${A.username?`<p>You are logged in. Every device where you log in as <b>${escA(A.username)}</b> manages your clubs without the code.</p>`
+        :`<p>This device was verified with a club code but has no username yet. Choose one to log in on your other devices without the code.</p>${userForm('f-signup','Save username and password',true)}`}
+      ${clubs?`<h3 class="ah">Your clubs</h3><ul class="myclubs">${clubs}</ul>`:'<p><b>Enter your club’s Manager Access Code below.</b> You only do this once for your account.</p>'}
+      ${A.removed.length?`<p class="msg err">The administrator removed your access to ${A.removed.map(c=>escA(clubName(c))).join(', ')}.</p>`:''}
+      <h3 class="ah">${clubs?'Add another club':'Verify your club'}</h3>
+      <form id="f-code"><label>Club<select name="c" required>${clubOpts(A.clubs.concat(A.removed),CLOUD.pick||cur)}</select></label><label>Manager Access Code<input name="k" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" required></label><button class="pri" ${CLOUD.busy?'disabled':''}>Verify club</button></form>
+      ${msg}<div class="row2" style="margin-top:10px"><button id="b-out">Log out on this device</button></div>
+      ${A.username?'':'<p class="sub">Without a username, logging out means entering the club code again on this device.</p>'}</div>
+    <div class="panel"><h2>Play a friend online</h2>${!me?'<p>Verify your club first.</p>':window.__ON&&ON.s&&ON.s.lobby&&!['COMPLETED','CANCELLED'].includes(ON.s.lobby.status)?`<p>You are in lobby <b>${escA(ON.s.lobby.code)}</b>.</p><div class="row2"><a class="pri" href="#play" style="display:inline-block;text-decoration:none">Open lobby</a></div>`
+      :`<p>Create a match and send the code to a friend, or join a friend’s match with their code.</p><div class="row2"><button class="pri" id="ac-create">CREATE MATCH</button></div><form id="ac-join" class="row2" style="margin-top:8px"><input name="c" maxlength="8" placeholder="CODE" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" style="width:9em;text-transform:uppercase;letter-spacing:.15em;font-weight:700"><button>JOIN MATCH</button></form>`}</div>
+    ${A.admin?admHTML():''}`;
+  if(A.admin&&!CLOUD.adm)admLoad()}
 window.drawAccount=drawAccount;
-document.addEventListener('click',e=>{if(e.target.closest('#b-out')){CLOUD.me=null;ON.s=null;ON.view=null;try{localStorage.removeItem('hypo-manager')}catch(err){}say2('Logged out on this device.',1);cloudStatus()}});
-document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='f-code')return;e.preventDefault();const club=f.elements.c.value,code=f.elements.k.value.trim().toUpperCase();CLOUD.pick=club;CLOUD.typed=code;
-  CLOUD.busy=true;CLOUD.err=CLOUD.msg='';drawAccount();const r=await api({action:'login',club,code});CLOUD.busy=false;
-  if(!r||!r.ok){say2((r&&r.error)||'Could not log in');return}
-  CLOUD.typed='';CLOUD.me={club,code};try{localStorage.setItem('hypo-manager',JSON.stringify(CLOUD.me))}catch(err){}
-  // the club's saved lineup comes down; if it has none online yet, this device's lineup goes up
-  const rows=await cloudPull();if(!rows.some(x=>x.club_id===club)){const raw=localStorage.getItem(keyOf(club));if(raw)await api({action:'save',club,code,data:JSON.parse(raw)})}
-  say2('Logged in. You manage '+clubName(club)+' on this device.',1);cloudStatus();if(window.__ON){ponPoll();if(ON.pendJoin){location.hash='#play';tryPendingJoin()}}});
+// administrator: which accounts manage which clubs; remove or restore an account's access
+const admHTML=()=>{const L=CLOUD.adm;if(!L)return '<div class="panel"><h2>Administrator</h2><p>Loading…</p></div>';
+  const rows=L.map(v=>`<li class="${v.revoked_at?'rv':''}"><span><b>${escA(clubName(v.club))}</b> · ${v.username?'@'+escA(v.username):'<i>a device without a username</i>'}<small> since ${escA(new Date(v.verified_at).toLocaleDateString())}${v.revoked_at?' · removed':''}</small></span><button class="sm" data-adm="${v.revoked_at?'restore':'revoke'}" data-acc="${escA(v.account)}" data-club="${escA(v.club)}">${v.revoked_at?'Restore':'Remove access'}</button></li>`).join('');
+  return `<div class="panel"><h2>Administrator</h2><p>Accounts that manage each club. Removing access logs that account out of the club on every device, and its club code cannot bring it back: only you can restore it.</p><ul class="myclubs adm">${rows||'<li>No verified accounts yet.</li>'}</ul></div>`};
+const admLoad=async()=>{const j=await aapi({action:'admin',op:'list'});CLOUD.adm=j.ok?j.verified:[];drawAccount()};
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('#b-out')){const A=CLOUD.acct;if(A&&!A.username&&!confirm('This device has no username yet. After logging out you will need the club code again. Log out?'))return;
+    await aapi({action:'logout'});setAcct(null);if(window.__ON){ON.s=null;ON.view=null;hbSync()}say2('Logged out on this device. Your clubs stay verified on your account.',1);cloudStatus();return}
+  const m=t.closest('[data-mclub]');if(m){const club=m.dataset.mclub;if(!CLOUD.acct||!CLOUD.acct.clubs.includes(club))return;CLOUD.me={club};keepClub(club);if(window.__ON){ON.s=null;ON.view=null;ponPoll()}say2('You manage '+clubName(club)+' on this device now.',1);cloudStatus();return}
+  const a=t.closest('[data-adm]');if(a){const op=a.dataset.adm;if(op==='revoke'&&!confirm('Remove this account’s access to '+clubName(a.dataset.club)+'?'))return;
+    const j=await aapi({action:'admin',op,account:a.dataset.acc,club:a.dataset.club});if(j.ok){CLOUD.adm=j.verified;say2(op==='revoke'?'Access removed.':'Access restored.',1)}else say2(j.error||'Could not change it')}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!['f-login','f-signup','f-code'].includes(f.id))return;e.preventDefault();if(CLOUD.busy)return;
+  let body;if(f.id==='f-code'){const club=f.elements.c.value;CLOUD.pick=club;body={action:'verify',club,code:f.elements.k.value.trim().toUpperCase()}}
+  else body={action:f.id==='f-login'?'login':'signup',username:f.elements.u.value.trim(),password:f.elements.p.value};
+  CLOUD.busy=true;CLOUD.err=CLOUD.msg='';drawAccount();const j=await aapi(body);CLOUD.busy=false;
+  if(!j||!j.ok){say2((j&&j.error)||'Something went wrong. Try again');return}
+  setAcct(j);if(body.action==='verify'&&CLOUD.acct.clubs.includes(body.club)){CLOUD.me={club:body.club};keepClub(body.club)}
+  CLOUD.adm=null;await afterLogin();
+  say2(body.action==='verify'?clubName(body.club)+' is verified for your account. You manage it on this device and on every device where you log in.':body.action==='login'?'Logged in.':'Account ready.'+(CLOUD.acct.clubs.length?'':' Now verify your club with its code.'),1)});
 (async()=>{try{const r=await fetch('/api/config',{cache:'no-store'});const c=r.ok?await r.json():null;if(!c||!c.url||!c.key)throw new Error('no config');
   CLOUD.cfg=c;try{CLOUD.clubs=await rest('clubs?select=id,name,short&order=id')}catch(e){}
+  // a login from before accounts kept the club's code on this device: swap it for an account login once, then forget it
+  const old=savedClub();if(old&&old.code){const j=await aapi({action:'verify',club:old.club,code:old.code});if(j.ok){keepClub(old.club);setAcct(j)}else if(!j.net)keepClub(null);else keepClub(old.club)}
+  if(!CLOUD.ready){const j=await aapi({action:'me'});setAcct(j.ok?j:j.net?{net:1}:null)}
   await cloudPull();drawAccount();cloudStatus();ponPoll();tryPendingJoin();drawPlay();
-}catch(e){CLOUD.off=true;drawAccount();cloudStatus();drawPlay()}})();
+}catch(e){CLOUD.off=true;CLOUD.ready=true;drawAccount();cloudStatus();drawPlay()}})();
 // ---------- HYPO MATCH online: create/join a lobby, tactical room, READY, host starts, one shared live match ----------
 // Identity is the club code login above. Every request carries the club and its code; the server checks the code,
 // owns every change of state, and keeps each club's preparation hidden from the others until kick-off.
@@ -2853,7 +2905,7 @@ const SID=(()=>{try{let v=localStorage.getItem('hypo-sid');if(!v||!/^[a-z0-9]{8,
 const lapi=async(action,extra={})=>{if(!CLOUD.me)return {ok:false,error:'Log in as your club’s manager first'};
   // a request that hangs (weak mobile signal) is given up after a while, so it can never stop the page talking to the server
   const ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),action==='state'?9000:15000):0;
-  try{const r=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,club:CLOUD.me.club,code:CLOUD.me.code,sid:SID,...extra}),signal:ac?ac.signal:undefined});
+  try{const r=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,club:CLOUD.me.club,sid:SID,...extra}),signal:ac?ac.signal:undefined});
     const j=await r.json().catch(()=>null);return j||{ok:false,error:'The server could not be reached. Try again',net:1}}catch(e){return {ok:false,error:'No connection. Trying again…',net:1}}finally{clearTimeout(tm)}};
 const meId=()=>CLOUD.me&&CLOUD.me.club;
 const LBY=()=>ON.s&&ON.s.lobby;
@@ -2878,7 +2930,7 @@ const poll=async()=>{clearTimeout(ON.t);ON.t=null;if(!CLOUD.me||!CLOUD.cfg||docu
   ON.inPoll=ON.lastPoll=Date.now();
   try{const t0=Date.now(),j=await lapi('state',ON.view?{lobby:ON.view}:{}),t1=Date.now();
     if(j.ok){ON.fails=0;ON.polledAt=Date.now();syncClock(j.now,t0,t1);applyState(j)}
-    else{ON.fails++;if(/not right/.test(j.error||'')){CLOUD.me=null;try{localStorage.removeItem('hypo-manager')}catch(e){}ON.s=null}}
+    else{ON.fails++;if(j.relogin||/not right/.test(j.error||''))relogin(j.error)}
     drawPlay()}
   catch(e){console.error('poll',e)}
   finally{ON.inPoll=0;hbSync();const ms=pollMs(),again=ON.again;ON.again=false;clearTimeout(ON.t);ON.t=ms?setTimeout(poll,again?30:ON.fails?Math.min(8000,ms*(1+ON.fails)):ms):null}};
@@ -2890,7 +2942,7 @@ setInterval(()=>{if(!CLOUD.me||!CLOUD.cfg||document.hidden)return;const ms=pollM
 // is never mistaken for a manager who left. It stops as soon as the page is hidden (another app, locked screen).
 const HB={w:null,sig:''};
 function hbSync(){const on=!!(CLOUD.me&&CLOUD.cfg&&!document.hidden&&isActiveLobby());
-  const msg=on?{url:location.origin+'/api/lobby',body:{action:'beat',club:CLOUD.me.club,code:CLOUD.me.code,sid:SID}}:null,sig=msg?JSON.stringify(msg):'';
+  const msg=on?{url:location.origin+'/api/lobby',body:{action:'beat',club:CLOUD.me.club,sid:SID}}:null,sig=msg?JSON.stringify(msg):'';
   if(sig===HB.sig)return;HB.sig=sig;
   if(!HB.w){if(!on)return;try{HB.w=new Worker(URL.createObjectURL(new Blob(['let t=null;onmessage=e=>{clearInterval(t);t=null;const m=e.data;if(!m)return;const go=()=>fetch(m.url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(m.body)}).catch(()=>{});go();t=setInterval(go,3000)}'],{type:'text/javascript'})))}catch(e){HB.w=null;HB.sig='';return}}
   try{HB.w.postMessage(msg)}catch(e){}}
@@ -2921,7 +2973,7 @@ const applyState=j=>{
 const lact=async(action,extra={},after)=>{if(ON.busy)return;ON.busy=true;ON.msg='';drawPlay();
   const t0=Date.now(),j=await lapi(action,extra),t1=Date.now();ON.busy=false;
   if(j.ok){if(j.now)syncClock(j.now,t0,t1);if(j.lobby===null){ON.s=null;if(['leave','close'].includes(action))ON.view=null}else if(j.lobby)applyState(j);ON.err=false;after&&after(j)}
-  else{ON.msg=j.error||'Something went wrong';ON.err=true;if(j.other_device)ON.otherDev=true}
+  else{ON.msg=j.error||'Something went wrong';ON.err=true;if(j.other_device)ON.otherDev=true;if(j.relogin){relogin(j.error);return j}}
   drawPlay();drawMpCtl(true);ponPoll();return j};
 const toast=(m,err)=>{ON.msg=m;ON.err=!!err;drawPlay()};
 // ---- the room: your own editor, changes sent to the server as you make them ----
@@ -3230,7 +3282,7 @@ addEventListener('hashchange',route);route();
 <p><b>HYPO FC is an unofficial, non-commercial fan game made for fun among friends.</b> It is not affiliated with, endorsed by or sponsored by FIFA, EA SPORTS, any football league, club, players' union or professional player.</p>
 <p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are made up for this game and are not official. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
 <p>Tactics descriptions mention real teams and coaches only as football history.</p>
-<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. Your lineups are saved in your own browser. If you play online, your club, its setup, lobby chat messages and your network (IP) address are stored on our database. The address is kept to block repeated wrong login codes. Ask the site owner to delete your club and its data at any time.</p>
+<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. A HYPO account is a username and a password (stored only as a secure hash, never as the password itself); no email is needed. Your login is a cookie that only this site's server can read. Managers' lineups and tactics and online match results are saved on our database so they load on every device; without logging in, the game keeps your changes in this browser only. Online play also stores lobby chat messages and the network (IP) address of each login attempt, used to slow down password guessing. Club access codes are never stored in your browser. Ask the site owner to delete your account and its data at any time.</p>
 <p>3D graphics use three.js (MIT licence). Player models and movement clips are by Quaternius (Universal Base Characters and Universal Animation Library, CC0 public domain). Pose smoothing uses Daniel Holden's spring-damper (MIT licence). Fonts are Barlow and Barlow Condensed (SIL Open Font License) from Google Fonts.</p>
 <p>If you own something you think is used here unfairly, contact the site owner through the GitHub page and it will be changed or removed quickly.</p>
 </details>

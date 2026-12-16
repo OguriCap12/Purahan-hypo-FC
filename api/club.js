@@ -1,5 +1,6 @@
-// Manager login and saving, by club code only. The secret key stays on the server;
-// the database functions check the code (and limit wrong tries) on every call.
+// Saving a club's lineup online. The secret key stays on the server; the database checks on every call that the
+// HYPO account logged in on this device (cookie) manages the club (pages from before accounts send the club code).
+import { authOf, sameOrigin } from './_auth.js';
 const ok = v => typeof v === 'string' && v.length > 0 && v.length <= 60;
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -7,9 +8,12 @@ export default async function handler(req, res) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) return res.status(503).json({ ok: false, error: 'Online saving is not configured' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-  const { action, club, code, data } = b || {};
-  if (!['login', 'save'].includes(action) || !ok(club) || !/^[a-z0-9-]{2,24}$/.test(club) || !ok(code))
+  const { action, club, data } = b || {};
+  if (!['login', 'save'].includes(action) || !ok(club) || !/^[a-z0-9-]{2,24}$/.test(club))
     return res.status(400).json({ ok: false, error: 'Bad request' });
+  if (!sameOrigin(req)) return res.status(403).json({ ok: false, error: 'Not allowed' });
+  const code = authOf(req, (b || {}).code);
+  if (!code) return res.status(200).json({ ok: false, relogin: true, error: 'Log in on the Manager page first' });
   if (action === 'save' && (!data || typeof data !== 'object' || JSON.stringify(data).length > 20000))
     return res.status(400).json({ ok: false, error: 'Lineup too large or missing' });
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '?').split(',')[0].trim().slice(0, 64);

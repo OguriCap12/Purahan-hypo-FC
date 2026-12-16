@@ -4,6 +4,7 @@
 // working out final results. It runs the same engine code as the page (api/_engine.js).
 import crypto from 'node:crypto';
 import { engine } from './_engine.js';
+import { authOf, sameOrigin } from './_auth.js';
 
 const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of play lasts 1.5 seconds; the clock stops for every cutscene
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
@@ -131,8 +132,12 @@ export default async function handler(req, res) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return res.status(503).json({ ok: false, error: 'Online play is not configured' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   b = b || {};
-  const { action, club, code } = b;
-  if (!ACTIONS.has(action) || !str(club, 24) || !/^[a-z0-9-]{2,24}$/.test(club) || !str(code)) return res.status(400).json({ ok: false, error: 'Bad request' });
+  const { action, club } = b;
+  if (!ACTIONS.has(action) || !str(club, 24) || !/^[a-z0-9-]{2,24}$/.test(club)) return res.status(400).json({ ok: false, error: 'Bad request' });
+  if (!sameOrigin(req)) return res.status(403).json({ ok: false, error: 'Not allowed' });
+  // who is asking: the HYPO account logged in on this device (cookie), or a club code from a page made before accounts
+  const code = authOf(req, b.code);
+  if (!code) return res.status(200).json({ ok: false, relogin: true, error: 'Log in on the Manager page first' });
   if (JSON.stringify(b).length > 30000) return res.status(413).json({ ok: false, error: 'Too large' });
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '?').split(',')[0].trim().slice(0, 64);
   // sid: this browser tab, so only one device at a time is in charge of a club
