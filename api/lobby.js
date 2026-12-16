@@ -27,6 +27,11 @@ export function cleanSetup(E, club, d) {
   const bench = Array.isArray(d.bench) ? d.bench.filter(v => v !== null) : [];
   if (bench.length !== rest.length || !bench.every(isP) || !rest.every(i => bench.includes(i)))
     return { error: 'Every player who is not starting must be a substitute' };
+  // the goal must be kept by a goalkeeper, and a goalkeeper cannot start outfield
+  const isGK = i => t.players[i][2] === 'GK' || ((t.alt || {})[t.players[i][0]] || '').split(' ').includes('GK');
+  const gi = E.F[d.f].slots.findIndex(x => x.p === 'GK');
+  if (gi >= 0 && !isGK(d.xi[gi])) return { error: 'Put your goalkeeper in goal before pressing READY' };
+  if (d.xi.some((pid, i) => i !== gi && isGK(pid))) return { error: 'A goalkeeper cannot start in an outfield position' };
   const s = { t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice() };
   if (d.tx && typeof d.tx === 'object') { s.tx = E.txFix(d.tx); if (d.txc) s.txc = 1; }
   for (const k of ['cap', 'pk', 'fk', 'ck']) if (d[k] != null) { if (!isP(d[k])) return { error: 'Choose a player from your squad' }; s[k] = d[k]; }
