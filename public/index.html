@@ -1291,7 +1291,20 @@ const kick=(p,t=0)=>{const b=C3(p,0,.45),s=C3(p,.45,.62),f2=C3(p,.62,1);
   const f=p<.45?lerp(.1,-.7,b):p<.62?lerp(-.7,1.25,s):lerp(1.25,1.45,f2),k=p<.45?lerp(.3,1.55,b):p<.62?lerp(1.55,.12,s):lerp(.12,.4,f2);
   return {t,lean:p<.62?.08:-.12,twist:lerp(.25,-.25,C3(p,.3,.8)),L:{f:.18,ab:.08,k:.35},R:{f,ab:.05,k,a:.5},la:{f:.2,ab:1.05,e:.5},ra:{f:-.3,ab:.55,e:.4}}};
 const argue=t=>({t,lean:.12,nod:Math.sin(t*6)*.1,L:{f:.1,k:.12},R:{f:-.1,k:.12},la:{f:.95+Math.sin(t*8)*.35,ab:.35,e:1.1+Math.sin(t*8)*.4,r:.8},ra:{f:.95+Math.sin(t*8+1.8)*.35,ab:.35,e:1.1+Math.sin(t*8+1.8)*.4,r:.8}});
-const handsHead=t=>({t,nod:.25,la:{f:2.3,ab:.5,e:2.05},ra:{f:2.3,ab:.5,e:2.05}});
+const handsHead=t=>({t,nod:.25,la:{f:2.3,ab:.5,e:2.05},ra:{f:2.3,ab:.5,e:2.05},hand:{r:'open',l:'open'},reach:{r:[-.02,.17,.07],l:[-.02,.17,-.07]}});
+// touchline gestures for managers (hands placed with arm IK on the detailed bodies)
+const MGP={
+  fold:t=>({...stand(t),la:{f:.7,ab:.2,e:1.9},ra:{f:.7,ab:.2,e:1.9},reach:{r:[.15,-.37,-.11],l:[.17,-.4,.11]}}),
+  // slow, sarcastic clapping (rate: claps a second)
+  clap:(t,rate=1.6)=>{const c=Math.abs(Math.sin(t*Math.PI*rate));return {...stand(t),nod:-.05,la:{f:1,ab:.3,e:1.6},ra:{f:1,ab:.3,e:1.6},hand:{r:'open',l:'open'},reach:{r:[.36,-.42,.025+.14*c],l:[.36,-.42,-.025-.14*c]}}},
+  // a hand held high as if showing a card to the official
+  card:t=>({t,lean:.12,nod:-.12,ra:{f:2.6,ab:.2,e:.3},la:{f:.4,ab:.3,e:.5},hand:{r:'open'},reach:{r:[.3,.3,.14+.03*Math.sin(t*9)]}}),
+  // arms thrown wide, palms up: disbelief
+  wide:t=>({t,lean:-.06,nod:-.22,hip:.03,la:{f:.5,ab:1.2,e:.5},ra:{f:.5,ab:1.2,e:.5},hand:{r:'open',l:'open'},reach:{r:[.3,-.3+.04*Math.sin(t*5),.55],l:[.3,-.3+.04*Math.sin(t*5),-.55]}}),
+  // both hands cupped round the mouth, shouting instructions
+  cup:t=>({...stand(t),lean:.14,nod:-.18,la:{f:1,ab:.3,e:2},ra:{f:1,ab:.3,e:2},hand:{r:'open',l:'open'},reach:{r:[.13,-.02,.075],l:[.13,-.02,-.075]}}),
+  // pointing hard at something (the pitch, the official)
+  point:t=>({t,lean:.15,nod:-.1,ra:{f:1.6,ab:.15,e:.05},la:{f:.3,ab:.4,e:.5},hand:{r:'point'},reach:{r:[.6,-.2+.05*Math.sin(t*8),.22]}})};
 const keeperSet=t=>({t,hip:.12,lean:.3,L:{f:.35,ab:.2,k:.65},R:{f:.35,ab:.2,k:.65},la:{f:.5,ab:.55,e:.5},ra:{f:.5,ab:.55,e:.5},nod:-.25});
 const keeperDive=(p,dz,yaw,t)=>{const th=1.3*dz*Math.cos(yaw)*ease(p);return {t,rot:RX(th),piv:[0,.93,0],y:Math.sin(p*Math.PI)*.45+p*.15,L:{f:.25,k:.4},R:{f:.1,k:.25},la:{f:.25,ab:2.9,e:.1},ra:{f:.25,ab:2.9,e:.1},noblob:1}};
 const wallP=(t,j=0)=>({t,y:j,la:{f:.55,ab:.15,e:1.9},ra:{f:.55,ab:.15,e:1.9},nod:.1});
@@ -2573,7 +2586,7 @@ const cineTaunt=(S,k,t)=>{const kit=KIT[S.side],ok=KIT[1-S.side],gkk=GKK[1-S.sid
   if(S.gk&&S.gk.n){const up=C3(t,T1+.9,T1+1.6),gz=34+sg*1.1;A.push({x:104.3,z:gz,yaw:Math.PI,K:gkk,P:up<1&&!S.from?{t,rot:RX(-1.45*sg*(1-up)),piv:[0,0,0],y:.12*(1-up),noblob:1,la:{f:.4,ab:1.6,e:.4},ra:{f:.4,ab:1.6,e:.4}}:{...argue(t),lean:.15},o:{name:S.gk.n,num:S.gk.o,ph:7}})}
   // the taunted side's manager loses it on the touchline
   const tE=(S.dur||6800)/1000,tM=tE-1.35,mo=S.mgrs&&S.mgrs[1-S.side];
-  if(mo&&t>tM-.2){const b=BENCH[1-S.side],mx=b[0]+(S.side?1.6:-1.6),e2=t-tM,s2=Math.sin(t*6);A.push({x:mx,z:69.4,yaw:-Math.PI/2,K:MGRK,P:e2<.5?{...handsHead(t),lean:.15}:{t,lean:.22,la:{f:1.2+.45*s2,ab:.2,e:1.9},ra:{f:1.4,ab:.25,e:.05+.3*Math.max(0,-s2)},nod:-.25},o:{name:mo,ph:32}})}
+  if(mo&&t>tM-.2){const b=BENCH[1-S.side],mx=b[0]+(S.side?1.6:-1.6),e2=t-tM,s2=Math.sin(t*6);A.push({x:mx,z:69.4,yaw:-Math.PI/2,K:MGRK,P:e2<.45?{...handsHead(t),lean:.15}:e2<.9?MGP.wide(t):MGP.card(t+s2*0),o:{name:mo,ph:32}})}
   const ball=S.from?null:{p:t<T1?[Math.min(106.5,105.3+t*2),Math.max(.11,1.2-t*t*4.9),34+sg*1.6]:[106.4,.11,34+sg*1.6],spin:t*10,net:t<T1?Math.max(0,1-t*1.4):0,hit:[34+sg*1.6,1.2]};
   const shots=[];if(!S.from)shots.push({a:0,b:T1,from:{p:[109.4,1.4,34+sg*.6],t:[101,1,34+sg*1.2],fov:.9}});
   const rd=vnrm([end[0]-st0[0],0,end[1]-st0[1]]),hd=()=>[sc0.x,1.45,sc0.z];
@@ -2686,7 +2699,7 @@ const cineFT=(S,k,t)=>{const A=[],W=S.win,L0=W==null?null:1-W;
       if(mg[wi]){let P=t>6.8?{t,y:jumpY((t-6.8)%.8,1.6)*.5,la:{f:2.75,ab:.3,e:.15},ra:{f:2.75,ab:.3,e:.15},nod:-.3}:{...stand(t),la:{f:.6,ab:.3,e:1.2},ra:{f:.6,ab:.3,e:1.2}},q=mw;
         if(mocOn()&&t>6.6){const m=mocAt('celpump',mw,-Math.PI/2,mg[wi],t-6.6,C3(t,6.6,6.9));q=[m.x,m.z];P={...P,mc:m.mc}}
         A.push({x:q[0],z:q[1],yaw:-Math.PI/2,K:MGRK,P,o:{name:mg[wi],ph:41}})}
-      if(mg[lo])A.push({x:ml[0],z:ml[1],yaw:-Math.PI/2,K:MGRK,P:t>7.6?{...stand(t),la:{f:.95,ab:.2,e:1.7+.25*Math.max(0,Math.sin(t*8))},ra:{f:.95,ab:.2,e:1.7+.25*Math.max(0,Math.sin(t*8+1))}}:{...handsHead(t),lean:.15},o:{name:mg[lo],ph:42}})}}
+      if(mg[lo])A.push({x:ml[0],z:ml[1],yaw:-Math.PI/2,K:MGRK,P:t>7.6?MGP.clap(t,2.2):{...handsHead(t),lean:.15},o:{name:mg[lo],ph:42}})}}
   const wl=W==null?null:A.filter((a,i)=>i>0&&S.spots[W].some(q=>q.n===a.o.name)),p0=S.spots[0][0],p1=S.spots[1][0],hp=p0&&p1?[(p0.x+p1.x)/2,(p0.z+p1.z)/2]:[52.5,34];
   const shots=[{a:0,b:1.8,from:{p:[ref[0]+3.2,1.55,ref[1]+2.4],t:[ref[0],1.75,ref[1]],fov:.55}},
     W==null?{a:1.8,b:4.4,lag:1,from:{p:[hp[0]+2.8,1.7,hp[1]-2.6],t:[hp[0],1.35,hp[1]],fov:.62},to:{p:[hp[0]+1.6,1.6,hp[1]-3.4],t:[hp[0],1.35,hp[1]]}}:{a:1.8,b:4.2,tags:1,lag:1,from:{p:[G[0]-9,3.2,G[1]+9],t:[G[0],1,G[1]],fov:.8}},
@@ -2705,16 +2718,16 @@ const cineDrama=(S,k,t)=>{const A=[],sd=S.side,b=BENCH[sd],o=BENCH[1-sd],m=[b[0]
   if(S.kind==='late'){// the team that scored: manager runs along the touchline, fist pumping
     const w=C3(t,.6,2.4);x=m[0]+(sd?-1:1)*4*w;P=w<1&&t>.6?{...run(t*11,.9,t),ra:{f:2.6,ab:.3,e:.3}}:celSolo('fist',t,t,1);yaw=w<1&&t>.6?(sd?Math.PI:0):-Math.PI/2;
     if(mocOn()&&t>2.3){const mm=mocAt('celleap',[m[0]+(sd?-1:1)*4,m[1]],-Math.PI/2,S.mgr,t-2.3,C3(t,2.3,2.5)*(1-C3(t-2.3,MOC.celleap.dur-.5,MOC.celleap.dur)));x=mm.x;z=mm.z;P={...P,mc:mm.mc}}}
-  else if(v==='head'){P=t<1.4?{...handsHead(t),lean:.2}:t<3.2?{t,hip:.45,lean:.55,nod:.6,L:{f:1.2,k:1.6},R:{f:1.1,k:1.55},la:{f:2.1,ab:.5,e:2.2},ra:{f:2.1,ab:.5,e:2.2}}:(()=>{const w=C3(t,3.2,6);x=lerp(m[0],b[0],w);z=lerp(m[1],b[1]-.2,w);yaw=Math.atan2(b[1]-m[1],0)+(w>=1?Math.PI:0);return w<1?{...walk(t*4,.6,t),nod:.4}:{t,hip:.5,lean:.2,nod:.35,L:{f:1.45,k:1.45},R:{f:1.45,k:1.45},la:{f:.9,ab:.2,e:1.6},ra:{f:.9,ab:.2,e:1.6}}})()}
-  else if(v==='kick'){P=t<1?stand(t):t<1.7?kick(C3(t,1,1.7),t):t<3.4?{t,la:{f:.6,ab:1.5,e:.3},ra:{f:.6,ab:1.5,e:.3},lean:-.15,nod:-.25}:(()=>{yaw=Math.PI/2;return {...walk(t*4,.7,t),nod:.3}})();if(t>=3.4)z=m[1]+(t-3.4)*.9}
-  else if(v==='shout'){const s=Math.sin(t*6);P={t,lean:.2,la:{f:1.2+.4*s,ab:.2,e:1.9},ra:{f:1.2+.4*s,ab:.2,e:1.9},nod:-.2};if(t>2.6)P={t,lean:.15,ra:{f:1.9,ab:.2,e:0},la:{f:.4+.8*Math.max(0,s),ab:.8,e:.4}}}
+  else if(v==='head'){P=t<1.4?{...handsHead(t),lean:.2}:t<3.2?{t,hip:.45,lean:.55,nod:.6,L:{f:1.2,k:1.6},R:{f:1.1,k:1.55},la:{f:2.1,ab:.5,e:2.2},ra:{f:2.1,ab:.5,e:2.2},hand:{r:'open',l:'open'},reach:{r:[-.04,.15,.08],l:[-.04,.15,-.08]}}:(()=>{const w=C3(t,3.2,6);x=lerp(m[0],b[0],w);z=lerp(m[1],b[1]-.2,w);yaw=Math.atan2(b[1]-m[1],0)+(w>=1?Math.PI:0);return w<1?{...walk(t*4,.6,t),nod:.4}:{t,hip:.5,lean:.2,nod:.35,L:{f:1.45,k:1.45},R:{f:1.45,k:1.45},la:{f:.9,ab:.2,e:1.6},ra:{f:.9,ab:.2,e:1.6}}})()}
+  else if(v==='kick'){P=t<1?stand(t):t<1.7?kick(C3(t,1,1.7),t):t<3.4?MGP.wide(t):(()=>{yaw=Math.PI/2;return {...walk(t*4,.7,t),nod:.3}})();if(t>=3.4)z=m[1]+(t-3.4)*.9}
+  else if(v==='shout'){P=t<1.7?MGP.cup(t):t<2.7?MGP.wide(t):MGP.point(t)}
   else{// argues with the fourth official, then turns away
     yaw=Math.atan2(0,52.5-m[0])+(t>4.2?Math.PI:0);x=lerp(m[0],52.5+(sd?1.1:-1.1),C3(t,.3,1.3));const s=Math.sin(t*5);
-    P=t<1.3?walk(t*5,.8,t):t<4.2?{t,lean:.12,twist:.2*s,ra:{f:1.7,ab:.15,e:.05},la:{f:.5,ab:1.2+.3*s,e:.3},nod:-.15}:{...walk(t*4,.6,t),nod:.35};if(t>4.2)x+=(sd?1:-1)*(t-4.2)*.9;
+    P=t<1.3?walk(t*5,.8,t):t<2.2?MGP.wide(t):t<3.2?MGP.card(t):t<4.2?{...MGP.point(t),twist:.2*s}:{...walk(t*4,.6,t),nod:.35,la:{f:2.3,ab:.5,e:2.05},ra:{f:2.3,ab:.5,e:2.05},hand:{r:'open',l:'open'},reach:{r:[-.02,.17,.07],l:[-.02,.17,-.07]}};if(t>4.2)x+=(sd?1:-1)*(t-4.2)*.9;
     A.push({x:52.5,z:69.5,yaw:sd?0:Math.PI,K:REF,P:{...stand(t),la:{f:1.2,ab:.3,e:.2},ra:{f:1.2,ab:.3,e:.2}},o:{name:'Fourth official'}})}
   A.unshift({x,z,yaw,K:MGRK,P,o:{name:S.mgr||'Manager'}});
   // the other manager, calm, a few metres away; subs on the bench
-  A.push({x:o[0],z:69.4,yaw:-Math.PI/2,K:MGRK,P:S.kind==='late'?{...handsHead(t),lean:.1}:{...stand(t),la:{f:1.1,ab:.15,e:1.7},ra:{f:1.1,ab:.15,e:1.7}},o:{name:S.mgr2||'Manager'}});
+  A.push({x:o[0],z:69.4,yaw:-Math.PI/2,K:MGRK,P:S.kind==='late'?{...handsHead(t),lean:.1}:MGP.fold(t),o:{name:S.mgr2||'Manager'}});
   (S.bench||[]).slice(0,3).forEach((n,i)=>{const jump=S.kind==='late';A.push({x:b[0]-1.2+i*1.2,z:b[1]+.35,yaw:-Math.PI/2,K:KIT[sd],P:jump&&t>.8?{t,y:jumpY((t+i*.2)%.8,2),la:{f:2.8,ab:.4,e:.2},ra:{f:2.8,ab:.4,e:.2}}:{t,hip:.5,lean:.1,L:{f:1.5,k:1.55},R:{f:1.5,k:1.55},la:{f:.6,ab:.15,e:1.3},ra:{f:.6,ab:.15,e:1.3}},o:{name:n,ph:i+3}})});
   const mg=A[0],shots=[{a:0,b:2.4,tags:1,lag:1,from:{p:()=>[mg.x+(sd?-3:3),1.7,mg.z-5.2],t:()=>[mg.x,1.3,mg.z],fov:.62}},{a:2.4,b:4.4,lag:1,from:{p:()=>[mg.x+.9,1.75,mg.z-1.9],t:()=>[mg.x,1.65,mg.z],fov:.5}},{a:4.4,b:20,lag:1,from:{p:()=>[mg.x+(sd?4:-4),2.2,mg.z-7],t:()=>[mg.x,1.2,mg.z],fov:.7}}];
   const cam=DIRECTOR.at(shots,t),why=S.kind==='rout'?`${S.margin} goals down`:S.kind==='reds'?'A second red card for his team':S.kind==='late'?`${S.min}' late drama`:'';
