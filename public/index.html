@@ -1994,9 +1994,35 @@ const hqPlayer=T=>{const H=hqBuild(T),B=H.B;
       const sw=Math.sin(t*7+(P.ph||0))*.25;pjs[0].rotation.set(sw*.6,0,.9);pjs[1].rotation.set(sw*.4,0,-.45);pjs[2].rotation.set(sw*.3,0,-.25);root.updateMatrixWorld(true)}};
   return P};
 // one frame of a detailed body: back to rest, then the recorded clip for the parts that are just walking, jogging,
-// sprinting or standing, then the cutscene's own pose for everything else, then a short spring so switching between
-// the two never jumps
+// sprinting or standing, then the cutscene's own pose for everything else, then any recorded move on top, then dead
+// blending so switching between them never jumps
 const SK_LEGS=new Set(['pelvis','spine','hipL','kneeL','ankL','hipR','kneeR','ankR']),SK_ALL=new Set([...SK_LEGS,'shdL','elL','shdR','elR']);
+// Dead blending (Daniel Holden, "Dead Blending", theorangeduck.com, 2023): when the target pose changes source (another
+// clip, a recorded move starting or ending, a different cutscene pose) or jumps further in one frame than its own
+// motion explains, the last shown pose keeps moving with its velocity (which dies away, half-life 70 ms) and is
+// crossfaded into the new pose over 0.24 s with a smoothstep. Between transitions the target is shown exactly.
+const DB={dur:.24,hl:.07,thr:.3,pthr:.07,wmax:28};
+const qmDead=(T,Q,key,sig,dt)=>{const b=Q.bones,n=b.length,pi=Q.M.B.pelvis;let D=Q.db;
+  if(!D||Q.pk!==key){Q.pk=key;Q.db={o:b.map(x=>x.quaternion.clone()),w:b.map(()=>new T.Vector3()),t:b.map(x=>x.quaternion.clone()),tw:b.map(()=>new T.Vector3()),tp:b[pi].position.clone(),tv:new T.Vector3(),s:b.map(()=>new T.Quaternion()),sw:b.map(()=>new T.Vector3()),op:b[pi].position.clone(),v:new T.Vector3(),sp:new T.Vector3(),sv:new T.Vector3(),e:9,sig,q:new T.Quaternion(),q2:new T.Quaternion(),u:new T.Vector3(),u2:new T.Vector3()};return}
+  const q=D.q,q2=D.q2,u=D.u,u2=D.u2;
+  // rotate quaternion a by angular velocity w (rad/s) over time h, into r
+  const adv=(a,w,h,r)=>{const m=w.length();if(m<1e-6)return r.copy(a);u2.copy(w).divideScalar(m);return r.setFromAxisAngle(u2,m*h).multiply(a)};
+  // a jump is a break in the target's own motion (not a gap between it and what is shown)
+  const angv=(a,c,out)=>{q.copy(a).multiply(q2.copy(c).invert());if(q.w<0){q.x=-q.x;q.y=-q.y;q.z=-q.z;q.w=-q.w}const g=2*Math.acos(Math.min(1,q.w)),sn=Math.sqrt(Math.max(0,1-q.w*q.w));
+    if(sn>1e-6)out.set(q.x/sn,q.y/sn,q.z/sn).multiplyScalar(Math.min(DB.wmax,g/dt));else out.set(0,0,0)};
+  const sigJ=sig!==D.sig;let jump=sigJ;D.sig=sig;const thr=DB.thr+3*dt,auto=D.e>.12;
+  for(let i=0;i<n;i++){const bq=b[i].quaternion;if(!jump&&auto){adv(D.t[i],D.tw[i],dt,q);if(q.angleTo(bq)>thr)jump=true}}
+  if(!jump&&auto&&u.copy(D.tp).addScaledVector(D.tv,dt).distanceTo(b[pi].position)>DB.pthr+dt)jump=true;
+  for(let i=0;i<n;i++){const bq=b[i].quaternion;if(jump)D.tw[i].set(0,0,0);else angv(bq,D.t[i],D.tw[i]);D.t[i].copy(bq)}
+  if(jump)D.tv.set(0,0,0);else D.tv.subVectors(b[pi].position,D.tp).divideScalar(dt);D.tp.copy(b[pi].position);
+  if(jump){for(let i=0;i<n;i++){D.s[i].copy(D.o[i]);D.sw[i].copy(D.w[i])}D.sp.copy(D.op);D.sv.copy(D.v);D.e=0}
+  D.e+=dt;const blend=D.e<DB.dur,k=blend?(x=>x*x*(3-2*x))(D.e/DB.dur):1,dk=Math.exp(-dt*Math.LN2/DB.hl);
+  for(let i=0;i<n;i++){const bq=b[i].quaternion;
+    if(blend){D.sw[i].multiplyScalar(dk);adv(D.s[i],D.sw[i],dt,q2);D.s[i].copy(q2);bq.copy(q2.slerp(bq,k))}
+    // velocity of what is shown, carried into the next transition
+    angv(bq,D.o[i],D.w[i]);D.o[i].copy(bq)}
+  const bp=b[pi].position;if(blend){D.sv.multiplyScalar(dk);D.sp.addScaledVector(D.sv,dt);bp.lerpVectors(D.sp,bp,k)}
+  D.v.subVectors(bp,D.op).divideScalar(dt);if(D.v.length()>8)D.v.setLength(8);D.op.copy(bp)};
 const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[i].position.copy(Q.rest[i][0]);b[i].quaternion.copy(Q.rest[i][1])}
   const g=P.g,ok=g&&!P.rot&&(P.hip||0)<=.12&&(P.y||0)<=.2&&Q.acts[g.k],legs=ok&&P.L===g.L&&P.R===g.R,arms=legs&&P.la===g.la&&P.ra===g.ra;let skip=null;
   for(const k in Q.acts)Q.acts[k].weight=0;
@@ -2005,10 +2031,9 @@ const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[
     Q.mixer.update(0);skip=arms?SK_ALL:SK_LEGS}
   Q.o.updateMatrixWorld(true);qmSync(T,a,skip);
   const mc=P.mc,mw=mc?Math.max(0,Math.min(1,mc.w==null?1:mc.w)):0;if(!(mw>0&&qmMoc(T,a,mc,mw))&&Q.card)Q.card.visible=false;
-  // smoothing: every bone eases toward this frame's pose (about 40 ms), except right after a cut
-  const dt=Math.min(.05,CINE.dt||.016),k=1-(1-mw)*Math.exp(-dt*26);
-  if(Q.prev&&Q.pk===key){for(let i=0;i<b.length;i++){const p=Q.prev[i];p[1].slerp(b[i].quaternion,k);b[i].quaternion.copy(p[1]);p[0].lerp(b[i].position,k);b[i].position.copy(p[0])}}
-  else{Q.pk=key;Q.prev=b.map(x=>[x.position.clone(),x.quaternion.clone()])}
+  // dead blending: the pose is used as it is (no lag, fast swings land on time) until it jumps; then the body carries
+  // its own momentum out of the old movement and glides into the new one
+  qmDead(T,Q,key,(legs?g.k:'')+'|'+(skip?skip.size:0)+'|'+(mw>0?mc.k:''),Math.max(1e-3,Math.min(.1,CINE.dt||.016)));
   Q.o.updateMatrixWorld(true)};
 // level of detail: players far from the camera use the light body (they are a few pixels tall there)
 // key moments of each recorded move, in model units: tc = strike or catch time (s), at = striking foot or catching
