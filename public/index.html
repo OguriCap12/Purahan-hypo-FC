@@ -1901,7 +1901,8 @@ const qmPrep=(T,scene)=>{scene.updateMatrixWorld(true);let body=null;const hair=
   // hair: kept in the model's space, then hung on the head bone
   const headInv=sk.boneInverses[B['Head']];
   let rootQi=new T.Quaternion();scene.traverse(o=>{if(o.isBone&&o.name==='root')rootQi=o.getWorldQuaternion(new T.Quaternion()).invert()});
-  return {scene,body,hair,extra,B,s,map,reg,sreg,fwd,up,left,nf:toS3(zf,1),nb:toS3(zb,-1),headInv,footY:bp('foot_l').y*s,mats:{},rootQi}};
+  const faceH=fwd.clone().applyQuaternion(bq('Head').invert()).normalize();
+  return {scene,body,hair,extra,B,s,map,reg,sreg,fwd,up,left,nf:toS3(zf,1),nb:toS3(zb,-1),headInv,footY:bp('foot_l').y*s,mats:{},rootQi,faceH}};
 // recorded movement (Quaternius Universal Animation Library, CC0): idle, walk, jog, sprint. Only rotations are used,
 // plus the hips' bob, moved onto this body's own hip height. For each loop we find the moment the left foot is
 // furthest forward, so the clip can be played in step with the cutscene's own stride timing.
@@ -2061,6 +2062,22 @@ const qmReach=(T,Q,R)=>{const b=Q.bones,B=Q.M.B,V=Q.rv||(Q.rv=[0,1,2,3,4,5,6,7].
     const E2=S.clone().addScaledVector(dv,x).addScaledVector(pole,h);
     aim(U,E.clone().sub(S).normalize(),E2.clone().sub(S).normalize());
     const E3=L.getWorldPosition(new T.Vector3()),W3=H.getWorldPosition(new T.Vector3());aim(L,W3.sub(E3).normalize(),S.clone().addScaledVector(dv,d).sub(E3).normalize())}};
+// Head look-at: on the detailed bodies the head (60%) and neck (40%) turn toward the ball, within what a neck can do
+// (70 degrees either side of the body, 40 down, 30 up) and no faster than 6 radians a second, so a struck ball is
+// followed rather than snapped to. Recorded moves keep most of their own head motion. Skipped without a ball, and for
+// players lying down.
+const qmGaze=(T,Q,P,key,mw,dt)=>{const L=CINE.lookP;if(!L||P.rot||P.rag||P.noLook){Q.lk=null;return}
+  const b=Q.bones,B=Q.M.B,H=b[B.Head],N=b[B.neck_01];if(!H||!N)return;const V=Q.lv||(Q.lv=[0,1,2,3,4].map(()=>new T.Vector3())),q=Q.lq||(Q.lq=[0,1,2].map(()=>new T.Quaternion()));
+  Q.o.updateMatrixWorld(true);const hp=H.getWorldPosition(V[0]),cur=V[1].copy(Q.M.faceH).applyQuaternion(H.getWorldQuaternion(q[0])).normalize();
+  const fw=V[2].copy(Q.M.fwd).applyQuaternion(Q.o.getWorldQuaternion(q[1])).setY(0).normalize(),d=V[3].set(L[0]-hp.x,L[1]-hp.y,L[2]-hp.z);if(d.lengthSq()<.04){Q.lk=null;return}d.normalize();
+  // limits relative to the body
+  let yaw=Math.atan2(d.x*fw.z-d.z*fw.x,d.x*fw.x+d.z*fw.z),el=Math.asin(Math.max(-1,Math.min(1,d.y)));yaw=Math.max(-1.22,Math.min(1.22,yaw));el=Math.max(-.7,Math.min(.52,el));
+  const base=Math.atan2(fw.z,fw.x)-yaw;d.set(Math.cos(base)*Math.cos(el),Math.sin(el),Math.sin(base)*Math.cos(el));
+  // turning speed
+  if(!Q.lk||Q.lkKey!==key){Q.lk=cur.clone();Q.lkKey=key}const ang=Q.lk.angleTo(d),mx=6*dt;if(ang>mx){q[2].setFromUnitVectors(Q.lk,d);q[2].slerp(q[0].identity(),1-mx/ang);Q.lk.applyQuaternion(q[2]).normalize()}else Q.lk.copy(d);
+  const w=.7*(1-.6*mw);if(w<=0)return;const want=V[4].copy(cur).lerp(Q.lk,w).normalize(),D=q[2].setFromUnitVectors(cur,want);
+  const turn=(bone,frac)=>{const pw=bone.parent.getWorldQuaternion(q[0]),wq=bone.getWorldQuaternion(q[1]),dd=new T.Quaternion().slerp(D,frac);wq.premultiply(dd);bone.quaternion.copy(pw.invert().multiply(wq));bone.updateMatrixWorld(true)};
+  turn(N,.4);const cur2=V[1].copy(Q.M.faceH).applyQuaternion(H.getWorldQuaternion(q[0])).normalize();D.setFromUnitVectors(cur2,want);turn(H,1)};
 const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[i].position.copy(Q.rest[i][0]);b[i].quaternion.copy(Q.rest[i][1])}
   const g=P.g,ok=g&&!P.rot&&(P.hip||0)<=.12&&(P.y||0)<=.2&&Q.acts[g.k],legs=ok&&P.L===g.L&&P.R===g.R,arms=legs&&P.la===g.la&&P.ra===g.ra;let skip=null;
   for(const k in Q.acts)Q.acts[k].weight=0;
@@ -2070,6 +2087,7 @@ const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[
   Q.o.updateMatrixWorld(true);qmSync(T,a,skip);
   const mc=P.mc,mw=mc?Math.max(0,Math.min(1,mc.w==null?1:mc.w)):0;if(!(mw>0&&qmMoc(T,a,mc,mw))&&Q.card)Q.card.visible=false;
   if(P.reach)qmReach(T,Q,P.reach);
+  qmGaze(T,Q,P,key,mw,Math.max(1e-3,Math.min(.1,CINE.dt||.016)));
   // hand shapes for gestures: 'open' straightens every finger, 'point' only the index (the rest of the hand as it was)
   if(P.hand)for(const [sd,mode] of [['r',P.hand.r],['l',P.hand.l]]){if(!mode)continue;for(const f of mode==='point'?['index']:['index','middle','ring','pinky','thumb'])for(let j=1;j<=3;j++){const bi=Q.M.B[`${f}_0${j}_${sd}`];if(bi!=null)b[bi].quaternion.copy(Q.rest[bi][1])}}
   // dead blending: the pose is used as it is (no lag, fast swings land on time) until it jumps; then the body carries
@@ -2883,7 +2901,7 @@ CINE.render=(S,k,t)=>{
     CINE.fps=Math.round(1/CINE.ema)}
   const R0=Math.random;if(S.seed!=null)Math.random=mulberry32(S.seed);let F;try{F=S.type==='fk'?cineFK(S,k,t):S.type==='corner'?cineCorner(S,k,t):S.type==='pen'?cinePen(S,k,t):S.type==='foul'?cineFoul(S,k,t):S.type==='celebrate'?cineCelebrate(S,k,t):S.type==='ceremony'?cineCeremony(S,k,t):S.type==='ftcel'?cineFT(S,k,t):S.type==='drama'?cineDrama(S,k,t):S.type==='trophy'?cineTrophy(S,k,t):cineAdapt(S,k,t)}finally{Math.random=R0}
   if(CINE.trophy){CINE.trophy.visible=!!F.trophy;if(F.trophy){CINE.trophy.position.set(F.trophy.p[0],F.trophy.p[1],F.trophy.p[2]);CINE.trophy.rotation.y=F.trophy.ry||0}}
-  const cs=F.cam;
+  CINE.lookP=F.ball&&F.ball.p?F.ball.p:null;const cs=F.cam;
   // tracking shots follow their subject with a short lag, like a camera operator; cuts snap
   if(cs.lag){const lg=CINE.lag;if(lg&&lg.s===S._id&&lg.i===cs.idx){const a=1-Math.exp(-dt*5);for(let j=0;j<3;j++){lg.t[j]+=(cs.t[j]-lg.t[j])*a}cs.t=lg.t.slice()}else CINE.lag={s:S._id,i:cs.idx,t:cs.t.slice()}}else CINE.lag=null;
   cam.fov=cs.fov*180/Math.PI;cam.updateProjectionMatrix();cam.position.set(cs.p[0],Math.max(.28,cs.p[1]),cs.p[2]);cam.lookAt(cs.t[0],cs.t[1],cs.t[2]);
