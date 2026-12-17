@@ -837,6 +837,17 @@ const playMatch=(A0,B0,o={})=>{
   const sendOff=(X,sd,p)=>{p.off=true};
   const SB=o.subs||[[],[]],on=(X,k)=>{const pid=X.sp&&X.sp[k];return pid==null?null:X.xi.find(p=>p.pid===pid&&!p.off)||null},tkSum=X=>X.xi.reduce((a,p)=>a+(p.off?0:p.tk||0),0);
   const goalTxt=(X,sc,as)=>`GOAL! ${sc.name} scores for ${X.t.name}${as?` (assist: ${as.name})`:''}`;
+  // Taunting ("ragebait"): after a goal the scorer sometimes celebrates in front of the opponents (a shush, hands cupped
+  // to the ears, a mask, a cold shiver, "calm down", a folded-arms stare). Late goals that level the match or put a
+  // team ahead bring it out more. Law 12 cautions a provocative or inflammatory celebration, so a taunt can be booked,
+  // and a booked taunt is a real yellow card (it counts towards a second yellow). Decided from its own random stream,
+  // so a match without a taunt plays out exactly as before.
+  const TR=mulberry32((seed^0x2545f491)>>>0);
+  const taunt=(X,sd,sc,m)=>{const g=ev[ev.length-1];if(!sc||sc.off||!g)return;const d=sd?gb-ga:ga-gb,big=m>=80&&(d===0||d===1),a=TR(),k=TR(),b=TR();
+    if(a>=(big?.35:.12))return;g.tn=1+Math.floor(k*6);if(b>=.35)return;
+    X.yc[sc.name]=(X.yc[sc.name]||0)+1;
+    if(X.yc[sc.name]>=2){ev.push({m,side:sd,k:'card',sp:1,two:1,taunt:1,pn:sc.name,pi:idx(X,sc),txt:`Second yellow for ${sc.name} for a provocative celebration. Sent off!`});sendOff(X,sd,sc)}
+    else ev.push({m,side:sd,k:'card',sp:1,taunt:1,pn:sc.name,pi:idx(X,sc),txt:`Yellow card for ${sc.name} for a provocative celebration`})};
   for(let m=1;m<=end;m++){
     // the managers' changes that start this minute
     for(const sd of [0,1]){const X=W[sd];
@@ -865,10 +876,10 @@ const playMatch=(A0,B0,o={})=>{
         if(type==='long'){const s2=pickAny(X,p=>p.role==='MID'&&p.v[1]>=70,R);if(s2)sc=s2}
         const fin=(sc.v[1]-75)/100,gkF=(MO.gkq-75)/100,pG=Math.min(.85,Math.max(.005,xg*(1+1.2*fin)*(1-1.1*gkF))),pOn=Math.max(pG+.08,Math.min(.85,.28+.6*xg+.6*fin)),r=R(),gk=O.xi.find(p=>!p.off&&p.role==='GK');
         if(r<pG){if(sd)gb++;else ga++;const t=R();
-          if(t<.08){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'pk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,box:1,txt:`Foul in the box by ${f.name} on ${sc.name}. Penalty!`});ev.push({m,side:sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} scores the penalty for ${X.t.name}`})}
-          else if(t<.13){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'fk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,txt:`Foul by ${f.name} on ${sc.name}. Free kick in a dangerous spot`});ev.push({m,side:sd,k:'fk',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} curls in a free kick for ${X.t.name}`})}
-          else if(type==='header'&&t<.5&&!nh.includes(sc.name)){const t0=pickAny(X,p=>p.role!=='GK'&&p!==sc,R)||sc,ck=on(X,'ck'),tk=ck&&ck!==sc?ck:t0;ev.push({m,side:sd,k:'corner',sp:1,g:1,res:'goal',pi:idx(X,sc),ti:idx(X,tk),ai:idx(X,tk),an:tk.name,txt:`GOAL! ${sc.name} heads in ${tk.name}'s corner for ${X.t.name}`})}
-          else{const as=type!=='long'&&R()<.8?pickAssist(X,sc,R):null;ev.push({m,side:sd,g:1,pi:idx(X,sc),ai:as?idx(X,as):-1,an:as?as.name:'',ct:type,xg:Math.round(xg*100)/100,txt:goalTxt(X,sc,as)})}}
+          if(t<.08){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'pk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,box:1,txt:`Foul in the box by ${f.name} on ${sc.name}. Penalty!`});ev.push({m,side:sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} scores the penalty for ${X.t.name}`});taunt(X,sd,tk,m)}
+          else if(t<.13){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'fk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,txt:`Foul by ${f.name} on ${sc.name}. Free kick in a dangerous spot`});ev.push({m,side:sd,k:'fk',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} curls in a free kick for ${X.t.name}`});taunt(X,sd,tk,m)}
+          else if(type==='header'&&t<.5&&!nh.includes(sc.name)){const t0=pickAny(X,p=>p.role!=='GK'&&p!==sc,R)||sc,ck=on(X,'ck'),tk=ck&&ck!==sc?ck:t0;ev.push({m,side:sd,k:'corner',sp:1,g:1,res:'goal',pi:idx(X,sc),ti:idx(X,tk),ai:idx(X,tk),an:tk.name,txt:`GOAL! ${sc.name} heads in ${tk.name}'s corner for ${X.t.name}`});taunt(X,sd,sc,m)}
+          else{const as=type!=='long'&&R()<.8?pickAssist(X,sc,R):null;ev.push({m,side:sd,g:1,pi:idx(X,sc),ai:as?idx(X,as):-1,an:as?as.name:'',ct:type,xg:Math.round(xg*100)/100,txt:goalTxt(X,sc,as)});taunt(X,sd,sc,m)}}
         else if(r<pOn){ev.push({m,side:sd,pi:idx(X,sc),k:'save',big:xg>=.16||R()<.12?1:0,ct:type,txt:`${sc.name} ${type==='header'?'heads':'shoots'}, but it's saved by ${gk?gk.name:'the keeper'}`});
 }
         else if(R()<.07)ev.push({m,side:sd,pi:idx(X,sc),k:'post',ct:type,txt:`${sc.name} hits the post!`});
@@ -887,7 +898,7 @@ const playMatch=(A0,B0,o={})=>{
         else if(q<.33){const s0=pickScorer(O,R),pk=on(O,'pk'),sh=pk||s0;if(sh){ev[ev.length-1].box=1;ev[ev.length-1].txt+='. Penalty!';
           // a chosen penalty taker who is a good finisher scores some penalties a random taker would miss; a good keeper saves more
           const gk=X.xi.find(p=>!p.off&&p.role==='GK'),gq=gk&&gk.gk?(gk.v[0]+gk.v[3])/2:60;
-          if(R()<Math.min(.92,Math.max(.55,.76+(sh.v[1]-80)/120+(pk?.03:0)-(gq-80)/150))){if(sd)ga++;else gb++;ev.push({m,side:1-sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(O,sh),txt:`GOAL! ${sh.name} scores the penalty for ${O.t.name}`})}
+          if(R()<Math.min(.92,Math.max(.55,.76+(sh.v[1]-80)/120+(pk?.03:0)-(gq-80)/150))){if(sd)ga++;else gb++;ev.push({m,side:1-sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(O,sh),txt:`GOAL! ${sh.name} scores the penalty for ${O.t.name}`});taunt(O,1-sd,sh,m)}
           else{const res=R()<.6?'save':'miss';ev.push({m,side:1-sd,k:'pen',sp:1,res,pi:idx(O,sh),txt:res==='save'?`${sh.name}'s penalty is saved!`:`${sh.name} blazes the penalty over!`})}}}
         // a bad tackle can injure the player who was fouled
         if(R()<.06&&!v.off){const vi=idx(O,v),bi=O.subs<3?O.bench.findIndex(b=>!b.gk):-1;let sub=null;
@@ -1058,7 +1069,7 @@ const nextAction=()=>{
     if(now<e.tm-500){const g=goalPt(e.side);const step=Math.min(10,Math.max(0,Math.abs(g.x-h.x)-16));say(`${nm2(h)} drives forward`,'drib');return newAct('drib',L.ball,{x:L.ball.x+(e.side?-step:step),y:L.ball.y+(PH/2-L.ball.y)*.35},600,()=>{})}
     L.done.add(e);L.plan=null;const g=goalPt(e.side),gk=opp.find(q=>q.p.role==='GK')||opp[0];
     const SH=(res,cb)=>()=>{L.next={type:'shot',side:e.side,name:nm2(h),res,done:cb}};
-    if(e.g){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return newAct('shot',L.ball,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,SH('goal',()=>{if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;$('feed').insertAdjacentHTML('afterbegin',evHTML(e));const as=L.lp&&L.lp.side===e.side&&L.lp.i!==L.hold?L.T2[e.side][L.lp.i]:null;pst(e.side,nm2(h),'g');if(as)pst(e.side,nm2(as),'a');say(`GOAL! ${nm2(h)} scores for ${tname(e.side)}${as?` (assist: ${nm2(as)})`:''}`,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm2(h)}}))}
+    if(e.g){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return newAct('shot',L.ball,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,SH('goal',()=>{if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;$('feed').insertAdjacentHTML('afterbegin',evHTML(e));const as=L.lp&&L.lp.side===e.side&&L.lp.i!==L.hold?L.T2[e.side][L.lp.i]:null;pst(e.side,nm2(h),'g');if(as)pst(e.side,nm2(as),'a');say(`GOAL! ${nm2(h)} scores for ${tname(e.side)}${as?` (assist: ${nm2(as)})`:''}`,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm2(h),taunt:e.tn||0}}))}
     if(e.k==='save'){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return newAct('shot',L.ball,{x:gk.x,y:gk.y},420,SH('save',()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));pst(1-e.side,nm2(gk),'sv');say(`Big save by ${nm2(gk)}!`,'save');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.pause=500}))}
     L.sh[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return newAct('shot',L.ball,{x:g.x,y:PH/2+(Math.random()<.5?-3.66:3.66)},420,SH('post',()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(`${nm2(h)} hits the post! Missed chance`,'miss');const d=opp.filter(q=>!q.off&&q.p.role==='DEF');const w=d[Math.floor(Math.random()*d.length)]||opp[1];L.poss=1-e.side;L.hold=opp.indexOf(w);L.ball={x:w.x,y:w.y}}))
   }
@@ -1155,7 +1166,7 @@ const setPiece=(L,e,ts)=>{
   if(e.k==='sub'){if(q)q.p=e.sub;say(e.txt,'info');startScene(L,{type:'sub',side:e.side,name:e.pn,sub:e.sub.name},ts);return}
   if(e.k==='inj'&&!e.severe){say(e.txt,'info');startScene(L,{type:'knock',side:e.side,name:e.pn},ts);return}
   if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');
-    const cs={type:'card',side:e.side,name:e.pn,red,two:e.two,done:()=>{if(red&&q){q.off=true;if(L.poss===e.side&&L.hold===e.pi){L.hold=nearestOn(X,L.ball)}}}};
+    const cs={type:'card',side:e.side,name:e.pn,red,two:e.two,taunt:e.taunt||0,done:()=>{if(red&&q){q.off=true;if(L.poss===e.side&&L.hold===e.pi){L.hold=nearestOn(X,L.ball)}}}};
     // sometimes tempers flare first (more likely for a red). Only for show: it changes nothing in the match.
     if(Math.random()<(red?.5:.25)){say(`Tempers flare after the foul! The players square up`,'def');startScene(L,{type:'brawl',side:e.side,name:e.pn,red},ts);L.next=cs}else startScene(L,cs,ts);return}
   if(e.k==='inj'){feed();say(e.txt,'lose');startScene(L,{type:'stretcher',side:e.side,name:e.pn,sub:e.sub&&e.sub.name,done:()=>{if(!q)return;if(e.sub){q.p=e.sub;say(`${e.sub.name} comes on for ${e.pn}`,'info');L.next={type:'sub',side:e.side,name:e.pn,sub:e.sub.name}}else{q.off=true;if(L.poss===e.side&&L.hold===e.pi)L.hold=nearestOn(X,L.ball)}}},ts);return}
@@ -1165,7 +1176,7 @@ const setPiece=(L,e,ts)=>{
     else{L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res==='goal'||e.res==='save')L.ot[e.side]++;say(`${nm} steps up for the ${e.k==='pen'?'penalty':'free kick'}`,'shot')}
     if(e.k==='corner'&&e.res!=='clear'){L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res!=='wide')L.ot[e.side]++}
     startScene(L,{type:e.k,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?nm2(tk):'',res:e.res,done:()=>{feed();
-      if(e.res==='goal'){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;pst(e.side,nm,'g');if(tk)pst(e.side,nm2(tk),'a');say(e.txt,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm,from:'sp'}}
+      if(e.res==='goal'){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;pst(e.side,nm,'g');if(tk)pst(e.side,nm2(tk),'a');say(e.txt,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm,from:'sp',taunt:e.tn||0}}
       else if(e.res==='clear'){say(e.txt,'def');const d=nearestOn(opp,{x:e.side?12:PW-12,y:PH/2});pst(1-e.side,nm2(opp[d]),'tk');L.poss=1-e.side;L.hold=d;L.ball={x:opp[d].x,y:opp[d].y}}
       else{if(e.res==='save')pst(1-e.side,nm2(gk),'sv');say(e.txt,e.res==='save'?'save':'miss');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.ball={x:gk.x,y:gk.y}}}},ts)}
 };
@@ -1463,7 +1474,7 @@ const scene3D=(S,k,t)=>{
     else human(51,34,0,REF,k<.1?stand(t):{t,ra:{f:3.05,ab:.15,e:.05},la:{f:1.25,ab:.35,e:.15},nod:-.05},{name:'Referee',card:k>.1?(red?'#e0262a':'#ffd23f'):null});
     human(pp[0],pp[1],yw,kit,pose,{name:S.name,num:S.o});
     if(m1.n){const go=C3(k,.15,.45),mp=[lerp(56.8,53.5,ease(go)),lerp(30.2,32.8,ease(go))];human(mp[0],mp[1],facing(mp,[51,34]),kit,go<1?run(t*11,1,t):k<.82?argue(t+1.3):handsHead(t),{name:m1.n,num:m1.o,ph:1})}
-    flush();banner(red?'RED CARD':'YELLOW CARD',red?'#ff4d4d':'#ffd23f',arg?`${S.name} argues with the referee`:red?(S.two?'Second yellow! ':'')+S.name+' is sent off':'Booked: '+S.name);return}
+    flush();banner(red?'RED CARD':'YELLOW CARD',red?'#ff4d4d':'#ffd23f',arg?`${S.name} argues with the referee`:S.taunt?(red?`Second yellow for taunting! ${S.name} is sent off`:`Booked for taunting: ${S.name}`):red?(S.two?'Second yellow! ':'')+S.name+' is sent off':'Booked: '+S.name);return}
   if(S.type==='stretcher'){
     const sx=k<.3?lerp(43,52.5,k/.3):k<.45?52.5:lerp(52.5,62,ease(C3(k,.45,1))),sz=34.95,sy=k<.3?.78:k<.36?lerp(.78,.2,C3(k,.3,.36)):k<.45?.2:k<.53?lerp(.2,.78,C3(k,.45,.53)):.78;
     const cxm=k<.45?52.5:sx;camSet(shk([cxm+.5,2,34+6.6],t),[cxm,.6,34.4],.8);world(t);
@@ -2023,6 +2034,20 @@ const qmDead=(T,Q,key,sig,dt)=>{const b=Q.bones,n=b.length,pi=Q.M.B.pelvis;let D
     angv(bq,D.o[i],D.w[i]);D.o[i].copy(bq)}
   const bp=b[pi].position;if(blend){D.sv.multiplyScalar(dk);D.sp.addScaledVector(D.sv,dt);bp.lerpVectors(D.sp,bp,k)}
   D.v.subVectors(bp,D.op).divideScalar(dt);if(D.v.length()>8)D.v.setLength(8);D.op.copy(bp)};
+// Hand placement for gestures: two-bone IK on the detailed body's arm puts the wrist at a spot measured from the head
+// in the player's own frame (forward, up, side; metres) - in front of the mouth for a shush, over the nose for a mask,
+// behind the ears. The elbow hangs down and slightly out. reach = {r: [f,u,s], l: [f,u,s], w: weight}
+const qmReach=(T,Q,R)=>{const b=Q.bones,B=Q.M.B,V=Q.rv||(Q.rv=[0,1,2,3,4,5,6,7].map(()=>new T.Vector3())),q=Q.rq||(Q.rq=[new T.Quaternion(),new T.Quaternion()]);
+  Q.o.updateMatrixWorld(true);const fw=V[0].copy(Q.M.fwd).applyQuaternion(Q.o.getWorldQuaternion(q[0])).setY(0).normalize(),up=V[1].set(0,1,0),sd=V[2].crossVectors(fw,up).normalize(),hp=b[B.Head].getWorldPosition(V[3]),w=R.w==null?1:R.w;
+  const aim=(bone,from,to)=>{bone.parent.getWorldQuaternion(q[1]);const wq=bone.getWorldQuaternion(q[0]),r=new T.Quaternion().setFromUnitVectors(from,to);wq.premultiply(r);bone.quaternion.copy(q[1].invert().multiply(wq));bone.updateMatrixWorld(true)};
+  for(const k of ['r','l']){const o=R[k];if(!o)continue;const U=b[B['upperarm_'+k]],L=b[B['lowerarm_'+k]],H=b[B['hand_'+k]];if(!U||!L||!H)continue;
+    const S=U.getWorldPosition(new T.Vector3()),E=L.getWorldPosition(new T.Vector3()),W=H.getWorldPosition(new T.Vector3());
+    const tgt=hp.clone().addScaledVector(fw,o[0]).addScaledVector(up,o[1]).addScaledVector(sd,o[2]),P=W.clone().lerp(tgt,w);
+    const a=S.distanceTo(E),c=E.distanceTo(W),dv=P.clone().sub(S),d=Math.max(Math.abs(a-c)+1e-3,Math.min(a+c-1e-3,dv.length()));dv.normalize();
+    const x=(a*a-c*c+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x)),pole=new T.Vector3(0,-1,0).addScaledVector(sd,k==='r'?.45:-.45).addScaledVector(fw,-.2);pole.addScaledVector(dv,-pole.dot(dv)).normalize();
+    const E2=S.clone().addScaledVector(dv,x).addScaledVector(pole,h);
+    aim(U,E.clone().sub(S).normalize(),E2.clone().sub(S).normalize());
+    const E3=L.getWorldPosition(new T.Vector3()),W3=H.getWorldPosition(new T.Vector3());aim(L,W3.sub(E3).normalize(),S.clone().addScaledVector(dv,d).sub(E3).normalize())}};
 const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[i].position.copy(Q.rest[i][0]);b[i].quaternion.copy(Q.rest[i][1])}
   const g=P.g,ok=g&&!P.rot&&(P.hip||0)<=.12&&(P.y||0)<=.2&&Q.acts[g.k],legs=ok&&P.L===g.L&&P.R===g.R,arms=legs&&P.la===g.la&&P.ra===g.ra;let skip=null;
   for(const k in Q.acts)Q.acts[k].weight=0;
@@ -2031,6 +2056,9 @@ const qmPose=(T,a,P,key)=>{const Q=a.qm,b=Q.bones;for(let i=0;i<b.length;i++){b[
     Q.mixer.update(0);skip=arms?SK_ALL:SK_LEGS}
   Q.o.updateMatrixWorld(true);qmSync(T,a,skip);
   const mc=P.mc,mw=mc?Math.max(0,Math.min(1,mc.w==null?1:mc.w)):0;if(!(mw>0&&qmMoc(T,a,mc,mw))&&Q.card)Q.card.visible=false;
+  if(P.reach)qmReach(T,Q,P.reach);
+  // hand shapes for gestures: 'open' straightens every finger, 'point' only the index (the rest of the hand as it was)
+  if(P.hand)for(const [sd,mode] of [['r',P.hand.r],['l',P.hand.l]]){if(!mode)continue;for(const f of mode==='point'?['index']:['index','middle','ring','pinky','thumb'])for(let j=1;j<=3;j++){const bi=Q.M.B[`${f}_0${j}_${sd}`];if(bi!=null)b[bi].quaternion.copy(Q.rest[bi][1])}}
   // dead blending: the pose is used as it is (no lag, fast swings land on time) until it jumps; then the body carries
   // its own momentum out of the old movement and glides into the new one
   qmDead(T,Q,key,(legs?g.k:'')+'|'+(skip?skip.size:0)+'|'+(mw>0?mc.k:''),Math.max(1e-3,Math.min(.1,CINE.dt||.016)));
@@ -2471,7 +2499,7 @@ const celSolo=(s,e,t,sg)=>{if(CELMOC[s])s=CELMOC[s][1];
   if(s==='ears'){const k=Math.min(1,e*4);return {t,hip:.48*k,lean:-.28,L:{f:.15,k:1.75,a:-.6},R:{f:.1,k:1.75,a:-.6},la:{f:.55,ab:1.25,e:2.65},ra:{f:.55,ab:1.25,e:2.65},nod:-.2+.06*Math.sin(e*3),twist:.15*Math.sin(e*2.2)}}
   if(s==='topo'){const b=Math.abs(Math.sin(e*3.2));return {...stand(t),lean:.1,y:.03*b,la:{f:.85,ab:1.45,e:2.35},ra:{f:.85,ab:1.45,e:2.35},nod:-.12,twist:.22*Math.sin(e*1.6)}}
   if(s==='zen'){const k=Math.min(1,e*1.6);return e<.5?{...stand(t),hip:.3*k}:{t,hip:.78,lean:.04,L:{f:1.5,k:2.55,a:.85},R:{f:1.5,k:2.55,a:.85},la:{f:.55,ab:.35,e:.95},ra:{f:.55,ab:.35,e:.95},nod:.18}}
-  if(s==='fold')return {...stand(t),lean:-.08,nod:-.18,la:{f:.95,ab:-.25,e:2.25},ra:{f:.95,ab:-.25,e:2.25}};
+  if(s==='fold')return {...stand(t),lean:-.08,nod:-.18,la:{f:.7,ab:.2,e:1.9},ra:{f:.7,ab:.2,e:1.9},reach:{r:[.15,-.37,-.11],l:[.17,-.4,.11],w:Math.min(1,e*3)}};
   if(s==='304'){const r=Math.min(1,e*3);return {...stand(t),lean:-.05,nod:-.1,ra:{f:2.05*r,ab:.35,e:1.05*r},la:{f:.35,ab:.4,e:.6}}}
   if(s==='wrist'){const tap=Math.max(0,Math.sin(e*8));return {...stand(t),nod:.3,lean:.06,la:{f:1.1,ab:.1,e:1.45},ra:{f:1.2+.08*tap,ab:-.15,e:1.1},twist:-.1}}
   if(s==='slide'){return {t,hip:.48*Math.min(1,e*4),lean:-.35,L:{f:.15,k:1.75,a:-.6},R:{f:.1,k:1.75,a:-.6},la:{f:.2,ab:2.05,e:.15},ra:{f:.2,ab:2.05,e:.15},nod:-.45}}
@@ -2500,7 +2528,69 @@ const duoPose=(r,who,e,t)=>{const m=who?-1:1;
   if(r==='bow'){const u=e-.8;if(u<2.2){if(who)return {t,hip:.42,lean:.55,nod:.5,L:{f:1.35,k:1.7},R:{f:-.2,k:1.55},la:{f:.9,ab:.3,e:.4},ra:{f:.9,ab:.3,e:.4}};return {...celSolo('spread',u,t,1)}}}
   if(r==='dance'){const u=e-.8;if(u<2.2){const s2=Math.sin(u*6.5);return {t,y:Math.abs(s2)*.1,twist:.3*s2*m,hip:.08,la:{f:.8+.6*s2,ab:.6,e:1.3},ra:{f:.8-.6*s2,ab:.6,e:1.3},L:{f:.3*s2,k:.4},R:{f:-.3*s2,k:.4}}}}
   return HUG(t)};
-const cineCelebrate=(S,k,t)=>{
+// ===== TAUNT ("ragebait"): the match engine decided the scorer taunts; the scorer runs to the away fans and holds the
+// taunt, two opponents storm over and protest (one shoves), a team-mate drags the scorer away, the referee steps in
+// between, the crowd boos. Original moves, named generically.
+const TAUNTS=['shush','ears','mask','shiver','calm','stare'],TAUNTW={shush:'shushes',ears:'cups both ears to',mask:'masks up in front of',shiver:'shivers in front of',calm:'gestures “calm down” at',stare:'stares down'};
+const tauntPose=(st,e,t)=>{const r=Math.min(1,e*3),sl=Math.sin(e*2.1);
+  if(st==='shush')return {...walk(t*4.6,.42,t),nod:-.14,lean:-.06,turn:.2*sl,ra:{f:1.1*r,ab:.1,e:2.2*r},la:{f:.25,ab:.55,e:.35},hand:{r:'point'},reach:{r:[.13,.0,.02],w:r}};
+  if(st==='ears')return {...walk(t*4.2,.38,t),lean:.16,nod:-.08,twist:.25*sl,la:{f:.4,ab:1.2*r,e:2.55*r},ra:{f:.4,ab:1.2*r,e:2.55*r},hand:{r:'open',l:'open'},reach:{r:[-.02,.05,.16],l:[-.02,.05,-.16],w:r}};
+  if(st==='mask')return {...stand(t),nod:.06,lean:-.04,la:{f:1.1*r,ab:.2,e:2.2*r},ra:{f:1.1*r,ab:.2,e:2.2*r},twist:.12*sl,hand:{r:'open',l:'open'},reach:{r:[.12,.02,.05],l:[.12,.02,-.05],w:r}};
+  if(st==='shiver'){const rb=Math.sin(e*17)*.12,tr=Math.sin(e*29)*.035;return {...walk(t*5,.4,t),nod:.08,twist:tr,lean:.04,la:{f:.7,ab:.2,e:1.9},ra:{f:.7,ab:.2,e:1.9},hand:{r:'open',l:'open'},reach:{r:[.12,-.34+rb*.45,-.09],l:[.15,-.37-rb*.45,.09],w:r}}}
+  if(st==='calm'){const pp=Math.sin(e*7);return {...stand(t),hip:.05+.04*Math.max(0,pp),lean:.06,nod:-.05,la:{f:.85,ab:.18,e:.5},ra:{f:.85,ab:.18,e:.5},hand:{r:'open',l:'open'},reach:{r:[.5,-.6+.13*pp,.26],l:[.5,-.6+.13*pp,-.26],w:r}}}
+  return {...stand(t),nod:-.24,lean:-.07,la:{f:.7,ab:.2,e:1.9},ra:{f:.7,ab:.2,e:1.9},reach:{r:[.15,-.37,-.11],l:[.17,-.4,.11],w:r}}};
+const cineTaunt=(S,k,t)=>{const kit=KIT[S.side],ok=KIT[1-S.side],gkk=GKK[1-S.side],o0=S.from?0:1.1,A=[],st=TAUNTS[(S.taunt-1)%TAUNTS.length];if(S.cs==null)S.cs=Math.random()<.5?1:-1;
+  const sg=S.cs,T1=o0,T2=o0+1.6,st0=[95.5,34+sg*1.5],end=[99.5,34+sg*30.4],fan=sg>0?Math.PI/2:-Math.PI/2,toC=Math.atan2(34-end[1],52-end[0]),e=t-T2;
+  // scorer: sprint to the away fans, the taunt, a shove, then dragged away by a team-mate
+  let sp,yw,P;const shoveE=2.25,dragE=2.9;
+  if(t<T1){sp=st0;yw=0;P={...stand(t),nod:-.2}}
+  else if(t<T2){const w=C3(t,T1,T2);sp=[lerp(st0[0],end[0],ease(w)),lerp(st0[1],end[1],ease(w))];yw=Math.atan2(end[1]-st0[1],end[0]-st0[0]);P={...run(t*12,1,t),nod:-.15}}
+  else{const walkX=(st==='shush'||st==='ears'||st==='shiver')?Math.sin(Math.min(e,dragE)*.9)*.9:0;sp=[end[0]+walkX,end[1]];yw=fan;P=tauntPose(st,e,t);
+    if(e>shoveE&&e<dragE){const s2=C3(e,shoveE,shoveE+.25),b=Math.sin(Math.min(1,(e-shoveE)/.5)*Math.PI);sp=[sp[0],sp[1]+sg*.45*s2];yw=lerp(fan,fan+Math.PI*.7,ease(C3(e,shoveE,dragE)));P={t,lean:-.3*b,nod:-.15,la:{f:.6,ab:1.1,e:.3},ra:{f:.6,ab:1.1,e:.3}}}
+    else if(e>=dragE){const w=C3(e,dragE,6);sp=[end[0]+(Math.cos(toC)*3.6)*w,end[1]+sg*.45+(Math.sin(toC)*3.6)*w];yw=toC;P={...walk(t*5,.6,t),nod:-.1,la:{f:.5,ab:.9,e:.6},ra:{f:.35,ab:1.35,e:.2},twist:-.15}}}
+  A.push({x:sp[0],z:sp[1],yaw:yw,K:kit,P,o:{name:S.name,num:S.o}});const sc0=A[0];
+  // two opponents storm over: one protests at the referee, the other squares up and shoves
+  const os=(S.opps||[]).filter(q=>q&&q.n).slice(0,2);
+  os.forEach((q,i)=>{const arr=.9+i*.25,s0=[96+i*1.2,34+sg*(6+i*2)],tg=[end[0]-1.1+i*1.9,end[1]-sg*(1.25-i*.15)];let p,P2,y2;
+    if(e<.15){p=s0;P2=t<T1+.3?handsHead(t):stand(t);y2=Math.atan2(end[1]-s0[1],end[0]-s0[0])}
+    else if(e<arr){const w=C3(e,.15,arr);p=[lerp(s0[0],tg[0],w),lerp(s0[1],tg[1],w)];P2=run(t*12+i*2,1,t);y2=Math.atan2(tg[1]-s0[1],tg[0]-s0[0])}
+    else{p=tg.slice();y2=Math.atan2(sc0.z-p[1],sc0.x-p[0]);
+      if(i===0&&e>shoveE-.3&&e<shoveE+.35){const b=Math.sin(C3(e,shoveE-.3,shoveE+.35)*Math.PI);p=[p[0]+Math.cos(y2)*.35*b,p[1]+Math.sin(y2)*.35*b];P2={t,lean:.32*b,la:{f:1.55,ab:.3,e:.15},ra:{f:1.55,ab:.3,e:.15},L:{f:.4,k:.3},R:{f:-.35,k:.2}}}
+      else if(i===1||e>dragE){P2=argue(t+i);if(e>dragE){y2=Math.atan2(34-p[1],52.5-p[0])*.0+Math.atan2(sc0.z-p[1],sc0.x-p[0])}}
+      else P2={t,lean:.12,nod:-.1,la:{f:1.6,ab:.15,e:.05},ra:{f:.3,ab:.5,e:.5}}}
+    A.push({x:p[0],z:p[1],yaw:y2,K:ok,P:P2,o:{name:q.n,num:q.o,ph:i+3}})});
+  // a team-mate arrives and drags the scorer away
+  const m1=(S.mates||[]).find(q=>q&&q.n&&q.n!==S.name);
+  if(m1){const s0=[93.5,34+sg*3],arr=dragE-.15;let p,P2,y2;
+    if(e<.6){p=s0;P2=t<T1+.2?stand(t):{...stand(t),la:{f:.3,ab:2.4,e:.2},ra:{f:.3,ab:2.4,e:.2}};y2=0}
+    else if(e<arr){const tg=[end[0]-Math.cos(fan)*.1+.8,end[1]-sg*.7],w=C3(e,.6,arr);p=[lerp(s0[0],tg[0],w),lerp(s0[1],tg[1],w)];P2=run(t*12+5,1,t);y2=Math.atan2(tg[1]-s0[1],tg[0]-s0[0])}
+    else{const side=Math.atan2(Math.sin(toC+Math.PI/2),Math.cos(toC+Math.PI/2));p=[sc0.x+Math.cos(side)*.62,sc0.z+Math.sin(side)*.62];y2=toC;P2={...walk(t*5+1,.6,t),la:{f:1.3,ab:.95,e:1.0},ra:{f:.4,ab:.3,e:.5},nod:.05}}
+    A.push({x:p[0],z:p[1],yaw:y2,K:kit,P:P2,o:{name:m1.n,num:m1.o,ph:2}})}
+  // the referee runs in and stands between them, arms out
+  {const s0=[86,34+sg*10],tg=[end[0]-.4,end[1]-sg*2.3],w=C3(e,1.1,2.6),p=e<1.1?s0:[lerp(s0[0],tg[0],ease(w)),lerp(s0[1],tg[1],ease(w))];
+    A.push({x:p[0],z:p[1],yaw:w<1?Math.atan2(tg[1]-s0[1],tg[0]-s0[0]):Math.atan2(sc0.z-p[1],sc0.x-p[0]),K:REF,P:e<1.1?stand(t):w<1?run(t*11+2,1,t):{t,la:{f:.3,ab:1.5,e:.1},ra:{f:.3,ab:1.5,e:.1},nod:Math.sin(t*6)*.08},o:{name:'Referee'}})}
+  // the beaten keeper
+  if(S.gk&&S.gk.n){const up=C3(t,T1+.9,T1+1.6),gz=34+sg*1.1;A.push({x:104.3,z:gz,yaw:Math.PI,K:gkk,P:up<1&&!S.from?{t,rot:RX(-1.45*sg*(1-up)),piv:[0,0,0],y:.12*(1-up),noblob:1,la:{f:.4,ab:1.6,e:.4},ra:{f:.4,ab:1.6,e:.4}}:{...argue(t),lean:.15},o:{name:S.gk.n,num:S.gk.o,ph:7}})}
+  // the taunted side's manager loses it on the touchline
+  const tE=(S.dur||6800)/1000,tM=tE-1.35,mo=S.mgrs&&S.mgrs[1-S.side];
+  if(mo&&t>tM-.2){const b=BENCH[1-S.side],mx=b[0]+(S.side?1.6:-1.6),e2=t-tM,s2=Math.sin(t*6);A.push({x:mx,z:69.4,yaw:-Math.PI/2,K:MGRK,P:e2<.5?{...handsHead(t),lean:.15}:{t,lean:.22,la:{f:1.2+.45*s2,ab:.2,e:1.9},ra:{f:1.4,ab:.25,e:.05+.3*Math.max(0,-s2)},nod:-.25},o:{name:mo,ph:32}})}
+  const ball=S.from?null:{p:t<T1?[Math.min(106.5,105.3+t*2),Math.max(.11,1.2-t*t*4.9),34+sg*1.6]:[106.4,.11,34+sg*1.6],spin:t*10,net:t<T1?Math.max(0,1-t*1.4):0,hit:[34+sg*1.6,1.2]};
+  const shots=[];if(!S.from)shots.push({a:0,b:T1,from:{p:[109.4,1.4,34+sg*.6],t:[101,1,34+sg*1.2],fov:.9}});
+  const rd=vnrm([end[0]-st0[0],0,end[1]-st0[1]]),hd=()=>[sc0.x,1.45,sc0.z];
+  shots.push({a:T1,b:T2,tags:1,lag:1,from:{p:()=>[sc0.x-rd[0]*4.5+rd[2]*1.4,1.5,sc0.z-rd[2]*4.5-rd[0]*1.4],t:()=>[sc0.x,1.2,sc0.z],fov:.72}},
+    // low, close, from the crowd's side: the taunt
+    {a:T2,b:T2+1.25,lag:1,from:{p:()=>[sc0.x+Math.cos(fan)*2.3+.6,.95,sc0.z+Math.sin(fan)*2.3],t:hd,fov:.58},to:{p:()=>[sc0.x+Math.cos(fan)*1.9+.3,.9,sc0.z+Math.sin(fan)*1.9],t:hd}},
+    // reverse: the opponents storming over, past the scorer's shoulder
+    {a:T2+1.25,b:T2+2.2,tags:1,lag:1,from:{p:()=>[sc0.x+Math.cos(fan)*1.1+.5,1.6,sc0.z+Math.sin(fan)*1.1],t:()=>[sc0.x-1.2,1.3,sc0.z-sg*2],fov:.7}},
+    // the confrontation, a slightly tilted wider shot
+    {a:T2+2.2,b:T2+3.4,lag:1,from:{p:()=>[sc0.x-4.6,2.1,sc0.z-sg*3.2],t:()=>[sc0.x,1.1,sc0.z-sg*.6],fov:.66},shake:x=>Math.abs(x-T2-shoveE)<.2?.04:0},
+    {a:T2+3.4,b:20,lag:1,from:{p:()=>[sc0.x-6.5,3,sc0.z-sg*6],t:()=>[sc0.x,1,sc0.z],fov:.72}});
+  if(mo){const lastB=tM;shots[shots.length-1].b=lastB;const b=BENCH[1-S.side],mx=b[0]+(S.side?1.6:-1.6);shots.push({a:lastB,b:40,from:{p:[mx+1.2,1.65,64.4],t:[mx,1.55,69.4],fov:.58}})}
+  const cam=DIRECTOR.at(shots,t),opp=S.sc?(S.side?S.sc.a:S.sc.b):'the opponents';
+  return {fx:[],flash:t>T1&&t<T2,actors:A,ball,cam,conf:[],crowd:t>T2?.12:.3,focus:[end[0]-2,end[1]-sg*2],cues:S.from?[[.1,'cheer'],[T2+.5,'boo'],[T2+shoveE,'thud']]:[[.05,'net'],[.1,'cheer'],[T2+.5,'boo'],[T2+shoveE,'thud']],
+    overlay(){gfxScore(S);if(!S.from)gfxBig('GOAL!','#ffd23f',t<T1+.2?1:0);if(t>T1+.2&&e<.3)gfxLower(C3(t,T1+.2,T1+.6),'GOAL',S.name,`${S.pos||''}${S.pos?' · ':''}OVR ${S.o} · ${S.sc?S.sc.min+"'":''}`,kit.s);
+      if(e>=.3&&e<3.6)gfxLower(C3(e,.3,.6),'TAUNT',`${S.name} ${TAUNTW[st]} the ${shortClub(opp)} fans`,`Provocative celebrations can be booked (Law 12)`,'#ff4d4d')}}};
+const cineCelebrate=(S,k,t)=>{if(S.taunt)return cineTaunt(S,k,t);
   const kit=KIT[S.side],gkk=GKK[1-S.side],o0=S.from?0:1.1,A=[];
   if(S.style==null){S.style=SIG[S.name]&&Math.random()<.85?SIG[S.name]:SIGPOOL[Math.floor(Math.random()*SIGPOOL.length)];S.cs=Math.random()<.5?1:-1;
     const names=(S.team||[]).map(q=>q.n),pr=pairOf(S.name,names),cap=S.cap&&S.cap!==S.name&&names.includes(S.cap)?S.cap:null,r=Math.random();
@@ -3301,13 +3391,13 @@ const mpSceneOf=(L,it)=>{const t=it.type;if(t==='ceremony')return {type:'ceremon
   if(t==='ftcel'){const w=ftWin(L);return {type:'ftcel',side:w.win==null?0:w.win,name:'',win:w.win,pens:w.pens}}
   const e=L.r.ev[it.ei],X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?q.p.name:(e.pn||''),R=mulberry32((L.r.seed^Math.imul(it.ei+7,40503))>>>0);
   if(t==='foul')return {type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:FOULK[Math.floor(R()*6)],hurt:e.hurt,ca:R()*Math.PI*2,mz:R()<.5?1:-1};
-  if(t==='brawl'||t==='card')return {type:t,side:e.side,name:e.pn,red:e.k==='red'||!!e.two,two:e.two};
+  if(t==='brawl'||t==='card')return {type:t,side:e.side,name:e.pn,red:e.k==='red'||!!e.two,two:e.two,taunt:e.taunt||0};
   if(t==='stretcher')return {type:t,side:e.side,name:e.pn,sub:e.sub&&e.sub.name};
   if(t==='sub')return {type:'sub',side:e.side,name:e.pn,sub:e.sub?e.sub.name:''};
   if(t==='knock')return {type:'knock',side:e.side,name:e.pn};
   if(t==='fk'||t==='pen'||t==='corner'){const tk=t==='corner'&&e.ti>=0?X[e.ti]:null;return {type:t,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?tk.p.name:'',res:e.res}}
   // the goal was just shown, so the celebration starts straight from the scorer (no second replay of the goal)
-  if(t==='celebrate'||t==='celebrateSp')return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':'play'};
+  if(t==='celebrate'||t==='celebrateSp')return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':'play',taunt:e.tn||0};
   if(t==='drama'){const sd=it.side,X=sd?L.B:L.A,O=sd?L.A:L.B,v=it.kind==='rout'?['head','kick','shout'][Math.floor(R()*3)]:it.kind==='reds'?'argue':'late';
     return {type:'drama',side:sd,name:'',kind:it.kind,margin:it.margin,min:e.m,variant:v,mgr:X.t.mgr||'',mgr2:O.t.mgr||''}}
   return {type:'shot',side:e.side,name:nm,res:e.g?'goal':e.k}};
