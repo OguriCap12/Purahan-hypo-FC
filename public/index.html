@@ -335,7 +335,19 @@ ol .n{font-weight:600;text-align:end}
 .opp .lock{color:var(--mut);font-size:14px;margin:0 0 8px}
 @media(max-width:700px){.readybar.stick{position:sticky;bottom:8px;z-index:20;background:#0f1d15;padding:8px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}}
 .res-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.res-list li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.lgs{margin-top:14px}.lgs h3{margin:0 0 8px}.lgtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.lgtabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 11px;font:600 13px Barlow,sans-serif;cursor:pointer}.lgtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.lgl{list-style:none;margin:4px 0;padding:0;display:grid;gap:5px}.lgl li{display:grid;grid-template-columns:22px 26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px}.lgl li:first-child{border-color:var(--acc)}.lgl li.me .lgn{font-weight:800}.lgl .rk{opacity:.65;font-weight:700;text-align:center}.lgl .lgn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgl .lgn small{display:block;opacity:.65;font-size:12px;overflow:hidden;text-overflow:ellipsis}.lgl b{font-size:18px;white-space:nowrap}
+.rt{display:inline-block;min-width:36px;text-align:center;color:#fff;border-radius:6px;padding:1px 6px;font-size:14px!important}.yc,.rc{display:inline-block;width:9px;height:12px;border-radius:2px;margin:0 2px 0 3px;vertical-align:-1px;background:#ffd23f}.rc{background:#e0262a}
+.potm{margin-top:10px}.potm h4{margin:0 0 6px}.potm p{display:flex;gap:8px;align-items:center;margin:4px 0;min-width:0}.potm p span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.potm small{opacity:.65}.lgnote{font-size:12px;opacity:.7;margin:8px 0 0}
+.gset{margin:10px 0}.gset summary{cursor:pointer;font:600 14px Barlow,sans-serif;color:var(--mut);padding:6px 0;list-style:none}.gset summary::-webkit-details-marker{display:none}.gset>div{display:flex;flex-wrap:wrap;gap:10px;padding-top:6px}
+.res-list li{display:grid;grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.res-list .cn{display:flex;align-items:center;gap:7px;min-width:0;font-size:15px;line-height:1.15}.res-list .cn.h{justify-content:flex-end;text-align:end}
+.res-list .cn>span:not(.badge){overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.res-list .cn.win{font-weight:800;color:var(--ink,#fff)}.res-list .cn.lose{opacity:.72}
+.res-list .sc{font:800 21px/1 "Barlow Condensed",sans-serif;text-align:center;white-space:nowrap}.res-list .sc small{display:block;font:600 11px Barlow,sans-serif;opacity:.75}
+.res-list .sc.v{font-size:15px;opacity:.6}.res-list .sc.lv{color:#ff5a5a;font-size:16px}.res-list li.bye{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr);opacity:.8}
+.badge.sm{width:26px;height:26px;font-size:10px;border-width:1.5px;box-shadow:none}
+.rdyrow{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px;align-items:center;margin:8px 0}.rdyrow .cn{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}.rdyrow .cn.h{justify-content:flex-end;text-align:end}.rdyrow .cn b{font-weight:700}
 .res-list li .h{text-align:end}.res-list li b{font:800 20px "Barlow Condensed",sans-serif;white-space:nowrap}
 .res-list li.live{border-color:#e0262a}.res-list .rn{grid-column:1/-1;color:var(--mut);font-size:13px;font-weight:600;padding:0;border:0}
 .ltab{width:100%;border-collapse:collapse;font-size:15px}.ltab th,.ltab td{padding:6px 4px;text-align:center}.ltab th:first-child,.ltab td:first-child{text-align:left}.ltab thead th{color:var(--mut);font-size:12px}
@@ -415,8 +427,6 @@ ol .n{font-weight:600;text-align:end}
 <div data-solo class="tm" id="tm"></div>
 <div data-solo class="odds" id="odds"></div>
 <div data-solo class="ol" id="ol"></div>
-<label class="gq">Cutscene sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
-<label class="gq">Cutscene quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
 <div data-solo class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
 <div class="board" aria-live="polite">
   <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
@@ -430,6 +440,8 @@ ol .n{font-weight:600;text-align:end}
   <ol class="feed" id="feed"></ol>
   <ol class="feed" id="mpfeed" hidden></ol>
 </div>
+<details class="gset"><summary>⚙ Cutscene settings</summary><div><label class="gq">Cutscene sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
+<label class="gq">Cutscene quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label></div></details>
 <div class="mpctl" id="mpctl" hidden></div>
 <p class="res" id="res"></p>
 <section data-solo class="live-lb" id="livelb" aria-live="polite"></section>
@@ -492,15 +504,15 @@ const TEAMS=[
 {id:'purahan',name:'Purahan Hypo FC',kit:{s:'#ff5a36',d:'#c63d1f',sh:'#1d1d1d',so:'#ff5a36'},gk:{s:'#ffd23f',d:'#d9a400',sh:'#1d1d1d',so:'#ffd23f'},mgr:'Namz',cap:'Ojasvi',
 alt:{Samz:'LWB LM',Yamz:'CDM',Leesh:'RWB RM',Sanghmitra:'LW RM',Ojasvi:'CAM CDM','Aadya G.':'CAM','Adya S.':'RW CAM','Aadya A.':'CF',Inju:'CF LW'},
 players:[
-['Talya',86,'GK',[87,84,78,89,59,85],'Right',3,1],
+['Talya',85,'GK',[86,83,77,88,58,84],'Right',3,1],
 ['Samz',83,'LB',[87,57,77,79,82,78],'Left',3,2],
 ['Yamz',86,'CB',[76,51,72,70,89,88],'Right',3,2],
-['Anushka',84,'CB',[73,53,73,67,87,85],'Right',2,2],
+['Anushka',90,'CB',[79,59,79,73,93,91],'Right',2,2],
 ['Leesh',82,'RB',[88,55,75,78,79,75],'Right',3,3],
-['Sanghmitra',86,'LM',[90,80,83,88,49,68],'Left',3,4],
+['Sanghmitra',85,'LM',[89,79,82,87,48,67],'Left',3,4],
 ['Ojasvi',92,'CM',[82,86,94,91,78,83],'Right',4,4],
-['Aadya G.',87,'CM',[75,80,89,87,71,78],'Right',4,4,'Aadya Goyal'],
-['Adya S.',84,'RM',[91,76,80,86,46,66],'Right',3,4,'Adya Shirvastav'],
+['Aadya G.',85,'CM',[73,78,87,85,69,76],'Right',4,4,'Aadya Goyal'],
+['Adya S.',82,'RM',[89,74,78,84,44,64],'Right',3,4,'Adya Shirvastav'],
 ['Aadya A.',88,'ST',[90,89,76,86,39,80],'Right',4,4,'Aadya Aarya'],
 ['Inju',90,'ST',[93,92,75,89,39,82],'Left',4,5],
 ['Fatimah',79,'CB',[70,44,66,64,82,82],'Right',2,2],
@@ -509,43 +521,43 @@ players:[
 {id:'atharv',name:'Atharv Hypothesis FC',kit:{s:'#2d6fd6',d:'#1d4fa3',sh:'#f2f2f2',so:'#2d6fd6'},gk:{s:'#7fdcff',d:'#4fb0d8',sh:'#f2f2f2',so:'#7fdcff'},mgr:'Maneesh',mgrMale:1,cap:'Sophs',
 alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CM CB',Asa:'CDM',Nokotan:'LM RW CM CAM',Sophs:'RM CM ST',Oguri:'ST CAM CM',Inju:'CF LW'},
 players:[
-['Kashvi',88,'GK',[87,84,78,89,58,85],'Right',3,1],
+['Kashvi',87,'GK',[86,83,77,88,57,84],'Right',3,1],
 ['Samz',83,'LB',[87,57,77,79,82,78],'Left',3,2],
-['Keva',87,'CB',[76,51,72,69,88,87],'Right',3,2],
-['Anushka',84,'CB',[73,53,73,67,87,85],'Right',2,2],
+['Keva',86,'CB',[75,50,71,68,87,86],'Right',3,2],
+['Anushka',90,'CB',[79,59,79,73,93,91],'Right',2,2],
 ['Leesh',82,'RB',[88,55,75,78,79,75],'Right',3,3],
-['Nokotan',85,'LW',[91,79,77,86,41,65],'Left',3,4],
+['Nokotan',84,'LW',[90,78,76,85,40,64],'Left',3,4],
 ['Rabiya',84,'CDM',[77,67,83,79,84,83],'Right',3,3],
-['Asa',85,'CM',[77,91,83,81,69,73],'Right',3,3],
+['Asa',83,'CM',[75,89,81,79,67,71],'Right',3,3],
 ['Sophs',95,'RW',[96,93,90,96,52,80],'Right',4,5],
-['Oguri',86,'CF',[93,92,84,86,48,66],'Right',4,4],
+['Oguri',85,'CF',[92,91,83,85,47,65],'Right',4,4],
 ['Inju',90,'ST',[93,92,75,89,39,82],'Left',4,5]]},
 {id:'aarav',name:'Aarav Hypothesis FC',kit:{s:'#e83e8c',d:'#b0246a',sh:'#1d1d1d',so:'#e83e8c'},gk:{s:'#3ddc84',d:'#1fa862',sh:'#1d1d1d',so:'#3ddc84'},mgr:'Veshali',cap:'Leesh',male:['Daksh','Tanz'],
 alt:{Samz:'LWB LM',Leesh:'RWB RM',Rabiya:'CDM CM','Aadya A.':'LW ST',Inju:'CF LW',Daksh:'CF',Kashvi:'CDM',Ananya:'CAM',Aditi:'RW',Jigisha:'LB'},
 players:[
-['Tanz',88,'GK',[87,85,78,88,59,84],'Right',3,1],
+['Tanz',87,'GK',[86,84,77,87,58,83],'Right',3,1],
 ['Samz',83,'LB',[87,57,77,79,82,78],'Left',3,2],
 ['Rabiya',84,'CB',[77,67,83,79,84,83],'Right',3,3],
-['Jigisha',87,'CB',[78,54,72,70,88,87],'Right',3,2],
+['Jigisha',86,'CB',[77,53,71,69,87,86],'Right',3,2],
 ['Leesh',82,'RB',[88,55,75,78,79,75],'Right',3,3],
 ['Aadya A.',88,'LM',[90,89,76,86,39,80],'Right',4,4,'Aadya Aarya'],
-['Ananya',87,'CM',[81,85,88,87,67,73],'Right',3,3],
-['Kashvi',85,'CM',[78,82,85,83,76,78],'Right',3,3,'Kashvi (Qgis)'],
-['Aditi',87,'RM',[91,83,82,87,52,70],'Right',3,3],
-['Daksh',88,'ST',[91,91,74,85,42,84],'Right',3,3],
+['Ananya',86,'CM',[80,84,87,86,66,72],'Right',3,3],
+['Kashvi',90,'CM',[83,87,90,88,81,83],'Right',3,3,'Kashvi (Qgis)'],
+['Aditi',86,'RM',[90,82,81,86,51,69],'Right',3,3],
+['Daksh',87,'ST',[90,90,73,84,41,83],'Right',3,3],
 ['Inju',90,'ST',[93,92,75,89,39,82],'Left',4,5]]},
 {id:'devesh',name:'Devesh Hypothesis FC',mgr:'Saransh',mgrMale:1,cap:'Sunya',fm:15,male:['Donnarumma','Haaland','Anderson','Doku','Cherki','Khusanov','Bouaddi','Semenyo'],kit:{s:'#0fb5b0',d:'#0a7f7c',sh:'#1d1d1d',so:'#0fb5b0'},gk:{s:'#c4c4c4',d:'#8f8f8f',sh:'#1d1d1d',so:'#c4c4c4'},players:[
 ['Donnarumma',86,'GK',[86,79,73,87,51,83],'Right',3,1],
-['Anshi',82,'CB',[74,49,72,68,82,81],'Right',3,2],
-['Khusanov',84,'CB',[87,43,65,69,82,85],'Right',3,2],
-['Somz',84,'CB',[77,50,73,69,84,83],'Right',3,2],
+['Anshi',88,'CB',[80,55,78,74,88,87],'Right',3,2],
+['Khusanov',90,'CB',[93,49,71,75,88,91],'Right',3,2],
+['Somz',90,'CB',[83,56,79,75,90,89],'Right',3,2],
 ['Anderson',84,'CDM',[74,68,82,78,82,83],'Right',3,3],
 ['Bouaddi',83,'CM',[76,66,82,83,76,76],'Right',3,3],
-['Doku',86,'LW',[96,73,75,91,35,67],'Right',3,5],
-['Cherki',86,'CAM',[79,81,87,91,38,65],'Right',5,5],
-['Semenyo',86,'RW',[89,83,75,85,48,83],'Right',4,3],
-['Sunya',95,'ST',[94,96,86,93,45,84],'Right',4,5],
-['Haaland',87,'ST',[89,91,67,79,43,89],'Left',3,3]]},
+['Doku',82,'LW',[92,69,71,87,31,63],'Right',3,5],
+['Cherki',82,'CAM',[75,77,83,87,34,61],'Right',5,5],
+['Semenyo',82,'RW',[85,79,71,81,44,79],'Right',4,3],
+['Sunya',92,'ST',[91,93,83,90,42,81],'Right',4,5],
+['Haaland',84,'ST',[86,88,64,76,40,86],'Left',3,3]]},
 {id:'siddhant',name:'Siddhant Hypothesis FC',mgr:'Nevil',cap:'Yamz',fm:1,male:['Lamine','Raphinha','Fermín','Rodri','Pedri','Joan García','Cubarsí'],kit:{s:'#f5b700',d:'#c08f00',sh:'#1d1d1d',so:'#f5b700'},gk:{s:'#8e44ad',d:'#6c3483',sh:'#1d1d1d',so:'#8e44ad'},players:[
 ['Joan García',86,'GK',[85,80,77,86,53,83],'Right',3,1],
 ['Unna',82,'LB',[84,51,72,76,78,74],'Left',3,2],
@@ -560,15 +572,29 @@ players:[
 ['Lamine',95,'RW',[93,90,92,97,40,72],'Left',4,5]]},
 {id:'alman',name:'Alman Hypothesis FC',mgr:'Nyons',cap:'Nyons',nohead:['Nyons'],male:['Mbappé','Diomande','Valverde'],kit:{s:'#1f9d55',d:'#14703c',sh:'#1d1d1d',so:'#1f9d55'},gk:{s:'#2b2b2b',d:'#111111',sh:'#1d1d1d',so:'#2b2b2b'},players:[['Comatoz',87,'GK',[88,84,78,88,54,86],'Right',3,1],
 ['Samz',83,'LB',[87,57,77,79,82,78],'Left',3,2],
-['Anushka',84,'CB',[73,53,73,67,87,85],'Right',2,2],
-['Khanak',86,'CB',[80,52,74,70,88,86],'Right',3,2],
+['Anushka',90,'CB',[79,59,79,73,93,91],'Right',2,2],
+['Khanak',85,'CB',[79,51,73,69,87,85],'Right',3,2],
 ['Leesh',82,'RB',[88,55,75,78,79,75],'Right',3,3],
-['Purs',84,'LM',[90,78,80,85,54,70],'Left',3,3],
-['Arna',83,'CM',[79,75,84,82,71,75],'Right',3,3],
-['Valverde',88,'CM',[90,85,87,85,79,88],'Right',3,3],
-['Diomande',86,'RM',[96,82,77,90,39,73],'Right',3,4],
+['Purs',83,'LM',[89,77,79,84,53,69],'Left',3,3],
+['Arna',82,'CM',[78,74,83,81,70,74],'Right',3,3],
+['Valverde',87,'CM',[89,84,86,84,78,87],'Right',3,3],
+['Diomande',85,'RM',[95,81,76,89,38,72],'Right',3,4],
 ['Nyons',92,'ST',[90,94,86,93,30,38],'Right',4,5],
-['Mbappé',89,'ST',[97,92,79,90,39,79],'Right',4,5]]}
+['Mbappé',88,'ST',[96,91,78,89,38,78],'Right',4,5]]},
+{id:'ojas',name:'Ojas Hypothesis FC',mgr:'Prachi',cap:'Naryani',fm:1,male:['Nanu','Advik'],kit:{s:'#8a1538',d:'#5e0e26',sh:'#f2f2f2',so:'#8a1538'},gk:{s:'#b5e61d',d:'#86ad0f',sh:'#f2f2f2',so:'#b5e61d'},
+alt:{Samz:'LWB LM',Ojasvi:'CAM CDM',Manya:'LM ST',Nanu:'RM ST',Aarna:'CM',Nidikha:'CAM'},
+players:[
+['Advik',82,'GK',[83,80,74,84,53,81],'Right',3,1],
+['Samz',83,'LB',[87,57,77,79,82,78],'Left',3,2],
+['Khanak',85,'CB',[79,51,73,69,87,85],'Right',3,2],
+['Anshi',88,'CB',[80,55,78,74,88,87],'Right',3,2],
+['Tanvi',80,'RB',[84,52,72,75,78,74],'Right',3,3],
+['Aarna',82,'CDM',[74,64,82,78,81,80],'Right',3,3],
+['Ojasvi',92,'CM',[82,86,94,91,78,83],'Right',4,4],
+['Nidikha',81,'CM',[75,74,81,80,70,73],'Right',3,3],
+['Manya',90,'LW',[93,86,84,91,45,74],'Right',4,4],
+['Naryani',92,'ST',[91,93,82,90,42,84],'Right',4,5],
+['Nanu',82,'RW',[88,78,75,84,40,68],'Right',3,4]]}
 ];
 let TM,S,CAP,OVR,PRO,KEY,ALT;
 // Rating drop when playing out of position: distance on the pitch between positions.
@@ -1051,6 +1077,9 @@ const startLive=(A,B,r,o={})=>{
   if(live.mp){}else if(CINE.state==='ready'&&CINE.Q)live.cer=1;else AUD.play('whistle');
   cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
 };
+// a line for an event the view skipped over (this device caught up after a cutscene or the app being in the background):
+// it still goes into the live commentary at its own minute, so the commentary never stops while the clock runs on
+const sayAt=(e)=>{const lg=$('lg');if(!lg||!e||!e.txt)return;lg.insertAdjacentHTML('afterbegin',`<li class="k-${e.g?'goal':'info'}"><i>${e.m}'</i><span>${String(e.txt).replace(/[<>&]/g,'')}</span></li>`);while(lg.children.length>90)lg.lastChild.remove()};
 const say=(t,k='pass')=>{$('cap').textContent=t;if(!live)return;const m=Math.min(live.r.end,Math.floor(live.now/live.msMin)),lg=$('lg');lg.insertAdjacentHTML('afterbegin',`<li class="k-${k}"><i>${m}'</i><span>${t.replace(/[<>&]/g,'')}</span></li>`);while(lg.children.length>90)lg.lastChild.remove()};
 const tname=sd=>sd?live.B.t.name:live.A.t.name;
 const nm2=q=>q.p.name;
@@ -1172,7 +1201,7 @@ const setPiece=(L,e,ts)=>{
   if(e.k==='inj'){feed();say(e.txt,'lose');startScene(L,{type:'stretcher',side:e.side,name:e.pn,sub:e.sub&&e.sub.name,done:()=>{if(!q)return;if(e.sub){q.p=e.sub;say(`${e.sub.name} comes on for ${e.pn}`,'info');L.next={type:'sub',side:e.side,name:e.pn,sub:e.sub.name}}else{q.off=true;if(L.poss===e.side&&L.hold===e.pi)L.hold=nearestOn(X,L.ball)}}},ts);return}
   if(e.k==='fk'||e.k==='pen'||e.k==='corner'){
     const tk=e.k==='corner'&&e.ti>=0?X[e.ti]:null;
-    if(e.k==='corner'){L.co[e.side]++;say(`Corner to ${tname(e.side)}. ${tk?nm2(tk):''} takes it`,'info')}
+    if(e.k==='corner'){L.co[e.side]++;say(tk?`Corner to ${tname(e.side)}. ${nm2(tk)} takes it`:`Corner to ${tname(e.side)}`,'info')}
     else{L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res==='goal'||e.res==='save')L.ot[e.side]++;say(`${nm} steps up for the ${e.k==='pen'?'penalty':'free kick'}`,'shot')}
     if(e.k==='corner'&&e.res!=='clear'){L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res!=='wide')L.ot[e.side]++}
     startScene(L,{type:e.k,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?nm2(tk):'',res:e.res,done:()=>{feed();
@@ -1749,7 +1778,8 @@ const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],
   // darker complexions asked for by Atharv; real players as they look in public photos and broadcasts
   SKIN_OF={Nyons:'#5e3b27',Inju:'#6a4229',Ojasvi:'#6d442b',Shambhuvi:'#694129',Nishta:'#5f3c28',Ananya:'#6b432a',Tanz:'#62402a',Battu:'#5d3a26',Khanak:'#674029',
     Haaland:'#f0c9a9',Doku:'#5a3a28',Cherki:'#c38f6b',Semenyo:'#5c3a29',Donnarumma:'#e6bb98',Khusanov:'#e2b998',Anderson:'#eec6a7',Bouaddi:'#c4926e',
-    'Mbappé':'#8a5a3e',Valverde:'#dcad89',Diomande:'#5b3a2a',Pedri:'#dfb491',Rodri:'#e9c3a3','Fermín':'#dbac88',Raphinha:'#b07a55',Lamine:'#a06a48','Cubarsí':'#ecc5a5','Joan García':'#e6bd9b'},
+    'Mbappé':'#8a5a3e',Valverde:'#dcad89',Diomande:'#5b3a2a',Pedri:'#dfb491',Rodri:'#e9c3a3','Fermín':'#dbac88',Raphinha:'#b07a55',Lamine:'#a06a48','Cubarsí':'#ecc5a5','Joan García':'#e6bd9b',
+    Prachi:'#e8c3a0',Namz:'#e3b38f',Maneesh:'#e6bb98',Saransh:'#e2b591',Nevil:'#5e3b27',Naryani:'#e8c3a0',Manya:'#e6bd9b',Tanvi:'#e9c4a2',Nanu:'#e2b591',Aarna:'#e8c09c',Nidikha:'#e6bb98',Advik:'#e3b38f',Samz:'#e8c3a0',Anshi:'#e6bd9b'},
   skinOf=n=>SKIN_OF[n]||SKINS[hashN(n||'')%SKINS.length],HAIRS=['#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a','#0d0b0a'];
 const hashN=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const rigPlayer=T=>{
@@ -3256,8 +3286,40 @@ const applyState=j=>{
   const mine=j.matches.find(m=>m.home===me||m.away===me);
   if(mine&&mine.status==='LIVE'&&ON.jumped!==mine.id){ON.jumped=mine.id;ON.watchId=mine.id;if(location.hash!=='#match')location.hash='#match';else mpEnsure()}
   if(ON.live){const m=j.matches.find(x=>x.id===ON.live.id);if(m&&m.ver!==ON.live.mt.ver)mpUpdate(m);else if(m){ON.live.mt.status=m.status;ON.live.mt.ctrl=m.ctrl}drawMpCtl();drawMpHead()}
+  onlineAuto(j);
   drawDock();navBadge()
 };
+// ---- the round flows on by itself ----
+// * a club with no match this round (a bye) is taken to watch the live match when the round kicks off
+// * when a round is over and the next one is being prepared, everyone is taken back to set up their team
+// * each manager has a preparation timer (2 minutes in round 1, 1 minute after); when it runs out, the team as it is now
+//   is made READY for them (once per round; they can still take READY back and change things)
+// * when every manager with a match is ready and connected, the round kicks off by itself after a 6 second countdown,
+//   started by the host, or by the first connected manager if the host is away (anyone may also press START MATCH)
+const AUTO={prep1:120,prep:60,count:6};
+const startsHere=l=>{const me=meId(),hm=mOf(l.host);if(hm&&hm.active&&!hm.ai&&hm.seen<=20)return l.host===me;
+  const c=activeM().filter(m=>!m.ai&&m.seen<=20).map(m=>m.club).sort();return c[0]===me};
+const onlineAuto=j=>{const l=j.lobby,me=meId();if(!l||!me)return;const rk=l.id+'|'+l.round,now=Date.now();
+  // kick-off: a club on a bye watches the live match
+  if(['STARTING','IN_MATCH'].includes(l.status)&&!j.matches.some(m=>(m.home===me||m.away===me)&&m.status==='LIVE')){
+    const lv=j.matches.find(m=>m.status==='LIVE');if(lv&&ON.jumped!==lv.id){ON.jumped=lv.id;ON.watchId=lv.id;if(location.hash!=='#match')location.hash='#match';else mpEnsure()}}
+  // next round: back from the match screen to prepare (after this device's match has finished)
+  if(['PREPARING','READY_CHECK','COMPLETED'].includes(l.status)&&location.hash==='#match'&&ON.backFor!==rk+'|'+l.status){
+    const fin=!ON.live||ON.live.done||(live&&live.mp&&live.mpEnd&&(Date.now()+(ON.skew||0)-live.mp.start)>=live.mpEnd)||(ON.live.mt&&ON.live.mt.round!=null&&ON.live.mt.round!==l.round);
+    if(fin){ON.backFor=rk+'|'+l.status;setTimeout(()=>{if(location.hash==='#match'){location.hash='#play';ON.msg=l.status==='COMPLETED'?'The competition is over. Final standings below.':`Round ${l.round}: set up your team for the next match.`;ON.err=false;drawPlay()}},2500)}}
+  // preparation timer and automatic READY
+  const f=l.fixtures.find(x=>x.r===l.round&&(x.a===me||x.b===me)&&x.st==='pending'&&x.b),mm=mOf(me);
+  if(['PREPARING','READY_CHECK'].includes(l.status)&&f&&mm){if(ON.arKey!==rk){ON.arKey=rk;ON.arAt=now+(l.round<=1?AUTO.prep1:AUTO.prep)*1000;ON.arDone=false}
+    if(!ON.arDone&&mm.status!=='READY'&&now>=ON.arAt&&!ON.busy&&location.hash==='#play'&&!readyErr()){ON.arDone=true;clearTimeout(ON.prepT);ON.prepT=null;lact('ready',{data:JSON.parse(JSON.stringify(st))},()=>{ON.wasReady=false;ON.msg='Time is up: your team was made READY as it is.';ON.err=false})}
+    if(mm.status==='READY')ON.arDone=true}
+  // automatic kick-off when everyone is ready
+  if(l.status==='READY_CHECK'){const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),allOn=req.every(c=>{const m=mOf(c);return m&&m.active&&m.status==='READY'&&(m.ai||m.seen<=20)});
+    if(allOn){if(ON.ksKey!==rk){ON.ksKey=rk;ON.ksAt=now+AUTO.count*1000}
+      if(now>=ON.ksAt&&!ON.busy&&ON.ksDone!==rk&&(startsHere(l)||now>=ON.ksAt+8000)){ON.ksDone=rk;lact('start')}}
+    else ON.ksKey=null}
+  else ON.ksKey=null};
+// seconds left on a timer (for the screens)
+const secsTo=t=>Math.max(0,Math.ceil((t-Date.now())/1000));
 const lact=async(action,extra={},after)=>{if(ON.busy)return;ON.busy=true;ON.msg='';drawPlay();
   const t0=Date.now(),j=await lapi(action,extra),t1=Date.now();ON.busy=false;
   if(j.ok){if(j.now)syncClock(j.now,t0,t1);if(j.lobby===null){ON.s=null;if(['leave','close'].includes(action))ON.view=null}else if(j.lobby)applyState(j);ON.err=false;after&&after(j)}
@@ -3299,14 +3361,75 @@ function navBadge(){const t=$('t-play');if(t)t.classList.toggle('dot',!(ON.s&&ON
 const msgHTML=()=>`<p class="msg ${ON.err?'err':'ok'}" role="${ON.err?'alert':'status'}">${escA(ON.msg)}</p>`;
 const resultsHTML=()=>{const l=LBY();if(!l||!l.fixtures.length)return '';const R=roundsTotal();let h='<ul class="res-list">';
   for(let r=1;r<=R;r++){const fx=l.fixtures.filter(f=>f.r===r);if(!fx.length)continue;if(R>1)h+=`<li class="rn">${l.format==='knockout'&&r===R&&fx.length===1&&fx[0].b?'Final':'Round '+r}</li>`;
-    for(const f of fx){if(!f.b){h+=`<li><span class="h">${escA(clubName(f.a))}</span><b>${f.st==='void'?'left':'bye'}</b><span></span></li>`;continue}
-      const sc=f.st==='done'?`${f.ga} – ${f.gb}${f.pa!=null?`<small> (${f.pa}–${f.pb} pens)</small>`:''}`:f.st==='live'?'LIVE':f.st==='wo'?'w/o':f.st==='void'?'void':'v';
-      h+=`<li class="${f.st==='live'?'live':''}"><span class="h">${f.w===f.a?'<b>':''}${escA(clubName(f.a))}${f.w===f.a?'</b>':''}</span><b>${sc}</b><span>${f.w===f.b?'<b>':''}${escA(clubName(f.b))}${f.w===f.b?'</b>':''}</span></li>`}}
+    // short club names with their badges; the winner in bold, the score in its own fixed column
+    const cn=(c,home,cls)=>`<span class="cn${home?' h':''}${cls?' '+cls:''}" title="${escA(clubName(c))}">${home?`<span>${escA(shortClub(clubName(c)))}</span>${badge(c).replace('class="badge','class="badge sm')}`:`${badge(c).replace('class="badge','class="badge sm')}<span>${escA(shortClub(clubName(c)))}</span>`}</span>`;
+    for(const f of fx){if(!f.b){h+=`<li class="bye">${cn(f.a,1)}<span class="sc v">${f.st==='void'?'left':'bye'}</span><span></span></li>`;continue}
+      const done=f.st==='done'||f.st==='wo',sc=f.st==='done'?`${f.ga} – ${f.gb}${f.pa!=null?`<small>${f.pa}–${f.pb} pens</small>`:''}`:f.st==='live'?'LIVE':f.st==='wo'?'w/o':f.st==='void'?'void':'v';
+      const cl=c=>!done||!f.w?'':f.w===c?'win':'lose';
+      h+=`<li class="${f.st==='live'?'live':''}">${cn(f.a,1,cl(f.a))}<span class="sc${f.st==='live'?' lv':done?'':' v'}">${sc}</span>${cn(f.b,0,cl(f.b))}</li>`}}
   return h+'</ul>'};
 const tableOf=()=>{const l=LBY(),T2={};for(const m of ON.s.members.filter(m=>l.fixtures.some(f=>f.a===m.club||f.b===m.club)))T2[m.club]={id:m.club,p:0,w:0,d:0,l:0,gf:0,ga:0};
   for(const f of l.fixtures)if(f.st==='done'&&f.b){for(const [x,y,gf,ga] of [[f.a,f.b,f.ga,f.gb],[f.b,f.a,f.gb,f.ga]]){const t=T2[x];if(!t)continue;t.p++;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++}}
   return Object.values(T2).map(t=>({...t,pts:t.w*3+t.d,gd:t.gf-t.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)};
-const tableHTML=()=>`<table class="ltab"><thead><tr><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${tableOf().map(t=>`<tr><td>${escA(clubName(t.id))}</td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gd>0?'+':''}${t.gd}</td><td><b>${t.pts}</b></td></tr>`).join('')}</tbody></table>`;
+const tableHTML=()=>`<table class="ltab"><thead><tr><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${tableOf().map((t,i)=>`<tr><td><span style="display:flex;align-items:center;gap:7px;min-width:0"><b style="width:14px;opacity:.6">${i+1}</b>${badge(t.id).replace('class="badge','class="badge sm')}<span title="${escA(clubName(t.id))}">${escA(shortClub(clubName(t.id)))}</span></span></td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gd>0?'+':''}${t.gd}</td><td><b>${t.pts}</b></td></tr>`).join('')}</tbody></table>`;
+// ---------- League player stats: every finished match of the competition is replayed with the same match engine
+// from its stored seed, setups, instructions and substitutions (exactly what the server played), and the stats are
+// counted from its events. A match whose replay does not give the stored score (for example a match played before
+// the player ratings were changed) is left out and said so, never guessed.
+// Rating: 6.5 + 0.05 x points (weights from the Premier League's published Bonus Points System), 3.0 to 10.0.
+const RPTS={g:{ATT:24,MID:18,DEF:12,GK:12},a:9,ot:2,miss:-1,sv:2,cs:12,con:-4,fo:-1,fw:1,yc:-3,rc:-9,pm:-6};
+const HIST={key:'',busy:0,at:0,st:null,tab:'g'};
+const doneLeague=l=>l.fixtures.filter(f=>f.st==='done'&&f.b);
+const calcLeague=ms=>{const P={},MT=[];let used=0,bad=0;
+  for(const mt of ms){const T=[tOf(mt.home),tOf(mt.away)];if(!T[0]||!T[1]){bad++;continue}let PR,r;
+    try{PR=[profileOf(T[0],mt.home_setup),profileOf(T[1],mt.away_setup)];r=mpRun(PR[0],PR[1],{...mt,seed:+mt.seed})}catch(e){bad++;continue}
+    const res=mt.result||{};if(res.ga==null||res.ga!==r.ga||res.gb!==r.gb){bad++;continue}used++;
+    const ap=[[],[]],sl=PR.map((X,sd)=>X.xi.map(p=>{const o={n:p.name,role:p.role,sd,from:0,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};if(p.name!=='Empty')ap[sd].push(o);return o}));
+    const by=(sd,n)=>ap[sd].find(o=>o.n===n&&o.to==null)||ap[sd].find(o=>o.n===n),gkOf=sd=>sl[sd].find(o=>o.role==='GK'&&o.to==null)||ap[sd].find(o=>o.role==='GK');
+    const on=(sd,i,np,m)=>{const old=sl[sd][i];if(old)old.to=m;const o={n:np.name,role:np.role||(old&&old.role)||'MID',sd,from:m,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};sl[sd][i]=o;ap[sd].push(o)};
+    const off=(o,m)=>{if(o&&o.to==null)o.to=m};
+    for(const e of r.ev){const sd=e.side,X=sl[sd]||[];
+      if(e.k==='sub'&&e.sub){on(sd,e.pi,e.sub,e.m);continue}
+      if(e.k==='inj'&&e.severe){if(e.sub)on(sd,e.pi,e.sub,e.m);else off(X[e.pi],e.m);continue}
+      if(e.g){const sc=e.pi>=0?X[e.pi]:null;if(sc){sc.g++;sc.pts+=RPTS.g[sc.role]||18}
+        if(e.an&&(!sc||e.an!==sc.n)){const as=by(sd,e.an);if(as){as.a++;as.pts+=RPTS.a}}
+        for(const o of ap[1-sd])if((o.role==='GK'||o.role==='DEF')&&o.from<=e.m&&(o.to==null||o.to>e.m))o.pts+=RPTS.con;continue}
+      const sh=e.pi>=0?X[e.pi]:null;
+      if(e.k==='save'||(['pen','fk','corner'].includes(e.k)&&e.res==='save')){if(sh)sh.pts+=RPTS.ot;const gk=gkOf(1-sd);if(gk){gk.sv++;gk.pts+=RPTS.sv}if(e.k==='pen'&&sh)sh.pts+=RPTS.pm;continue}
+      if(e.k==='miss'||(e.k==='pen'&&!e.g)){if(sh)sh.pts+=e.k==='pen'?RPTS.pm:RPTS.miss;continue}
+      if(e.k==='foul'){const f=by(sd,e.pn),v=by(1-sd,e.vn);if(f)f.pts+=RPTS.fo;if(v)v.pts+=RPTS.fw;continue}
+      if(e.k==='card'){const o=by(sd,e.pn);if(o){o.yc++;o.pts+=RPTS.yc;if(e.two){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}}continue}
+      if(e.k==='red'){const o=by(sd,e.pn);if(o){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}continue}}
+    const conc=[r.gb,r.ga],end=r.end||90,all=[];
+    for(const sd of [0,1])for(const o of ap[sd]){const min=(o.to==null?end:o.to)-o.from;o.min=min;
+      if(!conc[sd]&&min>=60&&(o.role==='GK'||o.role==='DEF')){o.cs=1;o.pts+=RPTS.cs}else o.cs=0;
+      o.rt=min>=10?Math.round(Math.max(3,Math.min(10,6.5+.05*o.pts))*10)/10:null;o.t=sd?mt.away:mt.home;all.push(o)}
+    const won=r.ga>r.gb?0:r.gb>r.ga?1:-1,potm=all.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt||(b.sd===won)-(a.sd===won)||(b.g+b.a)-(a.g+a.a)||b.g-a.g||a.n.localeCompare(b.n))[0];
+    MT.push({id:mt.id,round:mt.round,home:mt.home,away:mt.away,potm:potm?{n:potm.n,t:potm.t,rt:potm.rt}:null});
+    for(const o of all){const k=o.t+'|'+o.n,q=P[k]||(P[k]={n:o.n,t:o.t,gk:0,mp:0,g:0,a:0,sv:0,cs:0,yc:0,rc:0,rs:0,rn:0,potm:0});
+      q.mp++;q.g+=o.g;q.a+=o.a;q.sv+=o.sv;q.yc+=o.yc;q.rc+=o.rc;if(o.role==='GK'){q.gk=1;q.cs+=o.cs}if(o.rt!=null){q.rs+=o.rt;q.rn++}if(potm&&o===potm)q.potm++}}
+  const cm={};for(const m of MT)for(const c of [m.home,m.away])cm[c]=(cm[c]||0)+1;
+  for(const q of Object.values(P)){q.ga=q.g+q.a;q.cards=q.yc+3*q.rc;q.avg=q.rn?Math.round(q.rs/q.rn*100)/100:0;q.ok=q.rn>=Math.ceil((cm[q.t]||1)/2)}
+  return {P:Object.values(P),MT,used,bad}};
+const loadHist=()=>{const l=LBY();if(!l||l.format==='single'||!doneLeague(l).length)return;const k=l.id+':'+doneLeague(l).length;
+  if(HIST.key===k||HIST.busy||Date.now()-HIST.at<8000)return;HIST.busy=1;HIST.at=Date.now();
+  lapi('history',{lobby:l.id}).then(j=>{if(j&&j.ok&&LBY()&&j.lobby===LBY().id){HIST.st=calcLeague(j.matches||[]);HIST.key=k;drawPlay()}}).finally(()=>{HIST.busy=0})};
+const LGB=[['g','Goals',q=>q.g,(a,b)=>b.a-a.a||a.mp-b.mp],['a','Assists',q=>q.a,(a,b)=>b.g-a.g||a.mp-b.mp],['ga','G+A',q=>q.ga,(a,b)=>b.g-a.g||a.mp-b.mp],
+  ['sv','Saves',q=>q.sv,(a,b)=>a.mp-b.mp,q=>q.gk],['cs','Clean sheets',q=>q.cs,(a,b)=>b.sv-a.sv,q=>q.gk],['rt','Avg rating',q=>q.avg,(a,b)=>b.rn-a.rn,q=>q.ok],
+  ['potm','Player of the Match',q=>q.potm,(a,b)=>b.avg-a.avg],['cards','Cards',q=>q.cards,(a,b)=>b.rc-a.rc]];
+const rtCol=v=>v<6?'#dc0c00':v<6.5?'#ed7e07':v<7?'#d9af00':v<8?'#00c424':v<9?'#00adc4':'#374df5';
+const lgStatsHTML=()=>{const l=LBY();if(!l||l.format==='single'||!doneLeague(l).length)return '';loadHist();const S=HIST.st;
+  if(!S||HIST.key.split(':')[0]!==l.id)return `<div class="lgs"><h3>Player stats</h3><p class="none">Working out the stats from the matches played…</p></div>`;
+  const b=LGB.find(x=>x[0]===HIST.tab)||LGB[0],[key,lab,val,tie,elig=()=>true]=b;
+  const L=S.P.filter(q=>elig(q)&&val(q)>0).sort((x,y)=>val(y)-val(x)||tie(x,y)||x.n.localeCompare(y.n));let rk=0,prev=null;
+  const rows=L.slice(0,5).map((q,i)=>{const v=val(q);if(v!==prev){rk=i+1;prev=v}const sh=L.filter(o=>val(o)===v).length>1;
+    const vt=key==='rt'?`<b class="rt" style="background:${rtCol(v)}">${v.toFixed(2)}</b>`:key==='cards'?`<b>${q.yc}<i class="yc"></i>${q.rc?` ${q.rc}<i class="rc"></i>`:''}</b>`:`<b>${v}</b>`;
+    return `<li class="${q.t===meId()?'me':''}"><span class="rk">${sh?'=':''}${rk}</span>${badge(q.t).replace('class="badge','class="badge sm')}<span class="lgn">${escA(q.n)}<small>${escA(shortClub(clubName(q.t)))} · ${q.mp} ${q.mp===1?'match':'matches'}${key==='ga'?` · ${q.g}G ${q.a}A`:''}</small></span>${vt}</li>`}).join('');
+  const last=S.MT.filter(m=>m.potm).slice(-3).reverse();
+  return `<div class="lgs"><h3>Player stats</h3><div class="lgtabs" role="tablist">${LGB.map(x=>`<button id="lgb-${x[0]}" role="tab" aria-selected="${x[0]===key}" class="${x[0]===key?'on':''}">${x[1]}</button>`).join('')}</div>
+  <ol class="lgl">${rows||'<li class="none">None yet</li>'}</ol>
+  ${last.length?`<div class="potm"><h4>Player of the Match</h4>${last.map(m=>`<p><b class="rt" style="background:${rtCol(m.potm.rt)}">${m.potm.rt.toFixed(1)}</b><span>${escA(m.potm.n)} <small>${escA(shortClub(clubName(m.potm.t)))} · R${m.round} ${escA(shortClub(clubName(m.home)))} v ${escA(shortClub(clubName(m.away)))}</small></span></p>`).join('')}</div>`:''}
+  <p class="lgnote">${key==='rt'?'Average of match ratings (6.5 start, points for goals, assists, saves, clean sheets; minus for cards, fouls and goals conceded). Needs half the club’s matches. ':key==='cs'?'Keepers who played 60 minutes or more without conceding. ':key==='cards'?'Yellow 1, red 3. ':''}“=” means shared place. From ${S.used} ${S.used===1?'match':'matches'}${S.bad?`; ${S.bad} older ${S.bad===1?'match':'matches'} can’t be replayed with the current player ratings, so ${S.bad===1?'it is':'they are'} not counted`:''}.</p></div>`};
 const champion=()=>{const l=LBY();if(!l||l.status!=='COMPLETED')return null;if(l.format==='league')return (tableOf()[0]||{}).id;const last=l.fixtures.filter(f=>f.r===roundsTotal());if(last.length===1)return last[0].w||(!last[0].b?last[0].a:null);return null};
 function drawPlay(){
   const v=location.hash==='#play';if(!v){editorHome();return}
@@ -3341,7 +3464,10 @@ function drawPlay(){
       <label>Format<select id="pl-fmt">${Object.entries(FMT).map(([k,t])=>`<option value="${k}" ${k===l.format?'selected':''}>${t}</option>`).join('')}</select></label></div>
       <p class="sub">${l.format==='single'?'A single match needs exactly two clubs.':l.format==='knockout'?'Winners go through, level matches go to penalties. With an odd number of clubs one gets a bye.':'Everyone plays everyone once. With an odd number of clubs one rests each round.'}</p>
       <div class="prow"><button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button><button class="pbtn ghost" id="pl-close">Close lobby</button></div>${canPrep?'':`<p class="sub">${n<2?'Waiting for a friend to join with the code above.':'Pick knockout or mini league for more than two clubs.'}</p>`}`}}
-    else put($('pl-ctl'),`<h2>Waiting for the host</h2><p>${escA(clubName(l.host))} will start the preparation. Then you set up your own club for the match.</p><button class="pbtn ghost" id="pl-leave">Leave lobby</button>`);
+    else{const hm=mOf(l.host),away=!hm||!hm.active||(!hm.ai&&hm.seen>20);
+      // the host is away: any other manager can start the preparation (the server checks the 20 seconds too)
+      put($('pl-ctl'),away?`<h2>The host is away</h2><p>${escA(clubName(l.host))} has not been connected for a while, so you can start the preparation for everyone.</p><div class="prow"><button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button><button class="pbtn ghost" id="pl-leave">Leave lobby</button></div>${canPrep?'':`<p class="sub">${n<2?'Waiting for a friend to join with the code above.':'The host must pick knockout or mini league for more than two clubs.'}</p>`}`
+        :`<h2>Waiting for the host</h2><p>${escA(clubName(l.host))} will start the preparation. Then you set up your own club for the match. If the host goes away, you can start it yourself.</p><button class="pbtn ghost" id="pl-leave">Leave lobby</button>`)}
     put($('pl-msg'),msgHTML());drawChat('pl');return}
   if(key==='room'){drawRoom(conn);return}
   if(key==='bye'||key==='live'||key==='done'||key==='closed'){
@@ -3351,13 +3477,13 @@ function drawPlay(){
     if(key==='bye'){
       // the host still starts the round when their own club has the bye (the server only lets the host start)
       const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),rd=c=>{const m=mOf(c);return m&&m.status==='READY'},nR=req.filter(rd).length,allOn=req.every(c=>{const m=mOf(c);return m&&m.active&&(m.ai||m.seen<=20)}),host=l.host===me;
-      top=`<h2>${escA(clubName(me))} has no match this round</h2><p>${host?'You are the host, so you start the round when the other managers are ready. You can watch their matches.':'The other clubs are preparing. You can watch their matches when they start.'}</p>${roundFx().filter(f=>f.b&&f.st==='pending').map(f=>`<p>${badge(f.a)} ${escA(clubName(f.a))} <span class="tag ${rd(f.a)?'rdy':'nrdy'}">${rd(f.a)?'Ready':'Not ready'}</span> v ${badge(f.b)} ${escA(clubName(f.b))} <span class="tag ${rd(f.b)?'rdy':'nrdy'}">${rd(f.b)?'Ready':'Not ready'}</span></p>`).join('')}
-        <div class="prow" style="align-items:center;gap:10px;margin-top:10px"><span class="cnt"><b>${nR}</b> of <b>${req.length}</b> managers ready</span>${host?`<button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button>`:`<span class="cnt">${escA(clubName(l.host))} starts the round when everyone is ready.</span>`}</div>
-        ${host&&l.status!=='READY_CHECK'?`<p class="sub">START MATCH lights up when every manager with a match has pressed READY.</p>`:host&&!allOn?`<p class="sub">Waiting for every manager to be connected.</p>`:''}`}
+      top=`<h2>${escA(clubName(me))} has no match this round</h2><p>The other clubs are preparing. Their match starts by itself when they are ready, and you watch it here.</p>${roundFx().filter(f=>f.b&&f.st==='pending').map(f=>`<div class="rdyrow"><span class="cn h"><b>${escA(shortClub(clubName(f.a)))}</b>${badge(f.a).replace('class="badge','class="badge sm')}<span class="tag ${rd(f.a)?'rdy':'nrdy'}">${rd(f.a)?'Ready':'Not ready'}</span></span><span style="text-align:center;opacity:.6">v</span><span class="cn">${badge(f.b).replace('class="badge','class="badge sm')}<b>${escA(shortClub(clubName(f.b)))}</b><span class="tag ${rd(f.b)?'rdy':'nrdy'}">${rd(f.b)?'Ready':'Not ready'}</span></span></div>`).join('')}
+        <div class="prow" style="align-items:center;gap:10px;margin-top:10px"><span class="cnt"><b>${nR}</b> of <b>${req.length}</b> managers ready${l.status==='READY_CHECK'&&allOn&&ON.ksKey?` · <b>kick-off in ${secsTo(ON.ksAt)}s</b>`:''}</span><button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button></div>
+        <p class="sub">${l.status!=='READY_CHECK'?'The round kicks off by itself once every manager with a match is READY (their timers make them ready if they forget). You will be taken to watch it.':!allOn?'Waiting for every manager to be connected.':'Everyone is ready.'}</p>`}
     else if(key==='live')top=`<h2>${l.status==='STARTING'?'Kick-off in a few seconds':'Match in progress'}</h2><div class="prow">${ON.s.matches.map(m=>`<button class="pbtn ${m.home===me||m.away===me?'pri':''}" data-watch="${escA(m.id)}">${m.home===me||m.away===me?'Go to your match':'Watch'}: ${escA(clubName(m.home))} v ${escA(clubName(m.away))}</button>`).join('')}</div>`;
     else if(key==='done'){const ch=champion();top=`<h2>${l.format==='single'?'Full time':'Finished'}</h2>${ch&&l.format!=='single'?`<p class="champ">🏆 ${escA(clubName(ch))}</p>`:''}<div class="prow">${l.host===me?'<button class="pbtn pri" id="pl-again">Play again</button>':''}<button class="pbtn ghost" id="pl-done">Done</button></div>`}
     else top=`<h2>This lobby is closed</h2><div class="prow"><button class="pbtn ghost" id="pl-done">Back</button></div>`;
-    put($('pl-sum'),`${head}<p class="sub">${FMT[l.format]}${roundsTotal()>1?` · Round ${l.round} of ${roundsTotal()}`:''}</p>${top}${resultsHTML()}${l.format==='league'&&l.fixtures.some(f=>f.st==='done')?tableHTML():''}${key==='done'||key==='closed'?'':'<p><button class="pbtn ghost sm" id="pl-leave">Leave lobby</button></p>'}`);
+    put($('pl-sum'),`${head}<p class="sub">${FMT[l.format]}${roundsTotal()>1?` · Round ${l.round} of ${roundsTotal()}`:''}</p>${top}${resultsHTML()}${l.format==='league'&&l.fixtures.some(f=>f.st==='done')?tableHTML():''}${lgStatsHTML()}${key==='done'||key==='closed'?'':'<p><button class="pbtn ghost sm" id="pl-leave">Leave lobby</button></p>'}`);
     put($('pl-msg'),msgHTML());drawChat('pl')}
 }
 function drawRoom(conn){
@@ -3370,15 +3496,16 @@ function drawRoom(conn){
   if(!rh.firstChild)rh.innerHTML=`<div id="r-top"></div><div class="vs" id="r-vs"></div><div class="rstat" id="r-stat"></div><div class="readybar stick" id="r-ready"></div><div id="r-msg"></div>`;
   put($('r-top'),`${conn}<div class="rt"><b>PRE-MATCH TACTICAL ROOM</b><small>Lobby ${escA(l.code)} · ${FMT[l.format]}${roundsTotal()>1?` · Round ${l.round} of ${roundsTotal()}`:''}</small></div>`);
   put($('r-vs'),`${cl(f.a)}<span>v</span>${cl(f.b,1)}`);
-  put($('r-stat'),`<span class="cnt"><b>${req.length}</b> managers · <b>${nReady}</b> ready · <b>${req.length-nReady}</b> not ready</span>${host?`<button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button>`:`<span class="cnt">${escA(clubName(l.host))} starts the match when everyone is ready.</span>`}`);
+  const kick=l.status==='READY_CHECK'&&allOn&&ON.ksKey;
+  put($('r-stat'),`<span class="cnt"><b>${req.length}</b> managers · <b>${nReady}</b> ready · <b>${req.length-nReady}</b> not ready${kick?` · <b>kick-off in ${secsTo(ON.ksAt)}s</b>`:''}</span><button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button>`);
   put($('r-ready'),mm&&mm.status==='READY'?`<button class="pbtn go big" id="r-unready" aria-pressed="true">✓ READY</button><p>Your lineup and tactics are locked in. Tap to make more changes (you then press READY again).</p>`
-    :`<button class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">READY</button><p>${ON.wasReady?'You changed your setup after pressing READY, so press it again to confirm. ':''}Set your formation, XI, substitutes, roles, set pieces and tactics below, then press READY.</p>`);
+    :`<button class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">READY${!ON.arDone&&ON.arAt?` <small style="font-weight:600;opacity:.85">· auto in ${secsTo(ON.arAt)}s</small>`:''}</button><p>${ON.wasReady?'You changed your setup after pressing READY, so press it again to confirm. ':''}Set your formation, XI, substitutes, roles, set pieces and tactics below, then press READY.${!ON.arDone&&ON.arAt?' When the timer runs out your team is made READY as it is.':''}</p>`);
   put($('r-msg'),msgHTML());
   const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<button class="pbtn ghost" id="pl-leave">Leave lobby</button>`;
   const ot=tOf(opp);
   put($('r-opp'),ot?`<h2>${badge(opp)} ${escA(ot.name)}</h2><p class="lock">Their formation, starting XI and tactics stay hidden until kick-off.</p><ol>${ot.players.map(p=>`<li><span class="p">${escA(p[2])}</span><span class="f">${escA(p[7]||p[0])}</span><span class="n">${p[1]}</span></li>`).join('')}</ol>`:'');
   const others=roundFx().filter(x=>x!==f);
-  put($('r-round'),others.length?`<h2>This round</h2>${others.map(x=>x.b?`<p>${escA(clubName(x.a))} <span class="tag ${rdy(x.a)?'rdy':'nrdy'}">${rdy(x.a)?'Ready':'Not ready'}</span> v ${escA(clubName(x.b))} <span class="tag ${rdy(x.b)?'rdy':'nrdy'}">${rdy(x.b)?'Ready':'Not ready'}</span></p>`:`<p>${escA(clubName(x.a))} <span class="tag bye">${x.st==='void'?'Left':'Bye'}</span></p>`).join('')}`:`<h2>Match</h2><p class="sub">The match uses exactly the setup you have when you press READY. Changing anything afterwards takes READY back.</p>`);
+  put($('r-round'),(others.length?`<h2>This round</h2>${others.map(x=>x.b?`<p>${escA(clubName(x.a))} <span class="tag ${rdy(x.a)?'rdy':'nrdy'}">${rdy(x.a)?'Ready':'Not ready'}</span> v ${escA(clubName(x.b))} <span class="tag ${rdy(x.b)?'rdy':'nrdy'}">${rdy(x.b)?'Ready':'Not ready'}</span></p>`:`<p>${escA(clubName(x.a))} <span class="tag bye">${x.st==='void'?'Left':'Bye'}</span></p>`).join('')}`:`<h2>Match</h2><p class="sub">The match uses exactly the setup you have when you press READY. Changing anything afterwards takes READY back.</p>`)+(LBY().format==='league'&&doneLeague(LBY()).length?`<h2>League</h2>${tableHTML()}`:'')+lgStatsHTML());
   drawChat('r');
   // your own club's editor lives in the room; the first time in (per lobby and round) it takes the preparation saved on the server
   {const k=l.id+'|'+l.round;if(ON.roomKey!==k){ON.roomKey=k;enterRoom(ON.s.prep)}}
@@ -3394,6 +3521,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   if(id==='od-claim'){lact('claim',{},()=>{ON.otherDev=false});return}
   if(b.dataset.joincode){lact('join',{lobby_code:b.dataset.joincode},()=>{if(location.hash!=='#play')location.hash='#play'});return}
   if(id==='mp-leave'){if(confirm('Are you sure you want to leave this match?'))lact('leave',{},()=>{ON.view=null;ON.roomKey='';location.hash='#play'});return}
+  if(id.startsWith('lgb-')){HIST.tab=id.slice(4);drawPlay();return}
   if(id==='mp-reclaim'&&ON.live){lact('reclaim',{match:ON.live.mt.id});return}
   if(id==='pl-create'||id==='ac-create')lact('create',{},()=>{if(location.hash!=='#play')location.hash='#play'});
   else if(id==='pl-share'||id==='pl-copy'){const c=LBY().code,url=location.origin+location.pathname+'#join-'+c;
@@ -3470,7 +3598,7 @@ const mpPause=(L,M,ts)=>{const p=L.P[M.pi];
   // skipped on this device: the cutscenes of this stop are hidden here, the clock stays in step with everyone else
   if(L.mpSkip===M.pi&&L.mpPi===M.pi){if(L.scene){CINE.hide();L.scene=null}if(L.mpRev!==L.mpHas){L.mpRev=L.mpHas;L.mpShown=-1}L.mp.ht=p.items.some(x=>x.type==='break');draw2D(L,ts);const ftp=p.items.some(x=>x.type==='whistle'&&x.ft),g=L.mpGoals||[0,0];banner(ftp?'FULL-TIME':L.mp.ht?'HALF TIME':'PLAY RESUMES SOON','#ffd23f',ftp?`${L.A.t.name} ${g[0]}–${g[1]} ${L.B.t.name}`:`Back to the match in ${Math.max(1,Math.ceil((p.dur-M.into)/1000))}s`);return true}
   if(L.mpPi!==M.pi){L.mpPi=M.pi;L.mpHas=new Set(p.items.filter(x=>x.ei!=null).map(x=>x.ei));L.mpQuiet=true;
-    for(const e of L.evs){if(e.tm>p.at)break;if(L.done.has(e))continue;if(e.sp)setPiece(L,e,ts);
+    for(const e of L.evs){if(e.tm>p.at)break;if(L.done.has(e))continue;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);
       else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}else{const o=L.T2[1-e.side],gk=o.find(q=>!q.off&&q.p.role==='GK')||o[0];L.poss=1-e.side;L.hold=o.indexOf(gk);L.ball={x:gk.x,y:gk.y}}}}
     mpFlush(L);L.mpQuiet=false;L.act=null;L.pause=0}
   let off=M.into,i=0;for(;i<p.items.length-1;i++){const d=cutMs(p.items[i],L.cutPct);if(off<d)break;off-=d}
@@ -3488,7 +3616,7 @@ const mpClock=(L,ts)=>{const m=L.mp,w=serverNow()-m.start;let now;m.ht=false;
   L.now=now;L.t0=ts-now;return w};
 // events this device has fallen behind on (a cutscene, or the app was in the background) are applied without showing them
 const mpCatch=(L,ts)=>{const lim=L.now-(L.mp.ht?0:2500);let n=0;L.mpQuiet=true;
-  for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e))continue;n++;if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
+  for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e))continue;n++;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
   L.mpQuiet=false;if(n){L.act=null;L.next=null;L.pause=0}};
 const KEYK=e=>e.g||e.k==='card'||e.k==='red'||e.k==='sub'||e.k==='tac'||(e.k==='inj'&&(e.severe||e.sub))||(e.k==='pen'&&!e.g);
 let ST_OPEN=false;const shortClub=n=>n.replace(/ Hypothesis FC$| Hypo FC$/,'');

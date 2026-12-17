@@ -10,7 +10,7 @@ const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of pla
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
-const ACTIONS = new Set(['addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch']);
+const ACTIONS = new Set(['addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -151,6 +151,12 @@ export default async function handler(req, res) {
       let s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
       if (s.ok && s.lobby) s = await upkeep(E, base, s);
       return res.status(200).json(s);
+    }
+    // finished matches of this lobby (all rounds), for the league's player stats; only for a club in the lobby
+    if (action === 'history') {
+      const s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
+      if (!s.ok || !s.lobby) return res.status(200).json({ ok: false, error: s.error || 'Not in a lobby' });
+      return res.status(200).json({ ok: true, lobby: s.lobby.id, matches: await rpc({ lobby: s.lobby.id }, 'lobby_history') });
     }
     if (action === 'create' || action === 'leave' || action === 'unready' || action === 'close' || action === 'rematch')
       return send(await rpc({ ...base, action, lobby: str(b.lobby, 40) ? b.lobby : undefined }));
