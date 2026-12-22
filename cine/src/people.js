@@ -6,7 +6,7 @@ import { kitCanvas, numberCanvas } from './paint.js';
 import { skinMat, clothMat, hairMat, eyeMat, farMat } from './mats.js';
 const SET = {};
 export const EXPR = ['blink', 'squint', 'wide', 'browDn', 'browUp', 'sad', 'smile', 'open', 'frown', 'grit', 'pucker'];
-export async function loadSet(k) { return SET[k] || (SET[k] = prepare(k)); }
+export async function loadSet(k) { return SET[k] || (SET[k] = prepare(k).catch(e => { delete SET[k]; throw e; })); }
 async function prepare(k) {
   const m = await charset(k), n = m.bones.length, S = { m, k, n, par: m.par, geo: {}, tex: {} };
   S.head = new Float32Array(m.head.flat()); S.bi = Object.fromEntries(m.bones.map((b, i) => [b, i]));

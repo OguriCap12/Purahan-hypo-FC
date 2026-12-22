@@ -9,7 +9,7 @@ async function unzip(buf) {
   const r = gunzipSync(u); return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength);
 }
 export async function raw(name) {
-  let e; for (let k = 0; k < 3; k++) try { const r = await fetch(BASE + name + V); if (!r.ok) throw new Error(name + ' ' + r.status); return await unzip(await r.arrayBuffer()); } catch (x) { e = x; await new Promise(f => setTimeout(f, 400 * (k + 1))); } throw e;
+  let e; for (let k = 0; k < 4; k++) try { const r = await fetch(BASE + name + V); if (!r.ok) throw new Error(name + ' ' + r.status); return await unzip(await r.arrayBuffer()); } catch (x) { e = x; if (k < 3) await new Promise(f => setTimeout(f, [400, 1500, 3500][k])); } throw e;
 }
 function head(b) { const n = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), 4 + n]; }
 export async function charset(name) {
@@ -18,9 +18,10 @@ export async function charset(name) {
 export async function library() { const b = await raw('anim.bin'), [h, o] = head(b); return { h, b, o }; }
 // fetch the big files into the browser's cache before they are needed
 export async function ahead() { for (const n of ['m.bin', 'anim.bin', 'f.bin', 'crowd.webp', 'skin_m0.webp', 'skin_f0.webp', 'n_m_kit.webp', 'n_f_kit.webp', 'mask_m.webp', 'mask_f.webp']) try { const r = await fetch(BASE + n + V, { priority: 'low' }); await r.arrayBuffer(); } catch (e) { return; } }
-const IM = new Map();
+const IM = new Map(), WAIT = [500, 1500, 3500];
+const picture = (name, k = 0) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => k < WAIT.length ? setTimeout(() => picture(name, k + 1).then(ok, no), WAIT[k]) : no(new Error('picture ' + name)); i.src = BASE + name + V + (k ? (V ? '&' : '?') + 'r=' + k : ''); }); // phones lose requests: try four times
 export function image(name, srgb = true) {
   if (IM.has(name)) return IM.get(name);
-  const p = new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const t = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('picture ' + name)); i.src = BASE + name + V; });
+  const p = picture(name).then(i => { const t = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; });
   p.catch(() => IM.delete(name)); IM.set(name, p); return p;
 }
