@@ -1,0 +1,85 @@
+// The movement library and the way movements are joined: recorded clips, step cycles matched to real speed, smooth changes.
+import { library } from './assets.js';
+import { qmul, qaxis, qnlerp, qnorm, clamp, lerp, lerpA, wrapA, ss, s5, TAU } from './math.js';
+let LIB = null;
+export async function loadLib() { if (!LIB) LIB = await library(); return LIB; }
+const CL = {};
+export function clip(n) {
+  if (CL[n]) return CL[n]; const h = LIB.h[n]; if (!h) throw new Error('no movement ' + n); const N = h.n, d = new Uint16Array(LIB.b, LIB.o + h.o, N * 66), Q = new Float32Array(N * 88), r = new Int16Array(LIB.b, LIB.o + h.o + N * 132, N * 3), R = new Float32Array(N * 3), c = new Uint8Array(LIB.b, LIB.o + h.o + N * 138, N), K = Math.SQRT2 / 32767;
+  for (let i = 0; i < N * 22; i++) { const a = d[i * 3], b = d[i * 3 + 1], e = d[i * 3 + 2], m = (a >> 15) | ((b >> 15) << 1), x = (a & 32767) * K - Math.SQRT1_2, y = (b & 32767) * K - Math.SQRT1_2, z = e * K - Math.SQRT1_2, w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), o = i * 4, t = [x, y, z]; let k = 0; for (let j = 0; j < 4; j++) Q[o + j] = j === m ? w : t[k++]; }
+  for (let i = 0; i < R.length; i++) R[i] = r[i] / 4000;
+  // neighbours on the same side, so curves through the frames are short
+  for (let b = 0; b < 22; b++) for (let i = 1; i < N; i++) { const o = (i * 22 + b) * 4, p = o - 88; if (Q[o] * Q[p] + Q[o + 1] * Q[p + 1] + Q[o + 2] * Q[p + 2] + Q[o + 3] * Q[p + 3] < 0) for (let k = 0; k < 4; k++) Q[o + k] *= -1; }
+  return CL[n] = { n, N, f: h.f, loop: !!h.l, dur: h.l ? N / h.f : (N - 1) / h.f, v: h.v || 0, s: h.s || 0, k: h.k || null, Q, R, c };
+}
+export const newPose = () => ({ x: 0, y: 1, z: 0, q: new Float32Array(88), c: [0, 0], plant: 1 });
+// four-frame smooth sampling: slow motion stays perfectly fluid
+export function sample(c, t, o, mir = false) {
+  const N = c.N; let x = t * c.f, i0, i1, i2, i3, f; if (c.loop) { x = ((x % N) + N) % N; i1 = Math.floor(x); f = x - i1; i1 %= N; i0 = (i1 + N - 1) % N; i2 = (i1 + 1) % N; i3 = (i1 + 2) % N; } else { x = clamp(x, 0, N - 1); i1 = Math.min(Math.floor(x), N - 2); f = x - i1; i0 = Math.max(0, i1 - 1); i2 = i1 + 1; i3 = Math.min(N - 1, i1 + 2); }
+  const f2 = f * f, f3 = f2 * f, w0 = -.5 * f3 + f2 - .5 * f, w1 = 1.5 * f3 - 2.5 * f2 + 1, w2 = -1.5 * f3 + 2 * f2 + .5 * f, w3 = .5 * f3 - .5 * f2, Q = c.Q, R = c.R, q = o.q;
+  for (let b = 0; b < 88; b += 4) { const a0 = i0 * 88 + b, a1 = i1 * 88 + b, a2 = i2 * 88 + b, a3 = i3 * 88 + b; let s0 = 1, s2 = 1, s3 = 1; if (c.loop) { const d = (m, n) => Q[m] * Q[n] + Q[m + 1] * Q[n + 1] + Q[m + 2] * Q[n + 2] + Q[m + 3] * Q[n + 3]; s0 = d(a0, a1) < 0 ? -1 : 1; s2 = d(a2, a1) < 0 ? -1 : 1; s3 = d(a3, a2) < 0 ? -s2 : s2; } for (let k = 0; k < 4; k++) q[b + k] = Q[a0 + k] * w0 * s0 + Q[a1 + k] * w1 + Q[a2 + k] * w2 * s2 + Q[a3 + k] * w3 * s3; qnorm(q, b); }
+  o.x = R[i0 * 3] * w0 + R[i1 * 3] * w1 + R[i2 * 3] * w2 + R[i3 * 3] * w3; o.y = R[i0 * 3 + 1] * w0 + R[i1 * 3 + 1] * w1 + R[i2 * 3 + 1] * w2 + R[i3 * 3 + 1] * w3; o.z = R[i0 * 3 + 2] * w0 + R[i1 * 3 + 2] * w1 + R[i2 * 3 + 2] * w2 + R[i3 * 3 + 2] * w3;
+  const a = c.c[i1], b = c.c[i2]; o.c[0] = (a & 1) * (1 - f) + (b & 1) * f; o.c[1] = (a >> 1 & 1) * (1 - f) + (b >> 1 & 1) * f; if (mir) mirror(o); return o;
+}
+const SW = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17], tm = new Float32Array(88);
+function mirror(o) { tm.set(o.q); for (let b = 0; b < 22; b++) { const s = SW[b] * 4, d = b * 4; o.q[d] = tm[s]; o.q[d + 1] = -tm[s + 1]; o.q[d + 2] = -tm[s + 2]; o.q[d + 3] = tm[s + 3]; } o.x = -o.x; const c = o.c[0]; o.c[0] = o.c[1]; o.c[1] = c; }
+export function blend(o, a, b, w) { // o = a..b
+  if (w <= 0) { if (o !== a) copy(o, a); return o; } if (w >= 1) { if (o !== b) copy(o, b); return o; } for (let i = 0; i < 88; i += 4) qnlerp(o.q, i, a.q, i, b.q, i, w); o.x = lerp(a.x, b.x, w); o.y = lerp(a.y, b.y, w); o.z = lerp(a.z, b.z, w); o.c[0] = lerp(a.c[0], b.c[0], w); o.c[1] = lerp(a.c[1], b.c[1], w); o.plant = lerp(a.plant, b.plant, w); return o;
+}
+const copy = (o, a) => { o.q.set(a.q); o.x = a.x; o.y = a.y; o.z = a.z; o.c[0] = a.c[0]; o.c[1] = a.c[1]; o.plant = a.plant; };
+const yq = new Float32Array(8);
+// how far a recorded player has turned by time t (counted on through full circles)
+function turnOf(c, t) { if (!c.Y) { const Y = c.Y = new Float32Array(c.N); for (let i = 0; i < c.N; i++) { const f = 2 * Math.atan2(c.Q[i * 88 + 1], c.Q[i * 88 + 3]); Y[i] = i ? Y[i - 1] + wrapA(f - Y[i - 1]) : f; } } const x = clamp(t * c.f, 0, c.N - 1), i = Math.min(c.N - 2, Math.floor(x)); return lerp(c.Y[i], c.Y[i + 1], x - i); }
+const spinRoot = (o, a) => { qaxis(yq, 0, 0, 1, 0, a); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); };
+function place(o, x, z, yaw, k) { // library space -> pitch: size, turn, move
+  const c = Math.cos(yaw), s = Math.sin(yaw), px = o.x * k, pz = o.z * k; o.x = x + px * c + pz * s; o.z = z - px * s + pz * c; qaxis(yq, 0, 0, 1, 0, yaw); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0);
+}
+// ---- walking and running at any speed: neighbours in speed are mixed in step with each other
+const GAIT = { std: ['stroll', 'walk', 'brisk', 'jog', 'run', 'sprint'], sad: ['sad'], angry: ['angry'], proud: ['proud'], strut: ['strut'], limp: ['limp'], back: ['back'], side: ['sideR'] };
+const g1 = newPose(), g2 = newPose();
+function gaitAt(v, style) { const L = (GAIT[style] || GAIT.std).map(clip); if (L.length === 1) return [L[0], L[0], 0, L[0].s * clamp(v / L[0].v, .55, 1.9) ** .35]; let i = 0; while (i < L.length - 2 && v > L[i + 1].v) i++; const a = L[i], b = L[i + 1], w = clamp((v - a.v) / (b.v - a.v)); let s = lerp(a.s, b.s, w); if (v < a.v) s = a.s * Math.max(.45, v / a.v) ** .6; if (v > b.v) s = b.s * (v / b.v) ** .8; return [a, b, w, s]; }
+export const strideAt = (v, style) => gaitAt(v, style)[3];
+export function gait(v, ph, style, o) { const [a, b, w] = gaitAt(v, style); sample(a, ph * a.dur, g1); if (w > .001 && b !== a) { sample(b, ph * b.dur, g2); blend(o, g1, g2, w); } else copy(o, g1); return o; }
+// ---- one player's story: a list of pieces, each knows where the body is at any moment
+export class Track {
+  constructor(k = 1) { this.k = k; this.seg = []; this.o = [newPose(), newPose(), newPose()]; this.layers = []; }
+  get last() { return this.seg[this.seg.length - 1]; }
+  // stand or loop on the spot. yaw may be a number or a function of time
+  idle(name, t0, x, z, yaw, fade = .35, o = {}) { const c = clip(name), k = this.k, ph = o.phase || 0, r = o.rate || 1, f = typeof yaw === 'function' ? yaw : () => yaw; this.seg.push({ t0, fade, kind: 'idle', at: (t, p) => { sample(c, ph * c.dur + (t - t0) * r, p, o.mirror); place(p, typeof x === 'function' ? x(t) : x, typeof z === 'function' ? z(t) : z, f(t), k); p.plant = 1; return p; }, root: t => ({ x: typeof x === 'function' ? x(t) : x, z: typeof z === 'function' ? z(t) : z, yaw: f(t), v: 0 }) }); return this; }
+  // recorded action. Anchor: where the library's origin sits. rate can be a function giving clip time
+  clip(name, t0, x, z, yaw, fade = .25, o = {}) {
+    const c = clip(name), k = this.k, from = o.from || 0, r = o.rate || 1, hold = o.to || c.dur, T = t => Math.min(o.time ? o.time(t) : from + (t - t0) * r, hold), sx = o.sx || 1, fx = o.shift || null, dy = o.dy || null; // sx stretches the sideways travel, shift adds a slide, dy lifts, turn sets how far the body turns in total
+    const Y0 = o.turn == null ? 0 : turnOf(c, from), net = o.turn == null ? 0 : turnOf(c, hold) - Y0, xt = o.turn == null ? null : t => (turnOf(c, T(t)) - Y0) * (o.turn / net - 1) * (o.mirror ? -1 : 1);
+    this.seg.push({ t0, fade, kind: 'clip', c, at: (t, p) => { sample(c, T(t), p, o.mirror); p.x *= sx; place(p, x, z, yaw, k); if (xt) spinRoot(p, xt(t)); if (fx) { const q = fx(t); p.x += q[0]; p.z += q[1]; } if (dy) p.y += dy(t); p.plant = o.plant == null ? 1 : typeof o.plant === 'function' ? o.plant(t) : o.plant; return p; }, root: t => { sample(c, T(t), g1, o.mirror); g1.x *= sx; const cy = Math.cos(yaw), sy = Math.sin(yaw), f = 2 * Math.atan2(g1.q[1], g1.q[3]), q = fx ? fx(t) : [0, 0]; return { x: x + (g1.x * cy + g1.z * sy) * k + q[0], z: z + (-g1.x * sy + g1.z * cy) * k + q[1], yaw: wrapA(yaw + f + (xt ? xt(t) : 0)), v: 0 }; } }); return this;
+  }
+  // start a recorded action from wherever the player is now (position and direction carry over)
+  then(name, t0, fade = .25, o = {}) { const r = this.rootAt(t0), c = clip(name); sample(c, o.time ? o.time(t0) : o.from || 0, g1, o.mirror); const f = 2 * Math.atan2(g1.q[1], g1.q[3]), yaw = o.yaw != null ? o.yaw : wrapA(r.yaw - f), cy = Math.cos(yaw), sy = Math.sin(yaw), k = this.k; return this.clip(name, t0, r.x - (g1.x * cy + g1.z * sy) * k, r.z - (-g1.x * sy + g1.z * cy) * k, yaw, fade, o); }
+  // travel along a path: pts [[x,z],...], speeds chosen from the timing. style: std, sad, angry, back, side, limp ...
+  move(t0, t1, pts, o = {}) {
+    const P = curve(pts, o.d0, o.d1), L = P.len, D = t1 - t0, v0 = o.v0 == null ? L / D : o.v0, v1 = o.v1 == null ? L / D : o.v1, k = this.k, style = o.style || 'std'; // cubic distance curve with chosen start and end speed
+    const S = u => { const u2 = u * u, u3 = u2 * u; return (u3 - 2 * u2 + u) * v0 * D + (3 * u2 - 2 * u3) * L + (u3 - u2) * v1 * D; }, V = u => ((3 * u * u - 4 * u + 1) * v0 * D + (6 * u - 6 * u * u) * L + (3 * u * u - 2 * u) * v1 * D) / D;
+    const N = 48, ph = new Float32Array(N + 1); for (let i = 1; i <= N; i++) { const v = Math.max(.02, V((i - .5) / N)); ph[i] = ph[i - 1] + Math.max(0, S(i / N) - S((i - 1) / N)) / (strideAt(v, style) * k); } let p0 = o.phase || 0; if (o.phaseEnd != null) p0 = o.phaseEnd - ph[N]; const PH = u => { const x = clamp(u) * N, i = Math.min(N - 1, Math.floor(x)); return p0 + lerp(ph[i], ph[i + 1], x - i) + (u > 1 ? (u - 1) * D * Math.max(v1, 0) / (strideAt(Math.max(v1, .3), style) * k) : u < 0 ? u * D * v0 / (strideAt(Math.max(v0, .3), style) * k) : 0); };
+    const face = o.face || 0; this.seg.push({ t0, t1, fade: o.fade == null ? .25 : o.fade, kind: 'move', phase: t => PH((t - t0) / D), speed: t => Math.max(0, V(clamp((t - t0) / D))), at: (t, p) => { const u = (t - t0) / D, uc = clamp(u), s = S(uc) + (u > 1 ? (u - 1) * D * v1 : u < 0 ? u * D * v0 : 0), v = Math.max(.05, V(uc)), q = P.at(s); gait(v, PH(u), style, p); const a = P.at(s + .35), b = P.at(s - .35), turn = wrapA(a.yaw - b.yaw) / .7; place(p, q.x, q.z, q.yaw + (typeof face === 'function' ? face(t) : face), k); // lean into bends like a real runner
+        const lean = clamp(-turn * v * v / 9.8, -.35, .35) * .7, acc = clamp((V(clamp(uc + .04)) - V(clamp(uc - .04))) / (.08 * D) / 9.8, -.28, .25) * (style === 'std' ? .7 : .2); if (Math.abs(lean) + Math.abs(acc) > .004) { const cx = Math.cos(q.yaw), sx = Math.sin(q.yaw); qaxis(yq, 0, sx * lean + cx * acc, 0, cx * lean - sx * acc, Math.hypot(lean, acc)); qmul(yq, 4, yq, 0, p.q, 0); p.q.set(yq.subarray(4, 8), 0); } p.plant = 1; return p; }, root: t => { const u = (t - t0) / D, uc = clamp(u), q = P.at(S(uc) + (u > 1 ? (u - 1) * D * v1 : 0)); return { x: q.x, z: q.z, yaw: q.yaw + (typeof face === 'function' ? face(t) : face), v: Math.max(0, V(uc)) }; } }); return this;
+  }
+  custom(t0, fade, at, root) { this.seg.push({ t0, fade, kind: 'fn', at, root }); return this; }
+  // upper body of another clip over the legs that are running underneath
+  layer(name, t0, t1, w = 1, o = {}) { this.layers.push({ c: clip(name), t0, t1, w, fi: o.fi || .25, fo: o.fo || .3, sync: o.sync, from: o.from || 0, rate: o.rate || 1, mirror: o.mirror, mask: o.mask || 'up' }); return this; }
+  segAt(t) { let i = this.seg.length - 1; while (i > 0 && this.seg[i].t0 > t) i--; return i; }
+  rootAt(t) { const i = this.segAt(t), s = this.seg[i], r = s.root(t); if (i > 0 && s.fade > 0 && t < s.t0 + s.fade) { const w = s5(0, 1, (t - s.t0) / s.fade), a = this.seg[i - 1].root(t); return { x: lerp(a.x, r.x, w), z: lerp(a.z, r.z, w), yaw: lerpA(a.yaw, r.yaw, w), v: lerp(a.v, r.v, w) }; } return r; }
+  at(t) {
+    const i = this.segAt(t), [A, C, D] = this.o, s = this.seg[i]; s.at(t, A);
+    if (i > 0 && t < s.t0 + s.fade) { const w = s5(0, 1, (t - s.t0) / s.fade), b = this.seg[i - 1]; b.at(t, C); if (i > 1 && t < b.t0 + b.fade) { this.seg[i - 2].at(t, D); blend(C, D, C, s5(0, 1, (t - b.t0) / b.fade)); } blend(A, C, A, w); }
+    for (const l of this.layers) { if (t < l.t0 || t > l.t1 + l.fo) continue; const w = l.w * ss(l.t0, l.t0 + l.fi, t) * (1 - ss(l.t1, l.t1 + l.fo, t)); if (w <= .001) continue; const sg = s.phase ? s : null; sample(l.c, l.sync && sg ? sg.phase(t) * l.c.dur : l.from + (t - l.t0) * l.rate, D, l.mirror);
+      const a = MASK[l.mask]; for (const [b, m] of a) qnlerp(A.q, b * 4, A.q, b * 4, D.q, b * 4, w * m); }
+    return A;
+  }
+}
+const MASK = { up: [[1, .35], [2, .6], [3, .85], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [13, 1]], arms: [[6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [13, 1]], armR: [[10, 1], [11, 1], [12, 1], [13, 1]], armL: [[6, 1], [7, 1], [8, 1], [9, 1]] };
+export function curve(pts, d0, d1) { // smooth path through points, measured in metres
+  const n = pts.length, T = []; for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; T.push([(b[0] - a[0]) / (i === 0 || i === n - 1 ? 1 : 2), (b[1] - a[1]) / (i === 0 || i === n - 1 ? 1 : 2)]); } const L0 = n > 1 ? Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) : 1, L1 = n > 1 ? Math.hypot(pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]) : 1; if (d0 != null) T[0] = [Math.sin(d0) * L0, Math.cos(d0) * L0]; if (d1 != null) T[n - 1] = [Math.sin(d1) * L1, Math.cos(d1) * L1];
+  const M = 24 * Math.max(1, n - 1), X = new Float32Array(M + 1), Z = new Float32Array(M + 1), S = new Float32Array(M + 1); for (let i = 0; i <= M; i++) { const u = i / 24, j = Math.min(n - 2, Math.floor(u)), f = u - j; if (n < 2) { X[i] = pts[0][0]; Z[i] = pts[0][1]; continue; } const a = pts[j], b = pts[j + 1], ta = T[j], tb = T[j + 1], f2 = f * f, f3 = f2 * f, h0 = 2 * f3 - 3 * f2 + 1, h1 = f3 - 2 * f2 + f, h2 = -2 * f3 + 3 * f2, h3 = f3 - f2; X[i] = a[0] * h0 + ta[0] * h1 + b[0] * h2 + tb[0] * h3; Z[i] = a[1] * h0 + ta[1] * h1 + b[1] * h2 + tb[1] * h3; if (i) S[i] = S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]); }
+  const len = S[M] || 1e-4, y0 = d0 != null ? d0 : Math.atan2(X[1] - X[0], Z[1] - Z[0]), y1 = d1 != null ? d1 : Math.atan2(X[M] - X[M - 1], Z[M] - Z[M - 1]);
+  const xy = s => { if (s <= 0) return [X[0] + Math.sin(y0) * s, Z[0] + Math.cos(y0) * s]; if (s >= len) return [X[M] + Math.sin(y1) * (s - len), Z[M] + Math.cos(y1) * (s - len)]; let a = 0, b = M; while (b - a > 1) { const m = a + b >> 1; if (S[m] > s) b = m; else a = m; } const f = (s - S[a]) / (S[b] - S[a] || 1); return [lerp(X[a], X[b], f), lerp(Z[a], Z[b], f)]; };
+  return { len, at: s => { const p = xy(s), a = xy(s - .14), b = xy(s + .14); return { x: p[0], z: p[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; } };
+}

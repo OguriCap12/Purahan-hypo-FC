@@ -1,0 +1,23 @@
+HYPO FC cutscenes: what is used here and who made it
+
+The players, the cutscene engine (cine/src), the kits, the stadium, the crowd pictures, the camera work and the posed
+movements (dives, slides, some falls) were made for HYPO FC. They build on these free sources. Nothing comes from a
+commercial football game, and no real club badge, sponsor or likeness is used: faces are invented from each name.
+
+People
+  Base bodies, face shapes, skins, hair, eyebrows, eyelashes, teeth, shirts, gloves, shoes, trousers and suits:
+  MakeHuman community assets (https://static.makehumancommunity.org), CC0 1.0 (public domain).
+  Shorts: "male_swimming_trunks_01" by mindfront, MakeHuman community, licensed CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Changed: reshaped into loose football shorts, re-textured.
+
+Movement (retargeted to the HYPO FC skeleton, trimmed, looped, blended and compressed)
+  The 100STYLE Dataset by Ian Mason, Sebastian Starke and Taku Komura (https://www.ianxmason.com/100style/), CC BY 4.0.
+  CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu). The data used in this project was obtained from
+  mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+  Universal Animation Library by Quaternius (https://quaternius.itch.io/universal-animation-library), CC0 1.0.
+  Free Mocap Pack 05 - Soccer by Anderson Rohr (https://andersonrohr.gumroad.com/l/mocap_pack5): free for personal and
+  commercial use. Only derived, trimmed game data is included; the original files are not in this repository and may
+  not be redistributed.
+
+Code
+  three.js (MIT), fflate (MIT, bundled in cine.js).

@@ -9,7 +9,7 @@ Live: https://hypo-fc.vercel.app
 - Match simulation with live 2D view, commentary, tournament stats
 - 3D cutscenes (Three.js, loaded only on the match page) with a canvas fallback
 
-The whole game is one file, `index.html`. Every push to `main` deploys automatically on Vercel.
+The game is `public/index.html`. The 3D cutscenes are a separate module: source in `cine/src`, built into `public/cine/cine.js` with `node cine/build.mjs` (needs esbuild and fflate), with players, movements and pictures as compact files beside it. Credits for them are in `public/cine/CREDITS.txt`. Every push to `main` deploys automatically on Vercel.
 
 ## Legal
 

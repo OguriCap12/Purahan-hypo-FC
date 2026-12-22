@@ -1,0 +1,86 @@
+// Surfaces: skin with soft light bleeding, creased polyester, strand hair, wet eyes. All are patched standard materials,
+// so stadium light, shadows and tone mapping treat everything the same way.
+import * as THREE from 'three';
+export const G = { uT: { value: 0 }, wet: { value: 0 } };
+const lin = h => new THREE.Color(h), MEAN = { m0: '#e4ad8b', m1: '#513525', f0: '#e0b79b', f1: '#683c2a' };
+const ratio = (h, k) => { const a = lin(h), b = lin(MEAN[k]); return new THREE.Vector3(Math.min(2.4, a.r / b.r), Math.min(2.4, a.g / b.g), Math.min(2.4, a.b / b.b)); };
+const V_FACE = `attribute float mi;uniform highp sampler2D uMorph;uniform int uMV;uniform float uEx[11];`;
+const V_MORPH = `if(mi>=0.){vec3 dN=vec3(0.);for(int k=0;k<11;k++){float w=uEx[k];if(abs(w)>.003){int i=(k*uMV+int(mi+.5))*2;ivec2 a=ivec2(i%1024,i/1024);mDP+=w*.01*texelFetch(uMorph,a,0).xyz;dN+=w*texelFetch(uMorph,a+ivec2(1,0),0).xyz;}}objectNormal=normalize(objectNormal+dN);}`;
+const AO_F = `reflectedLight.indirectDiffuse*=vAo;reflectedLight.indirectSpecular*=vAo*vAo;reflectedLight.directDiffuse*=mix(.55,1.,vAo);reflectedLight.directSpecular*=vAo;`;
+function patch(m, key, o) {
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, o.u || {}); s.uniforms.uT = G.uT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float ao;varying float vAo;vec3 mDP=vec3(0.);${o.face ? V_FACE : ''}${o.hem ? HEM_P : ''}${o.v0 || ''}`).replace('#include <skinning_vertex>', o.hem ? HEM_V : '#include <skinning_vertex>').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.face ? V_MORPH : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAo=ao;transformed+=mDP;${o.v1 || ''}`);
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;uniform float uT;${o.f0 || ''}`).replace('#include <map_fragment>', `#include <map_fragment>\n${o.f1 || ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.fn || ''}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.fr || ''}`).replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${AO_F}${o.f2 || ''}`);
+    if (o.direct) f = f.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${o.direct}`).replace('#include <lights_fragment_begin>', '#undef RE_Direct\n#define RE_Direct RE_Direct_Own\n#include <lights_fragment_begin>');
+    s.fragmentShader = f;
+  }; m.customProgramCacheKey = () => key; return m;
+}
+// light sinks into skin: red travels furthest, so shadow edges turn warm instead of grey
+const SKIN_DIRECT = `void RE_Direct_Own(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+ float nl=dot(geometryNormal,directLight.direction);vec3 w=vec3(.34,.13,.08);vec3 wr=saturate((vec3(nl)+w)/(1.+w));wr*=wr*(3.-2.*wr)*.35+.65;
+ reflectedLight.directDiffuse+=directLight.color*wr*BRDF_Lambert(material.diffuseColor);
+ vec3 ir=saturate(nl)*directLight.color;reflectedLight.directSpecular+=ir*BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,material);}`;
+export function skinMat(map, mask, S, sp, U) {
+  const k = S.k + (sp.tone === 'dark' ? 1 : 0), m = new THREE.MeshStandardMaterial({ map, roughness: .56, metalness: 0, bumpMap: map, bumpScale: 1.1 });
+  return patch(m, 'skin', { face: 1, u: { ...U.ex && { uEx: U.ex }, uMorph: { value: S.morph }, uMV: { value: S.morphN }, uMask: { value: mask }, uTint: { value: ratio(sp.skin, k) }, uHairC: { value: lin(sp.hair.color) }, uStub: { value: sp.stub || 0 }, uScalp: { value: sp.hair.style === 'bald' ? .25 : .93 }, uDense: { value: sp.hair.style === 'none' ? .91 : .985 }, uFlush: { value: sp.flush || 0 }, uLip: { value: lipOf(sp) }, uMo: { value: S.k === 'f' ? new THREE.Vector2(.199, .300) : new THREE.Vector2(.239, .340) } }, direct: SKIN_DIRECT,
+    f0: `uniform sampler2D uMask;uniform vec2 uMo;uniform vec3 uTint,uHairC,uLip;uniform float uStub,uScalp,uDense,uFlush;float gHair=0.,gLip=0.;`,
+    f1: `vec3 mk=texture2D(uMask,vMapUv).rgb;float lm=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=uTint;gLip=uLip.y<1.?mk.b:0.;diffuseColor.rgb*=mix(vec3(1.),uLip,gLip);float st=fract(sin(dot(floor(vMapUv*vec2(900.,1200.)),vec2(12.9898,78.233)))*43758.5);gHair=max(smoothstep(st*.45,st*.45+.55,mk.r)*uScalp,mk.g*uStub*(.55+.45*st));diffuseColor.rgb=mix(diffuseColor.rgb,uHairC*(.55+.9*st)+diffuseColor.rgb*(1.-uDense)*.6,min(1.,gHair*1.075)*uDense);
+     if(vMapUv.x>.709){if(vMapUv.y<.085)diffuseColor.rgb=vec3(.40,.12,.11)*vAo;else if(vMapUv.y<.14)diffuseColor.rgb=vec3(.76,.72,.64)*(.06+.94*vAo);else if(vMapUv.y>uMo.x&&vMapUv.y<uMo.y)diffuseColor.rgb=mix(vec3(.045,.008,.008),vec3(.42,.12,.11),smoothstep(.35,.95,vAo));}`,
+    fr: `roughnessFactor=mix(roughnessFactor,.82,gHair);roughnessFactor*=1.-.16*smoothstep(.45,.9,lm);roughnessFactor=mix(roughnessFactor,.40,gLip*.8);`,
+    f2: `float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.20,.06,.03)*pow(1.-nv,2.5)*vAo;` });
+}
+// loose shirt over moving thighs: every point of the hem is kept outside the shorts, so cloth lies on the leg instead of cutting through it
+const HEM_P = `uniform sampler2D uTh,uLg;uniform vec3 uTH,uTD;`, HEM_V = `#include <skinning_vertex>
+{float hw=0.,lw=0.,ls=0.;for(int i=0;i<4;i++){float j=skinIndex[i];if(j>53.5&&j<57.5)hw+=skinWeight[i];else if(j>57.5&&j<59.5){lw+=skinWeight[i];ls=j-58.;}}if(lw>.012){mat4 M=getBoneMatrix(ls<.5?14.:18.);float sg=ls<.5?1.:-1.,k2=dot(M[0].xyz,M[0].xyz);vec3 q=((transformed-M[3].xyz)*mat3(M))/k2;q.x*=sg;q-=uTH;float t=dot(q,uTD);vec3 r=q-uTD*t;float l=length(r),R=textureLod(uLg,vec2(atan(r.x,r.z)/6.28318+.5/24.,((min(t,.38)-.10)/.30*9.+.5)/10.),0.).r+.0115;if(l<R&&l>.004&&R>.02){q+=r*((R-l)/l*smoothstep(0.,.035,lw)*smoothstep(.10,.16,t));q+=uTH;q.x*=sg;transformed=mat3(M)*q+M[3].xyz;}}if(hw>.012){float s=smoothstep(0.,.14,hw);for(int e=0;e<2;e++){mat4 M=getBoneMatrix(e==0?14.:18.);float sg=e==0?1.:-1.,k2=dot(M[0].xyz,M[0].xyz);vec3 q=((transformed-M[3].xyz)*mat3(M))/k2;q.x*=sg;q-=uTH;float t=dot(q,uTD);vec3 r=q-uTD*t;float l=length(r),R=textureLod(uTh,vec2(atan(r.x,r.z)/6.28318+.5/24.,((t+.05)/.30*9.+.5)/10.),0.).r+.0105,f=s*smoothstep(-.045,.0,t)*(1.-smoothstep(.20,.26,t))*step(.01,R);if(l<R&&l>.004){q+=r*((R-l)/l*f);q+=uTH;q.x*=sg;transformed=mat3(M)*q+M[3].xyz;}}}}`;
+const hemU = th => ({ uTh: { value: th.t }, uLg: { value: th.leg }, uTH: { value: th.H }, uTD: { value: th.D } });
+export function clothMat(map, nm, num, S, sp, th) {
+  const m = new THREE.MeshStandardMaterial({ map, normalMap: nm || null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .74, metalness: 0, side: THREE.DoubleSide }), r = S.m.reg, q = S.m[sp.outfit === 'kit' ? 'kit' : 'long'], n = 1024, B = q.back, k = B.k, y0 = rowAt(B, S.m.head[7][1] + .015), R = a => new THREE.Vector4(a[0] / n, 1 - (a[1] + a[3]) / n, a[2] / n, a[3] / n), suit = sp.outfit === 'suit';
+  // name + number: 30 cm wide on the back, 9 cm wide on the left leg of the shorts
+  const w = .27 * k, h = w * 1.25, sh = r.shL, sw = 62 / n, kx = suit || sp.outfit === 'track' ? 0 : 1;
+  return patch(m, suit ? 'suit' : 'cloth', { hem: suit ? 0 : 1, u: { ...hemU(th), uNum: { value: num }, uNB: { value: new THREE.Vector4(B.cx - w / 2, 1 - y0 - h, w, h) }, uNS: { value: new THREE.Vector4((sh[0] + sh[2] * .315) / n - sw / 2, 1 - (sh[1] + sh[3] * .80) / n, sw, sw * 1.25) }, uBR: { value: R(r.boot) }, uBC: { value: lin(sp.boot || '#e8ff3a') }, uKN: { value: kx }, uCloth: { value: lin(sp.kit.s) } },
+    f0: `uniform sampler2D uNum;uniform vec4 uNB,uNS,uBR;uniform vec3 uBC,uCloth;uniform float uKN;float gBoot=0.;`,
+    f1: suit ? `{float fab=1.-smoothstep(.55,.95,sampledDiffuseColor.a);diffuseColor.a=1.;diffuseColor.rgb=mix(diffuseColor.rgb,uCloth*(diffuseColor.rgb/.27),fab);}` :
+      `{vec2 a=(vMapUv-uNB.xy)/uNB.zw,b=(vMapUv-uNS.xy)/uNS.zw;vec4 n1=texture2D(uNum,a),n2=texture2D(uNum,vec2(b.x,b.y*.8));if(uKN>.5&&a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)diffuseColor.rgb=mix(diffuseColor.rgb,n1.rgb,n1.a);if(uKN>.5&&b.x>0.&&b.x<1.&&b.y>0.&&b.y<1.)diffuseColor.rgb=mix(diffuseColor.rgb,n2.rgb,n2.a*.9);
+       vec2 c=(vMapUv-uBR.xy)/uBR.zw;if(c.x>=0.&&c.x<=1.&&c.y>=0.&&c.y<=1.){gBoot=1.;diffuseColor.rgb*=c.y>.245?uBC:vec3(1.);}}`,
+    fr: `roughnessFactor=mix(roughnessFactor,.36,gBoot);`,
+    // knitted mesh you can see when the camera is close
+    fn: suit ? '' : `{vec2 g=vMapUv*vec2(1024.)*1.15;float fade=(1.-gBoot)*saturate(1.-length(fwidth(g))*1.6);normal=normalize(normal+fade*.16*(sin(g.x*3.14159)*tbn[0]+sin(g.y*3.14159+floor(g.x)*3.14159)*tbn[1]));}`,
+    f2: `float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.16*pow(1.-nv,3.))*vAo*(1.-gBoot);` });
+}
+const rowAt = (p, y) => { const r = p.rows; for (let i = 1; i < r.length; i++) if (y <= r[i][0]) { const t = (y - r[i - 1][0]) / (r[i][0] - r[i - 1][0] || 1); return r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t; } return r[r.length - 1][1]; };
+// a thin elastic headband: a slice through the hair from ear to ear, just behind the front of the hair
+const bandPlane = S => { const e = S.m.eye[0].c, y = e[1] + .104, z = e[2] - .022, ye = e[1] - .008, ze = e[2] - .088, dy = ye - y, dz = ze - z, l = Math.hypot(dy, dz); return new THREE.Vector4(-dz / l, dy / l, z, y); };
+// brows: a shade of the hair, never black, never pale
+const browC = c => c.r > .2 ? lin('#7d5a38') : new THREE.Color(.115, .066, .040).lerp(c.clone().multiplyScalar(1.3), .28);
+export function hairMat(map, S, sp, U) {
+  const c = lin(sp.hair.color), m = new THREE.MeshStandardMaterial({ map, color: c, roughness: .48, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true, transparent: false });
+  return patch(m, 'hair', { face: 1, u: { uEx: U.ex, uMorph: { value: S.morph }, uMV: { value: S.morphN }, uBrow: { value: sp.male ? .80 : .52 }, uBrowC: { value: browC(c) }, uTie: { value: lin(sp.tie || '#15151a') }, uBand: { value: sp.band ? lin(sp.band) : new THREE.Color(-1, 0, 0) }, uBP: { value: S.band || (S.band = bandPlane(S)) } }, v0: 'varying float vTie;varying vec3 vRest;', v1: 'vTie=mi<-1.5?1.:0.;vRest=position;', f0: `uniform float uBrow;uniform vec3 uBrowC,uTie,uBand;uniform vec4 uBP;varying float vTie;varying vec3 vRest;float gBand=0.;`,
+    f1: `{float a=sampledDiffuseColor.a;float g=dot(sampledDiffuseColor.rgb,vec3(.333))*2.2;if(vMapUv.y<.1111){bool la=vMapUv.x>.75;diffuseColor.rgb=la?vec3(.012):uBrowC;a=la?smoothstep(.42,1.,a)*.80:smoothstep(.10,1.,a)*uBrow;}else{diffuseColor.rgb=diffuse*(.35+g*1.25)+vec3(.006)*g;a=smoothstep(.12,.62,a);if(vTie>.5){gBand=1.;diffuseColor.rgb=uTie;a=1.;}else if(uBand.r>=0.&&vRest.y>uBP.w-.10&&abs(dot(vRest-vec3(0.,uBP.w,uBP.z),vec3(0.,uBP.x,uBP.y)))<.0048){gBand=1.;diffuseColor.rgb=uBand;a=max(a,step(.2,a));}}float dz=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));diffuseColor.a=saturate(a+(dz-.5)*.07);if(diffuseColor.a<.08)discard;}`,
+    f2: `{float nv=saturate(dot(normal,normalize(vViewPosition)));float g=dot(sampledDiffuseColor.rgb,vec3(.333));reflectedLight.indirectSpecular*=.5;reflectedLight.directSpecular*=mix(.35+g*1.9,.12,gBand);reflectedLight.indirectDiffuse+=diffuseColor.rgb*.35*pow(1.-nv,3.);}` });
+}
+export function eyeMat(sp) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .10, metalness: 0, envMapIntensity: 1.4 }); m.defines = { USE_UV: '' };
+  m.onBeforeCompile = s => {
+    s.uniforms.uIris = { value: lin(sp.iris || '#3a2214') }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform vec3 uIris;').replace('#include <map_fragment>', `vec2 e=(vE-.5)*3.14159/.9;float r=length(e),an=atan(e.y,e.x);float ir=.355,pu=.150;vec3 scl=mix(vec3(.80,.77,.74),vec3(.62,.38,.33),smoothstep(.55,1.25,abs(e.x)));float fb=.72+.28*sin(an*41.+sin(an*17.)*2.)*smoothstep(pu,ir,r)+.35*smoothstep(ir,pu,r);vec3 iris=uIris*fb*1.5+uIris*.6*smoothstep(-.1,-ir,e.y);iris=mix(iris,vec3(.012),smoothstep(ir-.075,ir,r));iris=mix(vec3(.004),iris,smoothstep(pu-.018,pu+.018,r));diffuseColor.rgb=mix(iris,scl,smoothstep(ir-.012,ir+.020,r));diffuseColor.rgb*=mix(.42,1.,smoothstep(.62,.16,e.y));`);
+  }; m.customProgramCacheKey = () => 'eye'; return m;
+}
+// one cheap surface for players far away
+const EYE = `{float r=length(vEy.xy),ir=.355;vec3 iris=uIris*1.5;iris=mix(iris,vec3(.012),smoothstep(.26,.36,r));iris=mix(vec3(.004),iris,smoothstep(.10,.19,r));diffuseColor.rgb=mix(iris,vec3(.74,.70,.66),smoothstep(.33,.40,r))*mix(.45,1.,smoothstep(.62,.12,vEy.y));}`;
+export function farMat(kind, map, sp, o = {}) {
+  const hem = kind === 'cloth' && sp.outfit !== 'suit' && o.th, m = new THREE.MeshLambertMaterial({ map, side: kind === 'skin' ? THREE.FrontSide : THREE.DoubleSide }), k = (sp.male ? 'm' : 'f') + (sp.tone === 'dark' ? 1 : 0), suit = sp.outfit === 'suit', r = o.S && o.S.m.reg.boot, B = o.S && o.S.m[sp.outfit === 'kit' ? 'kit' : 'long'].back, w = B ? .27 * B.k : 0, n = 1024, hc = lin(sp.hair.color);
+  if (kind === 'hair') m.color = hc;
+  const F = kind === 'skin' ? `if(vEy.z>.5)${EYE}else{vec3 mk=texture2D(uMask,vMapUv).rgb;diffuseColor.rgb*=uTint;diffuseColor.rgb*=mix(vec3(1.),uLip,mk.b);diffuseColor.rgb=mix(diffuseColor.rgb,uHairC,max(mk.r*.9,mk.g*uStub*.8));if(vMapUv.x>.72&&vMapUv.y<.14)diffuseColor.rgb=vec3(.4);}`
+    : kind === 'hair' ? `{float a=sampledDiffuseColor.a;if(vMapUv.y<.1111){diffuseColor.rgb=uBrowC;if(a<.30)discard;}else{diffuseColor.rgb=vTie>.5?uTie:uBand.r>=0.&&vRest.y>uBP.w-.10&&abs(dot(vRest-vec3(0.,uBP.w,uBP.z),vec3(0.,uBP.x,uBP.y)))<.0052?uBand:diffuse*(.35+2.75*dot(sampledDiffuseColor.rgb,vec3(.333)))+.006;if(a<.35&&vTie<.5)discard;}diffuseColor.a=1.;}`
+      : suit ? `{float fab=1.-smoothstep(.55,.95,sampledDiffuseColor.a);diffuseColor.a=1.;diffuseColor.rgb=mix(diffuseColor.rgb,uCloth*(diffuseColor.rgb/.27),fab);}` : `{vec2 a=(vMapUv-uNB.xy)/uNB.zw;vec4 n1=texture2D(uNum,a);if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.${sp.outfit === 'track' ? '&&false' : ''})diffuseColor.rgb=mix(diffuseColor.rgb,n1.rgb,n1.a);vec2 c=(vMapUv-uBR.xy)/uBR.zw;if(c.x>=0.&&c.x<=1.&&c.y>.245&&c.y<=1.)diffuseColor.rgb*=uBC;}`;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, hem ? hemU(o.th) : {}, { uTint: { value: kind === 'skin' ? ratio(sp.skin, k) : new THREE.Vector3(1, 1, 1) }, uLip: { value: lipOf(sp) }, uIris: { value: lin(sp.iris || '#3a2214') }, uStub: { value: sp.stub || 0 }, uTie: { value: lin(sp.tie || '#15151a') }, uBrowC: { value: browC(hc) }, uBand: { value: sp.band ? lin(sp.band) : new THREE.Color(-1, 0, 0) }, uBP: { value: o.S && kind === 'hair' ? o.S.band || (o.S.band = bandPlane(o.S)) : new THREE.Vector4() }, uMask: { value: o.mask || null }, uHairC: { value: hc }, uCloth: { value: lin(sp.kit.s) }, uNum: { value: o.num || null }, uBC: { value: lin(sp.boot || '#e8ff3a') }, uBR: { value: r ? new THREE.Vector4(r[0] / n, 1 - (r[1] + r[3]) / n, r[2] / n, r[3] / n) : new THREE.Vector4() }, uNB: { value: B ? new THREE.Vector4(B.cx - w / 2, 1 - rowAt(B, o.S.m.head[7][1] + .015) - w * 1.25, w, w * 1.25) : new THREE.Vector4() } });
+    const V = kind === 'skin' ? 'attribute vec3 ey;varying vec3 vEy;' : kind === 'hair' ? 'attribute float mi;varying float vTie;varying vec3 vRest;' : '', v = kind === 'skin' ? 'vEy=ey;' : kind === 'hair' ? 'vTie=mi<-1.5?1.:0.;vRest=position;' : '', f = kind === 'skin' ? 'varying vec3 vEy;' : kind === 'hair' ? 'varying float vTie;varying vec3 vRest;' : '';
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;varying float vAo;' + V + (hem ? HEM_P : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;' + v).replace('#include <skinning_vertex>', hem ? HEM_V : '#include <skinning_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;${f}uniform sampler2D uMask,uNum;uniform vec3 uTint,uHairC,uCloth,uBC,uLip,uIris,uTie,uBand,uBrowC;uniform vec4 uBR,uNB,uBP;uniform float uStub;`).replace('#include <map_fragment>', '#include <map_fragment>\n' + F).replace('#include <aomap_fragment>', `#include <aomap_fragment>\nreflectedLight.indirectDiffuse+=${SKY[suit ? 'suit' : kind]};reflectedLight.indirectDiffuse*=vAo;reflectedLight.directDiffuse*=mix(.6,1.,vAo);`);
+  }; m.customProgramCacheKey = () => 'far' + kind + (suit ? 's' : '') + (sp.outfit === 'track' ? 't' : ''); return m;
+}
+// the light surfaces have no sky reflection, so they get that sheen as a constant (measured against the full ones)
+const SKY = { skin: 'vec3(.060,.032,.024)', cloth: 'vec3(.028,.030,.031)', suit: 'vec3(.017,.017,.020)', hair: 'vec3(.030,.027,.027)' };
+const lipOf = sp => sp.male ? new THREE.Vector3(1, 1, 1) : sp.tone === 'dark' ? new THREE.Vector3(1.10, .80, .84) : new THREE.Vector3(.97, .70, .73);
