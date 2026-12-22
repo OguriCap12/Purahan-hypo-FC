@@ -8,8 +8,13 @@ async function unzip(buf) {
   if (typeof DecompressionStream === 'function') try { return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (e) { }
   const r = gunzipSync(u); return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength);
 }
+// some hosts hand out binary files only to signed-in people; a copy as plain text (base64) may then lie beside it
+async function grab(name) {
+  let e; try { const r = await fetch(BASE + name + V); if (r.ok) return await r.arrayBuffer(); e = new Error(name + ' ' + r.status); } catch (x) { e = x; }
+  try { const r = await fetch(BASE + name.replace('.bin', '.txt') + V); if (r.ok) { const t = atob((await r.text()).trim()), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); if (u[0] === 31 && u[1] === 139) return u.buffer; } } catch (x) { } throw e;
+}
 export async function raw(name) {
-  let e; for (let k = 0; k < 4; k++) try { const r = await fetch(BASE + name + V); if (!r.ok) throw new Error(name + ' ' + r.status); return await unzip(await r.arrayBuffer()); } catch (x) { e = x; if (k < 3) await new Promise(f => setTimeout(f, [400, 1500, 3500][k])); } throw e;
+  let e; for (let k = 0; k < 4; k++) try { return await unzip(await grab(name)); } catch (x) { e = x; if (k < 3) await new Promise(f => setTimeout(f, [400, 1500, 3500][k])); } throw e;
 }
 function head(b) { const n = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), 4 + n]; }
 export async function charset(name) {
