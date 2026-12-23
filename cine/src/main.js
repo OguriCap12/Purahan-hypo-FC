@@ -5,18 +5,23 @@ import { loadSet } from './people.js';
 import { image, ahead } from './assets.js';
 import { clearPaint } from './paint.js';
 import { Show, Wardrobe, looks } from './show.js';
+import { Live } from './live.js';
 import { DIRECT } from './scenes.js';
 import './scenes2.js';
 import './scenes3.js';
-export { DIRECT, Show, looks };
+export { DIRECT, Show, looks, Live };
 export const fetchAhead = ahead;
 export async function create({ canvas, tier = 'balanced', cfg, play, level, calm }) {
   const stage = new Stage(canvas, tier), e = { stage, cfg, tier, tick: 0, play: play || (() => { }), level: level || (() => { }), calm: !!calm, shows: new Map(), cur: null, scale: 1 }; e.ward = new Wardrobe(e);
   stage.calm = !!calm; await Promise.all([loadLib(), loadSet('m'), loadSet('f'), stage.fx.ready]);
-  e.colors = () => { const K = cfg.KIT; stage.u.home.value.set(K[0].s); stage.u.away.value.set(K[1].s); const n = [cfg.club(0), cfg.club(1)]; const key = K[0].s + K[1].s + n.join(); if (e.ck !== key) { e.ck = key; stage.boardText(['HYPO FC', String(n[0] || 'HYPO').toUpperCase(), 'HYPO FC', String(n[1] || 'HYPO').toUpperCase()], K[0].s, K[1].s); stage.bannerText(String(n[0] || 'HYPO').toUpperCase(), String(n[1] || 'HYPO').toUpperCase(), K[0].s, K[1].s); } }; e.colors();
+  e.colors = () => { const K = cfg.KIT; stage.u.home.value.set(K[0].s); stage.u.away.value.set(K[1].s); const n = [cfg.club(0), cfg.club(1)]; const key = K[0].s + K[1].s + n.join(); if (e.ck !== key) { e.ck = key; stage.boardText(['HYPO FC', String(n[0] || 'HYPO').toUpperCase(), 'HYPO LEAGUE', String(n[1] || 'HYPO').toUpperCase()], K[0].s, K[1].s); stage.bannerText(String(n[0] || 'HYPO').toUpperCase(), String(n[1] || 'HYPO').toUpperCase(), K[0].s, K[1].s); } }; e.colors();
   // build a scene ahead of time; drawing starts as soon as its people are dressed
   e.open = S => { let q = e.shows.get(S); if (q) return q; const sh = new Show(e, S), f = DIRECT[S.type]; e.colors(); q = sh; e.shows.set(S, sh); sh.key = new Set([S.name, S.victim, S.taker, S.sub].filter(Boolean)); sh.boot = (async () => { await f(sh, S); if (sh.closed) return; if (!sh.shots[0] || sh.shots[0].r1 == null) sh.lay(); sh.ready = true; })().catch(x => { sh.err = x; console.warn('scene ' + S.type, x); }); return q; };
-  e.render = (S, t, ui, w, h) => { const sh = e.open(S); if (sh.err) throw sh.err; stage.size(w, h); if (e.cur !== sh) { if (e.cur) { e.cur.close(); e.shows.delete(e.cur.S); e.ward.trim(new Set(sh.A.map(a => a.per))); } e.cur = sh; P.warm = 24; } if (!sh.ready) return false; if (e.auto !== false) beat(); for (const [k, v] of e.shows) if (v !== sh && v.A) for (const a of v.A) if (!sh.A.some(b => b.per === a.per)) a.per.group.visible = false; sh.frame(t, ui); return true; };
+  e.render = (S, t, ui, w, h) => { const sh = e.open(S); if (sh.err) throw sh.err; stage.size(w, h); if (e.cur !== sh) { if (e.cur) { e.cur.close(); e.shows.delete(e.cur.S); e.ward.trim(new Set(sh.A.concat(e.lv && e.lv.sh ? e.lv.sh.A : []).map(a => a.per))); } e.cur = sh; P.warm = 24; } if (!sh.ready) return false; if (e.lv) e.lv.hide(); if (e.auto !== false) beat(); for (const [k, v] of e.shows) if (v !== sh && v.A) for (const a of v.A) if (!sh.A.some(b => b.per === a.per)) a.per.group.visible = false; sh.frame(t, ui); return true; };
+  // ordinary play between the scenes: the same people, one long television picture
+  e.openLive = (L, o) => { if (e.lv) e.lv.close(); const v = e.lv = new Live(e); e.colors(); v.L = L; v.boot = v.open(L, o || {}).catch(x => { v.err = x; console.warn('live view', x); }); return v; };
+  e.closeLive = () => { if (e.lv) { e.lv.close(); e.lv = null; } };
+  e.live = (L, now, ui, w, h) => { const v = e.lv; if (!v || v.L !== L && !v.ready) return false; if (v.err) throw v.err; if (!v.ready || !stage.fx.u.tA.value && !stage.fx.off) return false; stage.size(w, h); if (e.cur) e.stop(); if (e.auto !== false) beat(); for (const s of e.shows.values()) if (s.A) for (const a of s.A) a.per.group.visible = false; v.frame(L, now, ui); return true; };
   // keep it fluid: when frames take too long, draw fewer pixels first, then leave out finishing touches; try again later
   const LV = [{ k: 1, d: 1, s: 0, b: 1, n: 1, c: 1 }, { k: .84, d: 1, s: 0, b: 1, n: 1, c: 1 }, { k: .74, d: 1, s: 1, b: 1, n: .8, c: .8 }, { k: .64, d: 0, s: 1, b: 1, n: .6, c: .65 }, { k: .54, d: 0, s: 1, b: 0, n: .45, c: .5 }], P = { jam: 0, ema: 0, slow: 0, ok: 0, warm: 24, last: 0, down: -1e9, up: 0 };
   e.setPace = n => { const l = LV[e.pace = Math.max(0, Math.min(LV.length - 1, n | 0))]; stage.sharp(l.k); e.dof = !!l.d; stage.halfSh = !!l.s; if (stage.bl) stage.bl.visible = !!l.b; stage.near = Math.max(2, Math.round(stage.Q.near * l.n)); if (stage.fans) stage.fans.geometry.instanceCount = Math.round(stage.Q.crowd * l.c); P.slow = P.ok = 0; P.ema = 0; P.warm = 10; if (e.onPace) e.onPace(e.pace); };
@@ -26,6 +31,6 @@ export async function create({ canvas, tier = 'balanced', cfg, play, level, calm
   // dress the players of a match one by one while nothing else is happening, then compile the surfaces
   e.warm = async (list, nos) => { const s = new Show(e, { type: 'warm', name: '', side: 0, dur: 1000, teams: cfg.teams ? cfg.teams() : [], nos }); for (const d of list) { if (e.dead) return; try { const sp = s.spec(d); if (sp.outfit === 'kit' && !sp.plain) sp.num = s.num(d.name, d.side || 0); if (sp.outfit === 'gk') sp.num = 1; await e.ward.get(sp, true); await e.ward.get(sp, false); } catch (x) { } await new Promise(r => setTimeout(r, 24)); } };
   e.compile = async () => { const s = new Show(e, { type: 'warm', name: 'a', side: 0, dur: 1000 }); const A = await s.cast([{ name: 'warm-a', male: true, skin: '#dfb491', side: 0, hero: 1, both: 1 }, { name: 'warm-b', male: false, skin: '#e8c3a0', side: 1, role: 'gk', hero: 1, both: 1 }, { name: 'warm-c', male: true, skin: '#c98b62', role: 'mgr', side: 0, hero: 1, both: 1 }, { name: 'warm-d', male: true, skin: '#c98b62', role: 'med', side: 0, hero: 1, both: 1 }]); A.forEach((a, i) => { a.tr.idle('idle', -1, 52 + i * .6, 34, 0, 0); a.per.group.visible = true; a.update(0); if (a.per.far) a.per.far.visible = true; }); stage.cam.position.set(52.5, 1.5, 38); stage.cam.lookAt(52.5, 1.2, 34); stage.aim(52.5, 34, 4); stage.size(64, 40); if (stage.R.compileAsync) await stage.R.compileAsync(stage.sc, stage.cam); if (e.dead) return null; stage.render({ focus: 4, blur: .5 }); const r = stage.probe(); s.close(); return r; };
-  e.dispose = () => { e.dead = true; e.stop(); e.ward.clear(); clearPaint(); stage.dispose(); };
+  e.dispose = () => { e.dead = true; e.stop(); e.closeLive(); e.ward.clear(); clearPaint(); stage.dispose(); };
   return e;
 }

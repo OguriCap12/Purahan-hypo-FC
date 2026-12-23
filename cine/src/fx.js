@@ -78,7 +78,7 @@ export class Fx {
   // ---- one frame: begin, effects add their pieces, end
   begin(t, cam) {
     this.t = t; this.cam = cam; this.s[0].n = this.s[1].n = this.rn = this.rin = 0; this.gu = 0; const e = cam.matrixWorld.elements; this.R = [e[0], e[1], e[2]]; this.U = [e[4], e[5], e[6]]; this.F = [-e[8], -e[9], -e[10]]; this.C = [e[12], e[13], e[14]]; this.any = false;
-    Object.assign(this.post, { ink: 0, inkPal: 0, inkStyle: 0, cx: .5, cy: .5, dim: 0, tint: 0, tintC: null, blur: 0, split: 0, wave: 0, wx: .5, wy: .5, wr: 0, line: 0, lineC: null, edge: 0, edgeC: null, flash: 0, flashC: null, expo: 1 }); for (const l of this.light0) l.k = 0;
+    Object.assign(this.post, { ink: 0, inkPal: 0, inkStyle: 0, cx: .5, cy: .5, dim: 0, tint: 0, tintC: null, blur: 0, split: 0, wave: 0, wx: .5, wy: .5, wr: 0, line: 0, lineC: null, edge: 0, edgeC: null, flash: 0, flashC: null, expo: 1, fire: 0, firePal: 0, fireSeed: 0 }); for (const l of this.light0) l.k = 0;
   }
   // sprite: layer 0 behind / 1 front. o: x y z, roll | ax ay az (stretched along) , flat, w h, cell, pal, add, e (wear), heat, a, piv, bias, soft, seed
   spr(o) {

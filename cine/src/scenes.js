@@ -16,7 +16,7 @@ const stay = (a, name, t0, o = {}) => { const r = a.tr.rootAt(t0), y1 = o.yaw ==
 const go = (a, t0, t1, p, o = {}) => { a.tr.move(t0, t1, p, o); return a; };
 const put = (a, name, x, z, yaw, o = {}) => { a.tr.idle(name, -1, x, z, yaw, 0, { phase: (a.seed % 13) / 13, rate: .93 + (a.seed % 9) * .015, mirror: a.seed % 2 === 1 && !o.keep }); return a; };
 // the drawn part of a big strike: body like a bow, far arm thrown out, heel to the back - then everything snaps through the ball. m: mirrored
-const bow = (tS, k = 1, m = 1) => (a, b, _t, w, o, t) => {
+export const bow = (tS, k = 1, m = 1) => (a, b, _t, w, o, t) => {
   const x = t - tS, wu = k * win(x, -.42, -.20, -.10, -.015), cr = k * win(x, -.03, .05, .16, .50), fo = k * win(x, .02, .14, .34, .80); if (wu > .003) { const L = m > 0; b.turnLocal(1, 1, 0, 0, -.12 * wu); b.turnLocal(2, 1, 0, 0, -.16 * wu); b.turnLocal(3, 1, 0, 0, -.24 * wu); b.turnLocal(3, 0, 1, 0, -.42 * wu * m); b.turnLocal(4, 1, 0, 0, .34 * wu); b.turnLocal(L ? B.thighR : B.thighL, 1, 0, 0, .38 * wu); b.turnLocal(L ? B.calfR : B.calfL, 1, 0, 0, .52 * wu); hand(b, L ? 0 : 1, B.chest, [.60, .20, .02], wu * .85, { f: [.95, .2, 0], n: [0, -1, .2], e: [0, -.6, -1] }); hand(b, L ? 1 : 0, B.chest, [.40, -.18, -.36], wu * .8, { f: [.5, -.5, -.7], n: [-.3, -.5, .8], e: [.6, 0, -1] }); }
   if (cr > .003) { b.turnLocal(2, 1, 0, 0, .10 * cr); b.turnLocal(3, 1, 0, 0, .20 * cr); b.turnLocal(3, 0, 1, 0, .30 * cr * m); } if (fo > .003) { const L = m > 0; hand(b, L ? 0 : 1, B.chest, [.22, .10, .42], fo * .55, { e: [.8, -.8, -.2] }); hand(b, L ? 1 : 0, B.chest, [.58, .08, -.18], fo * .7, { e: [.2, -.6, -1] }); }
 };
