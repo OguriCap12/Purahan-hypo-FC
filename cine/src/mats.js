@@ -57,7 +57,7 @@ export function clothMat(map, nm, num, S, sp, th) {
     f1: suit ? `{float fab=1.-smoothstep(.55,.95,sampledDiffuseColor.a);diffuseColor.a=1.;diffuseColor.rgb=mix(diffuseColor.rgb,uCloth*(diffuseColor.rgb/.27),fab);}` :
       `{vec2 a=(vMapUv-uNB.xy)/uNB.zw,b=(vMapUv-uNS.xy)/uNS.zw;vec4 n1=texture2D(uNum,a),n2=texture2D(uNum,vec2(b.x,b.y*.8));if(uKN>.5&&a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)diffuseColor.rgb=mix(diffuseColor.rgb,n1.rgb,n1.a);if(uKN>.5&&b.x>0.&&b.x<1.&&b.y>0.&&b.y<1.)diffuseColor.rgb=mix(diffuseColor.rgb,n2.rgb,n2.a*.9);
        vec2 c=(vMapUv-uBR.xy)/uBR.zw;if(c.x>=0.&&c.x<=1.&&c.y>=0.&&c.y<=1.){gBoot=1.;diffuseColor.rgb*=c.y>.245?uBC:vec3(1.);}}`,
-    fr: `roughnessFactor=mix(mix(roughnessFactor,.33,uWt*.8),.36,gBoot);diffuseColor.rgb*=1.-.30*uWt*(1.-gBoot);`,
+    fr: `roughnessFactor=mix(mix(roughnessFactor,.42,uWt*.8),.36,gBoot);diffuseColor.rgb*=1.-.30*uWt*(1.-gBoot);`,
     // knitted mesh you can see when the camera is close
     fn: suit ? '' : `{vec2 g=vMapUv*vec2(1024.)*1.15;float fade=(1.-gBoot)*saturate(1.-length(fwidth(g))*1.6);normal=normalize(normal+fade*.16*(sin(g.x*3.14159)*tbn[0]+sin(g.y*3.14159+floor(g.x)*3.14159)*tbn[1]));}`,
     f2: `float nv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.16*pow(1.-nv,3.))*vAo*(1.-gBoot);${nm ? 'float cv=pow(saturate(dot(normal,nonPerturbedNormal)),6.);reflectedLight.directDiffuse*=mix(.50,1.04,cv);reflectedLight.indirectDiffuse*=mix(.35,1.04,cv);reflectedLight.directSpecular*=mix(.3,1.,cv);' : ''}` });
