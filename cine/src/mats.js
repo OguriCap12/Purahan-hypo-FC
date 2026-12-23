@@ -1,7 +1,20 @@
 // Surfaces: skin with soft light bleeding, creased polyester, strand hair, wet eyes. All are patched standard materials,
 // so stadium light, shadows and tone mapping treat everything the same way.
 import * as THREE from 'three';
-export const G = { uT: { value: 0 }, wet: { value: 0 } };
+const lamp = () => ({ v: { value: new THREE.Vector4() }, c: { value: new THREE.Color(0, 0, 0) }, w: new THREE.Vector3(), k: 0, r: 5 });
+export const G = { uT: { value: 0 }, wet: { value: 0 }, fx0: lamp(), fx1: lamp(), bg: { value: new THREE.Color(1, 1, 1) }, mark: { value: 0 } };
+// light thrown by effects: two coloured lamps, no cost while they are off
+export const FXU = { uF0: G.fx0.v, uF1: G.fx1.v, uFc0: G.fx0.c, uFc1: G.fx1.c };
+export const FXP = `uniform vec4 uF0,uF1;uniform vec3 uFc0,uFc1;vec3 fxOne(vec4 F,vec3 C,vec3 n,vec3 p,vec3 al,float rk){vec3 d=F.xyz+p;float l=length(d),f=max(0.,1.-l/F.w);f*=f;float nl=dot(n,d/max(l,.001));float r=pow(1.-clamp(dot(n,normalize(p)),0.,1.),2.4);return C*f*(al*max(0.,nl*.72+.28)+rk*r*(.2+.8*clamp(nl+.45,0.,1.)));}
+vec3 fxLit(vec3 n,vec3 p,vec3 al,float rk){vec3 o=vec3(0.);if(uF0.w>0.)o+=fxOne(uF0,uFc0,n,p,al,rk);if(uF1.w>0.)o+=fxOne(uF1,uFc1,n,p,al,rk);return o;}`;
+export const fxLight = (s, rk = .30) => { Object.assign(s.uniforms, FXU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FXP).replace('#include <opaque_fragment>', `outgoingLight+=fxLit(normal,vViewPosition,diffuseColor.rgb,${rk.toFixed(2)});\n#include <opaque_fragment>`); };
+// everything that is not a person or the ball: can be darkened for a big moment, and leaves a mark (alpha 0) so the picture finish can tell them apart
+export function backdrop(m, k = 1) { // k: how much of the darkening it takes
+  if (m.userData.bg) return m; m.userData.bg = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), keep = m.transparent || m.alphaToCoverage, mul = k === 1 ? 'uBg' : `mix(vec3(1.),uBg,${k.toFixed(2)})`;
+  m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uBg = G.bg; s.uniforms.uMk = G.mark; const add = `gl_FragColor.rgb*=${mul};${keep ? '' : 'gl_FragColor.a=uMk;'}`; let f = s.fragmentShader; if (f.includes('#include <dithering_fragment>')) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + add); else { const i = f.lastIndexOf('}'); f = f.slice(0, i) + '\n' + add + '\n}'; } s.fragmentShader = 'uniform vec3 uBg;uniform float uMk;\n' + f; }; m.customProgramCacheKey = () => 'bg' + k + '|' + key;
+  if (keep) { const o = m.blending, T = THREE; m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = m.transparent ? T.SrcAlphaFactor : T.OneFactor; m.blendDst = !m.transparent ? T.ZeroFactor : o === T.AdditiveBlending ? T.OneFactor : T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; }
+  return m;
+}
 const lin = h => new THREE.Color(h), MEAN = { m0: '#e4ad8b', m1: '#513525', f0: '#e0b79b', f1: '#683c2a' };
 const ratio = (h, k) => { const a = lin(h), b = lin(MEAN[k]); return new THREE.Vector3(Math.min(2.4, a.r / b.r), Math.min(2.4, a.g / b.g), Math.min(2.4, a.b / b.b)); };
 const V_FACE = `attribute float mi;uniform highp sampler2D uMorph;uniform int uMV;uniform float uEx[11];`;
@@ -13,7 +26,7 @@ function patch(m, key, o) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float ao;varying float vAo;vec3 mDP=vec3(0.);${o.face ? V_FACE : ''}${o.hem ? HEM_P : ''}${o.v0 || ''}`).replace('#include <skinning_vertex>', o.hem ? HEM_V : '#include <skinning_vertex>').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.face ? V_MORPH : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAo=ao;transformed+=mDP;${o.v1 || ''}`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;uniform float uT;${o.f0 || ''}`).replace('#include <map_fragment>', `#include <map_fragment>\n${o.f1 || ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.fn || ''}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.fr || ''}`).replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${AO_F}${o.f2 || ''}`);
     if (o.direct) f = f.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>\n${o.direct}`).replace('#include <lights_fragment_begin>', '#undef RE_Direct\n#define RE_Direct RE_Direct_Own\n#include <lights_fragment_begin>');
-    s.fragmentShader = f;
+    s.fragmentShader = f; fxLight(s);
   }; m.customProgramCacheKey = () => key; return m;
 }
 // light sinks into skin: red travels furthest, so shadow edges turn warm instead of grey
@@ -63,7 +76,7 @@ export function eyeMat(sp) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .10, metalness: 0, envMapIntensity: 1.4 }); m.defines = { USE_UV: '' };
   m.onBeforeCompile = s => {
     s.uniforms.uIris = { value: lin(sp.iris || '#3a2214') }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=uv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform vec3 uIris;').replace('#include <map_fragment>', `vec2 e=(vE-.5)*3.14159/.9;float r=length(e),an=atan(e.y,e.x);float ir=.355,pu=.150;vec3 scl=mix(vec3(.80,.77,.74),vec3(.62,.38,.33),smoothstep(.55,1.25,abs(e.x)));float fb=.72+.28*sin(an*41.+sin(an*17.)*2.)*smoothstep(pu,ir,r)+.35*smoothstep(ir,pu,r);vec3 iris=uIris*fb*1.5+uIris*.6*smoothstep(-.1,-ir,e.y);iris=mix(iris,vec3(.012),smoothstep(ir-.075,ir,r));iris=mix(vec3(.004),iris,smoothstep(pu-.018,pu+.018,r));diffuseColor.rgb=mix(iris,scl,smoothstep(ir-.012,ir+.020,r));diffuseColor.rgb*=mix(.42,1.,smoothstep(.62,.16,e.y));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vE;uniform vec3 uIris;').replace('#include <map_fragment>', `vec2 e=(vE-.5)*3.14159/.9;float r=length(e),an=atan(e.y,e.x);float ir=.355,pu=.150;vec3 scl=mix(vec3(.80,.77,.74),vec3(.62,.38,.33),smoothstep(.55,1.25,abs(e.x)));float fb=.72+.28*sin(an*41.+sin(an*17.)*2.)*smoothstep(pu,ir,r)+.35*smoothstep(ir,pu,r);vec3 iris=uIris*fb*1.5+uIris*.6*smoothstep(-.1,-ir,e.y);iris=mix(iris,vec3(.012),smoothstep(ir-.075,ir,r));iris=mix(vec3(.004),iris,smoothstep(pu-.018,pu+.018,r));diffuseColor.rgb=mix(iris,scl,smoothstep(ir-.012,ir+.020,r));diffuseColor.rgb*=mix(.42,1.,smoothstep(.62,.16,e.y));`); fxLight(s, .1);
   }; m.customProgramCacheKey = () => 'eye'; return m;
 }
 // one cheap surface for players far away
@@ -78,7 +91,7 @@ export function farMat(kind, map, sp, o = {}) {
     Object.assign(s.uniforms, hem ? hemU(o.th) : {}, { uTint: { value: kind === 'skin' ? ratio(sp.skin, k) : new THREE.Vector3(1, 1, 1) }, uLip: { value: lipOf(sp) }, uIris: { value: lin(sp.iris || '#3a2214') }, uStub: { value: sp.stub || 0 }, uTie: { value: lin(sp.tie || '#15151a') }, uBrowC: { value: browC(hc) }, uBand: { value: sp.band ? lin(sp.band) : new THREE.Color(-1, 0, 0) }, uBP: { value: o.S && kind === 'hair' ? o.S.band || (o.S.band = bandPlane(o.S)) : new THREE.Vector4() }, uMask: { value: o.mask || null }, uHairC: { value: hc }, uCloth: { value: lin(sp.kit.s) }, uNum: { value: o.num || null }, uBC: { value: lin(sp.boot || '#e8ff3a') }, uBR: { value: r ? new THREE.Vector4(r[0] / n, 1 - (r[1] + r[3]) / n, r[2] / n, r[3] / n) : new THREE.Vector4() }, uNB: { value: B ? new THREE.Vector4(B.cx - w / 2, 1 - rowAt(B, o.S.m.head[7][1] + .015) - w * 1.25, w, w * 1.25) : new THREE.Vector4() } });
     const V = kind === 'skin' ? 'attribute vec3 ey;varying vec3 vEy;' : kind === 'hair' ? 'attribute float mi;varying float vTie;varying vec3 vRest;' : '', v = kind === 'skin' ? 'vEy=ey;' : kind === 'hair' ? 'vTie=mi<-1.5?1.:0.;vRest=position;' : '', f = kind === 'skin' ? 'varying vec3 vEy;' : kind === 'hair' ? 'varying float vTie;varying vec3 vRest;' : '';
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao;varying float vAo;' + V + (hem ? HEM_P : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao;' + v).replace('#include <skinning_vertex>', hem ? HEM_V : '#include <skinning_vertex>');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;${f}uniform sampler2D uMask,uNum;uniform vec3 uTint,uHairC,uCloth,uBC,uLip,uIris,uTie,uBand,uBrowC;uniform vec4 uBR,uNB,uBP;uniform float uStub;`).replace('#include <map_fragment>', '#include <map_fragment>\n' + F).replace('#include <aomap_fragment>', `#include <aomap_fragment>\nreflectedLight.indirectDiffuse+=${SKY[suit ? 'suit' : kind]};reflectedLight.indirectDiffuse*=vAo;reflectedLight.directDiffuse*=mix(.6,1.,vAo);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;${f}uniform sampler2D uMask,uNum;uniform vec3 uTint,uHairC,uCloth,uBC,uLip,uIris,uTie,uBand,uBrowC;uniform vec4 uBR,uNB,uBP;uniform float uStub;`).replace('#include <map_fragment>', '#include <map_fragment>\n' + F).replace('#include <aomap_fragment>', `#include <aomap_fragment>\nreflectedLight.indirectDiffuse+=${SKY[suit ? 'suit' : kind]};reflectedLight.indirectDiffuse*=vAo;reflectedLight.directDiffuse*=mix(.6,1.,vAo);`); fxLight(s);
   }; m.customProgramCacheKey = () => 'far' + kind + (suit ? 's' : '') + (sp.outfit === 'track' ? 't' : ''); return m;
 }
 // the light surfaces have no sky reflection, so they get that sheen as a constant (measured against the full ones)

@@ -1,6 +1,6 @@
 // The movement library and the way movements are joined: recorded clips, step cycles matched to real speed, smooth changes.
 import { library } from './assets.js';
-import { qmul, qaxis, qnlerp, qnorm, clamp, lerp, lerpA, wrapA, ss, s5, TAU } from './math.js';
+import { qmul, qaxis, qnlerp, qnorm, clamp, lerp, lerpA, wrapA, ss, s5 } from './math.js';
 let LIB = null;
 export async function loadLib() { if (!LIB) LIB = await library(); return LIB; }
 const CL = {};
@@ -14,13 +14,17 @@ export function clip(n) {
 }
 export const newPose = () => ({ x: 0, y: 1, z: 0, q: new Float32Array(88), c: [0, 0], plant: 1 });
 // four-frame smooth sampling: slow motion stays perfectly fluid
-export function sample(c, t, o, mir = false) {
+export function sample(c, t, o, mir = false, ex = 0) {
   const N = c.N; let x = t * c.f, i0, i1, i2, i3, f; if (c.loop) { x = ((x % N) + N) % N; i1 = Math.floor(x); f = x - i1; i1 %= N; i0 = (i1 + N - 1) % N; i2 = (i1 + 1) % N; i3 = (i1 + 2) % N; } else { x = clamp(x, 0, N - 1); i1 = Math.min(Math.floor(x), N - 2); f = x - i1; i0 = Math.max(0, i1 - 1); i2 = i1 + 1; i3 = Math.min(N - 1, i1 + 2); }
   const f2 = f * f, f3 = f2 * f, w0 = -.5 * f3 + f2 - .5 * f, w1 = 1.5 * f3 - 2.5 * f2 + 1, w2 = -1.5 * f3 + 2 * f2 + .5 * f, w3 = .5 * f3 - .5 * f2, Q = c.Q, R = c.R, q = o.q;
   for (let b = 0; b < 88; b += 4) { const a0 = i0 * 88 + b, a1 = i1 * 88 + b, a2 = i2 * 88 + b, a3 = i3 * 88 + b; let s0 = 1, s2 = 1, s3 = 1; if (c.loop) { const d = (m, n) => Q[m] * Q[n] + Q[m + 1] * Q[n + 1] + Q[m + 2] * Q[n + 2] + Q[m + 3] * Q[n + 3]; s0 = d(a0, a1) < 0 ? -1 : 1; s2 = d(a2, a1) < 0 ? -1 : 1; s3 = d(a3, a2) < 0 ? -s2 : s2; } for (let k = 0; k < 4; k++) q[b + k] = Q[a0 + k] * w0 * s0 + Q[a1 + k] * w1 + Q[a2 + k] * w2 * s2 + Q[a3 + k] * w3 * s3; qnorm(q, b); }
   o.x = R[i0 * 3] * w0 + R[i1 * 3] * w1 + R[i2 * 3] * w2 + R[i3 * 3] * w3; o.y = R[i0 * 3 + 1] * w0 + R[i1 * 3 + 1] * w1 + R[i2 * 3 + 1] * w2 + R[i3 * 3 + 1] * w3; o.z = R[i0 * 3 + 2] * w0 + R[i1 * 3 + 2] * w1 + R[i2 * 3 + 2] * w2 + R[i3 * 3 + 2] * w3;
-  const a = c.c[i1], b = c.c[i2]; o.c[0] = (a & 1) * (1 - f) + (b & 1) * f; o.c[1] = (a >> 1 & 1) * (1 - f) + (b >> 1 & 1) * f; if (mir) mirror(o); return o;
+  const a = c.c[i1], b = c.c[i2]; o.c[0] = (a & 1) * (1 - f) + (b & 1) * f; o.c[1] = (a >> 1 & 1) * (1 - f) + (b >> 1 & 1) * f; if (ex) bolder(o, c, ex); if (mir) mirror(o); return o;
 }
+// the same movement with more in it: every joint goes further from its average, like a drawn key pose
+const BOLD = [[1, .7], [2, .8], [3, .9], [4, .25], [6, .5], [7, .9], [8, .55], [10, .5], [11, .9], [12, .55], [18, .75], [19, .45]];
+const ARMS = [[1, .3], [2, .4], [3, .5], [6, .5], [7, .9], [8, .6], [10, .5], [11, .9], [12, .6]];
+function bolder(o, c, k, L = BOLD) { let A = c.A; if (!A) { A = c.A = new Float32Array(88); for (let b = 0; b < 88; b += 4) { for (let i = 0; i < c.N; i++) { const q = i * 88 + b, d = c.Q[q] * c.Q[b] + c.Q[q + 1] * c.Q[b + 1] + c.Q[q + 2] * c.Q[b + 2] + c.Q[q + 3] * c.Q[b + 3] < 0 ? -1 : 1; for (let j = 0; j < 4; j++) A[b + j] += c.Q[q + j] * d; } qnorm(A, b); } } for (const [b, w] of L) qnlerp(o.q, b * 4, A, b * 4, o.q, b * 4, 1 + k * w); }
 const SW = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17], tm = new Float32Array(88);
 function mirror(o) { tm.set(o.q); for (let b = 0; b < 22; b++) { const s = SW[b] * 4, d = b * 4; o.q[d] = tm[s]; o.q[d + 1] = -tm[s + 1]; o.q[d + 2] = -tm[s + 2]; o.q[d + 3] = tm[s + 3]; } o.x = -o.x; const c = o.c[0]; o.c[0] = o.c[1]; o.c[1] = c; }
 export function blend(o, a, b, w) { // o = a..b
@@ -37,40 +41,59 @@ function place(o, x, z, yaw, k) { // library space -> pitch: size, turn, move
 // ---- walking and running at any speed: neighbours in speed are mixed in step with each other
 const GAIT = { std: ['stroll', 'walk', 'brisk', 'jog', 'run', 'sprint'], sad: ['sad'], angry: ['angry'], proud: ['proud'], strut: ['strut'], limp: ['limp'], back: ['back'], side: ['sideR'] };
 const g1 = newPose(), g2 = newPose();
-function gaitAt(v, style) { const L = (GAIT[style] || GAIT.std).map(clip); if (L.length === 1) return [L[0], L[0], 0, L[0].s * clamp(v / L[0].v, .55, 1.9) ** .35]; let i = 0; while (i < L.length - 2 && v > L[i + 1].v) i++; const a = L[i], b = L[i + 1], w = clamp((v - a.v) / (b.v - a.v)); let s = lerp(a.s, b.s, w); if (v < a.v) s = a.s * Math.max(.45, v / a.v) ** .6; if (v > b.v) s = b.s * (v / b.v) ** .8; return [a, b, w, s]; }
-export const strideAt = (v, style) => gaitAt(v, style)[3];
-export function gait(v, ph, style, o) { const [a, b, w] = gaitAt(v, style); sample(a, ph * a.dur, g1); if (w > .001 && b !== a) { sample(b, ph * b.dur, g2); blend(o, g1, g2, w); } else copy(o, g1); return o; }
+const slowK = (v, a) => v < a ? Math.max(.10, v / a) ** .62 : 1; // short steps below the pace of the recording
+// fl: a run never drops into a walk while it starts or stops - it takes shorter, quicker steps
+function gaitAt(v0, style, fl = 0) { const v = Math.max(v0, fl), kf = slowK(v0, fl); const L = (GAIT[style] || GAIT.std).map(clip); if (L.length === 1) { const a = L[0], k = slowK(v, a.v) * kf; return [a, a, 0, a.s * k, k]; } let i = 0; while (i < L.length - 2 && v > L[i + 1].v) i++; const a = L[i], b = L[i + 1]; let w = clamp((v - a.v) / (b.v - a.v)); if (a.n === 'brisk') w = ss(.30, .58, w); const k = slowK(v, a.v) * kf; return [a, b, w, lerp(a.s, b.s, w) * k, k]; } // walking and running never mix half and half: their feet would skate
+export const strideAt = (v, style, fl) => gaitAt(v, style, fl)[3];
+const STILL = newPose();
+export function gait(v, ph, style, o, fl) { const [a, b, w, , k] = gaitAt(v, style, fl); sample(a, ph * a.dur, g1); if (w > .001 && b !== a) { sample(b, ph * b.dur, g2); blend(o, g1, g2, w); } else copy(o, g1); const hot = ss(4.2, 7.5, Math.max(v, fl || 0) * (style && style !== 'std' ? 0 : 1)); if (hot > .01) bolder(o, w > .5 ? b : a, .38 * hot, ARMS); if (k < .995) { sample(clip('idle'), 0, STILL); STILL.x = o.x; STILL.z = o.z; blend(o, STILL, o, k); } return o; }
+// speed over time for a run of length L in D seconds: speed up, hold, brake, never harder than legs allow (m/s2)
+const UP = 5.0, DOWN = 7.2, TOP = 8.7;
+function profile(L, D, a, b, trim, top = TOP) {
+  const N = 72, m = L / D; let v0 = a == null ? m : a, v1 = b == null ? m : b; const ramp = (x, y) => 1.5 * Math.abs(y - x) / (y > x ? UP : DOWN), plan = c => { let p = ramp(v0, c), q = ramp(c, v1); if (p + q > D) { const f = D / (p + q); p *= f; q *= f; } return [p, q, (v0 + c) / 2 * p + c * (D - p - q) + (c + v1) / 2 * q]; };
+  if (trim) { if (v0 < m) v0 = Math.min(top, Math.max(v0, m * .9)); const far = plan(top)[2]; if (far < L) L = far; } let lo = 0, hi = 16; for (let i = 0; i < 34; i++) { const c = (lo + hi) / 2; if (plan(c)[2] < L) lo = c; else hi = c; } const c = (lo + hi) / 2, [p, q] = plan(c), v = new Float32Array(N + 1), s = new Float32Array(N + 1); for (let i = 0; i <= N; i++) { const t = i / N * D; v[i] = t < p ? lerp(v0, c, ss(0, p, t)) : t > D - q ? lerp(c, v1, ss(D - q, D, t)) : c; if (i) s[i] = s[i - 1] + (v[i] + v[i - 1]) / 2 * D / N; } const f = s[N] > 1e-6 ? L / s[N] : 1; for (let i = 0; i <= N; i++) { s[i] *= f; v[i] *= f; } return { L, N, v, s };
+}
+// ---- 2. where one movement hands over to the next, the legs should already be in the same step
+const m1 = newPose(), m2 = newPose(), LEGB = [[14, 1.3], [15, 1], [16, .4], [18, 1.3], [19, 1], [20, .4], [7, .25], [11, .25]];
+const far = (a, b) => { let e = 0; for (const [n, w] of LEGB) { const i = n * 4, d = Math.abs(a.q[i] * b.q[i] + a.q[i + 1] * b.q[i + 1] + a.q[i + 2] * b.q[i + 2] + a.q[i + 3] * b.q[i + 3]); e += w * (1 - Math.min(1, d)); } return e; };
+function matchSteps(L) {
+  for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], t = b.t0 + Math.min(.12, (b.fade || 0) * .45); if (b.kind === 'move' && !b.fixed) { if (a.kind === 'move' && a.style === b.style) b.shiftPhase(a.phase(b.t0) - b.phase(b.t0)); else { a.at(t, m1); let bi = 0, be = 1e9; const v = Math.max(.05, b.speed(t)); for (let k = 0; k < 32; k++) { gait(v, k / 32, b.style, m2, b.fl); const e = far(m1, m2); if (e < be) { be = e; bi = k / 32; } } b.shiftPhase(bi - b.phase(t)); } b.fixed = true; }
+    else if (a.kind === 'move' && b.kind !== 'move' && !a.locked) { b.at(t, m1); let bi = 0, be = 1e9; const v = Math.max(.05, a.speed(Math.min(t, a.t1))); for (let k = 0; k < 32; k++) { gait(v, k / 32, a.style, m2, a.fl); const e = far(m1, m2); if (e < be) { be = e; bi = k / 32; } } let d = bi - a.phase(t); d -= Math.round(d); a.shiftPhase(d); a.locked = 1; } }
+}
 // ---- one player's story: a list of pieces, each knows where the body is at any moment
 export class Track {
   constructor(k = 1) { this.k = k; this.seg = []; this.o = [newPose(), newPose(), newPose()]; this.layers = []; }
   get last() { return this.seg[this.seg.length - 1]; }
   // stand or loop on the spot. yaw may be a number or a function of time
-  idle(name, t0, x, z, yaw, fade = .35, o = {}) { const c = clip(name), k = this.k, ph = o.phase || 0, r = o.rate || 1, f = typeof yaw === 'function' ? yaw : () => yaw; this.seg.push({ t0, fade, kind: 'idle', at: (t, p) => { sample(c, ph * c.dur + (t - t0) * r, p, o.mirror); place(p, typeof x === 'function' ? x(t) : x, typeof z === 'function' ? z(t) : z, f(t), k); p.plant = 1; return p; }, root: t => ({ x: typeof x === 'function' ? x(t) : x, z: typeof z === 'function' ? z(t) : z, yaw: f(t), v: 0 }) }); return this; }
+  idle(name, t0, x, z, yaw, fade = .35, o = {}) { const c = clip(name), k = this.k, ph = o.phase || 0, r = o.rate || 1, f = typeof yaw === 'function' ? yaw : () => yaw; this.fit = 0; this.seg.push({ t0, fade, kind: 'idle', at: (t, p) => { sample(c, ph * c.dur + (t - t0) * r, p, o.mirror); place(p, typeof x === 'function' ? x(t) : x, typeof z === 'function' ? z(t) : z, f(t), k); p.plant = 1; return p; }, root: t => ({ x: typeof x === 'function' ? x(t) : x, z: typeof z === 'function' ? z(t) : z, yaw: f(t), v: 0 }) }); return this; }
   // recorded action. Anchor: where the library's origin sits. rate can be a function giving clip time
   clip(name, t0, x, z, yaw, fade = .25, o = {}) {
     const c = clip(name), k = this.k, from = o.from || 0, r = o.rate || 1, hold = o.to || c.dur, T = t => Math.min(o.time ? o.time(t) : from + (t - t0) * r, hold), sx = o.sx || 1, fx = o.shift || null, dy = o.dy || null; // sx stretches the sideways travel, shift adds a slide, dy lifts, turn sets how far the body turns in total
     const Y0 = o.turn == null ? 0 : turnOf(c, from), net = o.turn == null ? 0 : turnOf(c, hold) - Y0, xt = o.turn == null ? null : t => (turnOf(c, T(t)) - Y0) * (o.turn / net - 1) * (o.mirror ? -1 : 1);
-    this.seg.push({ t0, fade, kind: 'clip', c, at: (t, p) => { sample(c, T(t), p, o.mirror); p.x *= sx; place(p, x, z, yaw, k); if (xt) spinRoot(p, xt(t)); if (fx) { const q = fx(t); p.x += q[0]; p.z += q[1]; } if (dy) p.y += dy(t); p.plant = o.plant == null ? 1 : typeof o.plant === 'function' ? o.plant(t) : o.plant; return p; }, root: t => { sample(c, T(t), g1, o.mirror); g1.x *= sx; const cy = Math.cos(yaw), sy = Math.sin(yaw), f = 2 * Math.atan2(g1.q[1], g1.q[3]), q = fx ? fx(t) : [0, 0]; return { x: x + (g1.x * cy + g1.z * sy) * k + q[0], z: z + (-g1.x * sy + g1.z * cy) * k + q[1], yaw: wrapA(yaw + f + (xt ? xt(t) : 0)), v: 0 }; } }); return this;
+    this.fit = 0; this.seg.push({ t0, fade, kind: 'clip', c, at: (t, p) => { sample(c, T(t), p, o.mirror, o.ex ? typeof o.ex === 'function' ? o.ex(T(t)) : o.ex : 0); p.x *= sx; place(p, x, z, yaw, k); if (xt) spinRoot(p, xt(t)); if (fx) { const q = fx(t); p.x += q[0]; p.z += q[1]; } if (dy) p.y += dy(t); p.plant = o.plant == null ? 1 : typeof o.plant === 'function' ? o.plant(t) : o.plant; return p; }, root: t => { sample(c, T(t), g1, o.mirror); g1.x *= sx; const cy = Math.cos(yaw), sy = Math.sin(yaw), f = 2 * Math.atan2(g1.q[1], g1.q[3]), q = fx ? fx(t) : [0, 0]; return { x: x + (g1.x * cy + g1.z * sy) * k + q[0], z: z + (-g1.x * sy + g1.z * cy) * k + q[1], yaw: wrapA(yaw + f + (xt ? xt(t) : 0)), v: 0 }; } }); return this;
   }
   // start a recorded action from wherever the player is now (position and direction carry over)
   then(name, t0, fade = .25, o = {}) { const r = this.rootAt(t0), c = clip(name); sample(c, o.time ? o.time(t0) : o.from || 0, g1, o.mirror); const f = 2 * Math.atan2(g1.q[1], g1.q[3]), yaw = o.yaw != null ? o.yaw : wrapA(r.yaw - f), cy = Math.cos(yaw), sy = Math.sin(yaw), k = this.k; return this.clip(name, t0, r.x - (g1.x * cy + g1.z * sy) * k, r.z - (-g1.x * sy + g1.z * cy) * k, yaw, fade, o); }
   // travel along a path: pts [[x,z],...], speeds chosen from the timing. style: std, sad, angry, back, side, limp ...
   move(t0, t1, pts, o = {}) {
-    const P = curve(pts, o.d0, o.d1), L = P.len, D = t1 - t0, v0 = o.v0 == null ? L / D : o.v0, v1 = o.v1 == null ? L / D : o.v1, k = this.k, style = o.style || 'std'; // cubic distance curve with chosen start and end speed
-    const S = u => { const u2 = u * u, u3 = u2 * u; return (u3 - 2 * u2 + u) * v0 * D + (3 * u2 - 2 * u3) * L + (u3 - u2) * v1 * D; }, V = u => ((3 * u * u - 4 * u + 1) * v0 * D + (6 * u - 6 * u * u) * L + (3 * u * u - 2 * u) * v1 * D) / D;
-    const N = 48, ph = new Float32Array(N + 1); for (let i = 1; i <= N; i++) { const v = Math.max(.02, V((i - .5) / N)); ph[i] = ph[i - 1] + Math.max(0, S(i / N) - S((i - 1) / N)) / (strideAt(v, style) * k); } let p0 = o.phase || 0; if (o.phaseEnd != null) p0 = o.phaseEnd - ph[N]; const PH = u => { const x = clamp(u) * N, i = Math.min(N - 1, Math.floor(x)); return p0 + lerp(ph[i], ph[i + 1], x - i) + (u > 1 ? (u - 1) * D * Math.max(v1, 0) / (strideAt(Math.max(v1, .3), style) * k) : u < 0 ? u * D * v0 / (strideAt(Math.max(v0, .3), style) * k) : 0); };
-    const face = o.face || 0; this.seg.push({ t0, t1, fade: o.fade == null ? .25 : o.fade, kind: 'move', phase: t => PH((t - t0) / D), speed: t => Math.max(0, V(clamp((t - t0) / D))), at: (t, p) => { const u = (t - t0) / D, uc = clamp(u), s = S(uc) + (u > 1 ? (u - 1) * D * v1 : u < 0 ? u * D * v0 : 0), v = Math.max(.05, V(uc)), q = P.at(s); gait(v, PH(u), style, p); const a = P.at(s + .35), b = P.at(s - .35), turn = wrapA(a.yaw - b.yaw) / .7; place(p, q.x, q.z, q.yaw + (typeof face === 'function' ? face(t) : face), k); // lean into bends like a real runner
-        const lean = clamp(-turn * v * v / 9.8, -.35, .35) * .7, acc = clamp((V(clamp(uc + .04)) - V(clamp(uc - .04))) / (.08 * D) / 9.8, -.28, .25) * (style === 'std' ? .7 : .2); if (Math.abs(lean) + Math.abs(acc) > .004) { const cx = Math.cos(q.yaw), sx = Math.sin(q.yaw); qaxis(yq, 0, sx * lean + cx * acc, 0, cx * lean - sx * acc, Math.hypot(lean, acc)); qmul(yq, 4, yq, 0, p.q, 0); p.q.set(yq.subarray(4, 8), 0); } p.plant = 1; return p; }, root: t => { const u = (t - t0) / D, uc = clamp(u), q = P.at(S(uc) + (u > 1 ? (u - 1) * D * v1 : 0)); return { x: q.x, z: q.z, yaw: q.yaw + (typeof face === 'function' ? face(t) : face), v: Math.max(0, V(uc)) }; } }); return this;
+    const P = curve(pts, o.d0, o.d1), D = t1 - t0, k = this.k, style = o.style || 'std', free = !this.seg.length && o.trim !== false, C = profile(P.len, D, o.v0, o.v1, free, o.vmax), L = C.L, off = P.len - L, N = C.N, v0 = C.v[0], v1 = C.v[N], vm = Math.max(...C.v), fl = style === 'std' && vm > 2.9 ? Math.min(vm, 3.6) : 0; // too far for the time: he simply starts nearer
+    const look = (A, u) => { const x = clamp(u) * N, i = Math.min(N - 1, Math.floor(x)); return lerp(A[i], A[i + 1], x - i); }, S = u => look(C.s, u), V = u => look(C.v, u);
+    const ph = new Float32Array(N + 1); for (let i = 1; i <= N; i++) ph[i] = ph[i - 1] + (C.s[i] - C.s[i - 1]) / (strideAt(Math.max(.02, (C.v[i] + C.v[i - 1]) / 2), style, fl) * k);
+    let p0 = o.phaseEnd != null ? o.phaseEnd - ph[N] : o.phase || 0; const PH = u => p0 + look(ph, u) + (u > 1 ? (u - 1) * D * Math.max(v1, 0) / (strideAt(Math.max(v1, .3), style, fl) * k) : u < 0 ? u * D * v0 / (strideAt(Math.max(v0, .3), style, fl) * k) : 0), T = u => off + S(u) + (u > 1 ? (u - 1) * D * v1 : u < 0 ? u * D * v0 : 0);
+    const face = o.face || 0, g = { t0, t1, fade: o.fade == null ? .25 : o.fade, kind: 'move', info: [L, D, v0, v1], fixed: o.phaseEnd != null || o.phase != null, style, fl, shiftPhase: d => { p0 += d; }, phase: t => PH((t - t0) / D), speed: t => Math.max(0, V((t - t0) / D)) };
+    g.at = (t, p) => { const u = (t - t0) / D, uc = clamp(u), s = T(u), v = Math.max(.05, V(uc)), q = P.at(s); gait(v, PH(u), style, p, fl); const a = P.at(s + .35), b = P.at(s - .35), turn = wrapA(a.yaw - b.yaw) / .7; place(p, q.x, q.z, q.yaw + (typeof face === 'function' ? face(t) : face), k); // lean into bends like a real runner
+      const lean = clamp(-turn * v * v / 9.8, -.40, .40) * .8, acc = clamp((V(uc + .10 / D) - V(uc - .10 / D)) / (.20) / 9.8, -.42, .40) * (style === 'std' ? .62 : .25) + (style === 'std' ? .020 * Math.max(0, v - 3) : 0); if (Math.abs(lean) + Math.abs(acc) > .004) { const cx = Math.cos(q.yaw), sx = Math.sin(q.yaw); qaxis(yq, 0, sx * lean + cx * acc, 0, cx * lean - sx * acc, Math.hypot(lean, acc)); qmul(yq, 4, yq, 0, p.q, 0); p.q.set(yq.subarray(4, 8), 0); } p.plant = 1; return p; };
+    g.root = t => { const u = (t - t0) / D, q = P.at(T(u)); return { x: q.x, z: q.z, yaw: q.yaw + (typeof face === 'function' ? face(t) : face), v: Math.max(0, V(u)) }; }; this.seg.push(g); this.fit = 0; return this;
   }
-  custom(t0, fade, at, root) { this.seg.push({ t0, fade, kind: 'fn', at, root }); return this; }
+  custom(t0, fade, at, root) { this.fit = 0; this.seg.push({ t0, fade, kind: 'fn', at, root }); return this; }
   // upper body of another clip over the legs that are running underneath
   layer(name, t0, t1, w = 1, o = {}) { this.layers.push({ c: clip(name), t0, t1, w, fi: o.fi || .25, fo: o.fo || .3, sync: o.sync, from: o.from || 0, rate: o.rate || 1, mirror: o.mirror, mask: o.mask || 'up' }); return this; }
   segAt(t) { let i = this.seg.length - 1; while (i > 0 && this.seg[i].t0 > t) i--; return i; }
   rootAt(t) { const i = this.segAt(t), s = this.seg[i], r = s.root(t); if (i > 0 && s.fade > 0 && t < s.t0 + s.fade) { const w = s5(0, 1, (t - s.t0) / s.fade), a = this.seg[i - 1].root(t); return { x: lerp(a.x, r.x, w), z: lerp(a.z, r.z, w), yaw: lerpA(a.yaw, r.yaw, w), v: lerp(a.v, r.v, w) }; } return r; }
   at(t) {
-    const i = this.segAt(t), [A, C, D] = this.o, s = this.seg[i]; s.at(t, A);
+    if (!this.fit) { this.fit = 1; matchSteps(this.seg); } const i = this.segAt(t), [A, C, D] = this.o, s = this.seg[i]; s.at(t, A);
     if (i > 0 && t < s.t0 + s.fade) { const w = s5(0, 1, (t - s.t0) / s.fade), b = this.seg[i - 1]; b.at(t, C); if (i > 1 && t < b.t0 + b.fade) { this.seg[i - 2].at(t, D); blend(C, D, C, s5(0, 1, (t - b.t0) / b.fade)); } blend(A, C, A, w); }
-    for (const l of this.layers) { if (t < l.t0 || t > l.t1 + l.fo) continue; const w = l.w * ss(l.t0, l.t0 + l.fi, t) * (1 - ss(l.t1, l.t1 + l.fo, t)); if (w <= .001) continue; const sg = s.phase ? s : null; sample(l.c, l.sync && sg ? sg.phase(t) * l.c.dur : l.from + (t - l.t0) * l.rate, D, l.mirror);
+    for (const l of this.layers) { if (t < l.t0 || t > l.t1 + l.fo) continue; const w = l.w * ss(l.t0, l.t0 + l.fi, t) * (1 - ss(l.t1, l.t1 + l.fo, t)); if (w <= .001) continue; let sg = null; if (l.sync) for (let j = i; j >= 0 && !sg; j--) if (this.seg[j].phase) sg = this.seg[j]; sample(l.c, l.sync && sg ? sg.phase(t) * l.c.dur : l.from + (t - l.t0) * l.rate, D, l.mirror);
       const a = MASK[l.mask]; for (const [b, m] of a) qnlerp(A.q, b * 4, A.q, b * 4, D.q, b * 4, w * m); }
     return A;
   }
@@ -83,3 +106,6 @@ export function curve(pts, d0, d1) { // smooth path through points, measured in 
   const xy = s => { if (s <= 0) return [X[0] + Math.sin(y0) * s, Z[0] + Math.cos(y0) * s]; if (s >= len) return [X[M] + Math.sin(y1) * (s - len), Z[M] + Math.cos(y1) * (s - len)]; let a = 0, b = M; while (b - a > 1) { const m = a + b >> 1; if (S[m] > s) b = m; else a = m; } const f = (s - S[a]) / (S[b] - S[a] || 1); return [lerp(X[a], X[b], f), lerp(Z[a], Z[b], f)]; };
   return { len, at: s => { const p = xy(s), a = xy(s - .14), b = xy(s + .14); return { x: p[0], z: p[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; } };
 }
+
+// bend the clock of a recording: keys [[clip time, speed], ...]. lead = seconds from its start to the hit, at(x) = clip time x seconds after the hit
+export function bend(from, hit, end, keys) { const N = 160, T = new Float32Array(N + 1), rate = c => { let i = 0; while (i < keys.length - 2 && c > keys[i + 1][0]) i++; const a = keys[i], b = keys[Math.min(keys.length - 1, i + 1)]; return lerp(a[1], b[1], ss(a[0], b[0], c)); }, C = i => from + (end - from) * i / N; for (let i = 1; i <= N; i++) T[i] = T[i - 1] + (C(i) - C(i - 1)) / rate((C(i) + C(i - 1)) / 2); const when = c => { const x = clamp((c - from) / (end - from)) * N, i = Math.min(N - 1, Math.floor(x)); return lerp(T[i], T[i + 1], x - i); }, h = when(hit); return { lead: h, r0: rate(from), len: T[N], at: x => { const t = x + h; if (t <= 0) return from; if (t >= T[N]) return end; let a = 0, b = N; while (b - a > 1) { const m = a + b >> 1; if (T[m] > t) b = m; else a = m; } return lerp(C(a), C(b), (t - T[a]) / (T[b] - T[a] || 1)); } }; }

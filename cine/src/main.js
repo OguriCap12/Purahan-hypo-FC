@@ -12,7 +12,7 @@ export { DIRECT, Show, looks };
 export const fetchAhead = ahead;
 export async function create({ canvas, tier = 'balanced', cfg, play, level, calm }) {
   const stage = new Stage(canvas, tier), e = { stage, cfg, tier, tick: 0, play: play || (() => { }), level: level || (() => { }), calm: !!calm, shows: new Map(), cur: null, scale: 1 }; e.ward = new Wardrobe(e);
-  await Promise.all([loadLib(), loadSet('m'), loadSet('f')]);
+  stage.calm = !!calm; await Promise.all([loadLib(), loadSet('m'), loadSet('f'), stage.fx.ready]);
   e.colors = () => { const K = cfg.KIT; stage.u.home.value.set(K[0].s); stage.u.away.value.set(K[1].s); const n = [cfg.club(0), cfg.club(1)]; const key = K[0].s + K[1].s + n.join(); if (e.ck !== key) { e.ck = key; stage.boardText(['HYPO FC', String(n[0] || 'HYPO').toUpperCase(), 'HYPO FC', String(n[1] || 'HYPO').toUpperCase()], K[0].s, K[1].s); stage.bannerText(String(n[0] || 'HYPO').toUpperCase(), String(n[1] || 'HYPO').toUpperCase(), K[0].s, K[1].s); } }; e.colors();
   // build a scene ahead of time; drawing starts as soon as its people are dressed
   e.open = S => { let q = e.shows.get(S); if (q) return q; const sh = new Show(e, S), f = DIRECT[S.type]; e.colors(); q = sh; e.shows.set(S, sh); sh.key = new Set([S.name, S.victim, S.taker, S.sub].filter(Boolean)); sh.boot = (async () => { await f(sh, S); if (sh.closed) return; if (!sh.shots[0] || sh.shots[0].r1 == null) sh.lay(); sh.ready = true; })().catch(x => { sh.err = x; console.warn('scene ' + S.type, x); }); return q; };

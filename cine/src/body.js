@@ -24,19 +24,26 @@ export class Body {
   dir(b, x, y, z, o = [0, 0, 0]) { qrot(v, 6, this.Q, b * 4, x, y, z); o[0] = v[6]; o[1] = v[7]; o[2] = v[8]; return o; }
   // ---- arm: put a wrist at a point. fingers/palm: world directions of the hand (optional)
   reach(side, x, y, z, w, pole, fdir, palm) {
-    if (w <= .001) return; const l = side === 0, sg = l ? 1 : -1, c = l ? 6 : 10, u = c + 1, f = c + 2, h = c + 3, { P, Q } = this, sv = this.sv || (this.sv = new Float32Array(16)); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) sv[i * 4 + j] = Q[(c + i) * 4 + j];
+    if (w <= .001) return; const l = side === 0, sg = l ? 1 : -1, c = l ? 6 : 10, u = c + 1, f = c + 2, h = c + 3, { P, Q } = this, part = w < .999, sv = this.sv || (this.sv = new Float32Array(16)); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) sv[i * 4 + j] = Q[(c + i) * 4 + j];
+    const wx = P[h * 3], wy = P[h * 3 + 1], wz = P[h * 3 + 2], ex = P[f * 3], ey = P[f * 3 + 1], ez = P[f * 3 + 2], ux = P[u * 3], uy = P[u * 3 + 1], uz = P[u * 3 + 2]; // where the arm is now
     // shoulder helps when reaching high, far or across
     qirot(v, 0, Q, 12, x - P[c * 3], y - P[c * 3 + 1], z - P[c * 3 + 2]); const dl = Math.hypot(v[0], v[1], v[2]) || 1, el = Math.asin(clamp(v[1] / dl, -1, 1)) / D2R, fw = v[2] / dl, up = el < 0 ? lerp(-12, 0, (el + 85) / 85) : lerp(0, 26, clamp(el / 80)), ft = clamp(dl / (this.arm + .16) - .62, 0, .4) * 45 * fw;
-    qaxis(q, 0, 0, 0, 1, up * D2R * sg); qaxis(q, 4, 0, 1, 0, -ft * D2R * sg); qmul(q, 8, q, 0, q, 4); qmul(Q, c * 4, Q, 12, q, 8); this.sub(c);
-    const ox = P[u * 3], oy = P[u * 3 + 1], oz = P[u * 3 + 2], a = this.L[f], b = this.L[h]; let vx = x - ox, vy = y - oy, vz = z - oz, d = Math.hypot(vx, vy, vz) || 1e-4; const dm = clamp(d, Math.abs(a - b) + .02, (a + b) * .997); vx /= d; vy /= d; vz /= d;
+    qaxis(q, 0, 0, 0, 1, up * D2R * sg); qaxis(q, 4, 0, 1, 0, -ft * D2R * sg); qmul(q, 8, q, 0, q, 4); qmul(Q, c * 4, Q, 12, q, 8); if (part) qnlerp(Q, c * 4, sv, 0, Q, c * 4, w); this.sub(c);
+    const ox = P[u * 3], oy = P[u * 3 + 1], oz = P[u * 3 + 2], a = this.L[f], b = this.L[h]; let vx = x - ox, vy = y - oy, vz = z - oz, d = Math.hypot(vx, vy, vz) || 1e-4; vx /= d; vy /= d; vz /= d;
     let px, py, pz; if (pole) { px = pole[0]; py = pole[1]; pz = pole[2]; } else { this.dir(3, sg * .45, -1, -.35, v2); px = v2[0]; py = v2[1]; pz = v2[2]; } let t = px * vx + py * vy + pz * vz; px -= vx * t; py -= vy * t; pz -= vz * t; let pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl;
-    const ca = clamp((a * a + dm * dm - b * b) / (2 * a * dm), -1, 1), sa = Math.sqrt(1 - ca * ca), kx = vx * a * ca + px * a * sa, ky = vy * a * ca + py * a * sa, kz = vz * a * ca + pz * a * sa, fx = vx * dm - kx, fy = vy * dm - ky, fz = vz * dm - kz;
+    if (part) { // on the way: the hand swings round the shoulder in an arc, never through the body, and the elbow goes with it
+      let ax = wx - ux, ay = wy - uy, az = wz - uz; const L0 = Math.hypot(ax, ay, az) || 1e-4; ax /= L0; ay /= L0; az /= L0; const dt = ax * vx + ay * vy + az * vz, k = clamp((.25 - dt) / 1.25) * 1.5; this.dir(3, sg * .75, .05, .66, v2); const wa = (1 - w) * (1 - w * (1 - k)), wb = w * (1 - (1 - w) * k * .5), m = 2 * w * (1 - w) * k;
+      let nx = ax * wa + v2[0] * m + vx * wb, ny = ay * wa + v2[1] * m + vy * wb, nz = az * wa + v2[2] * m + vz * wb; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      let gx = ex - ux, gy = ey - uy, gz = ez - uz, gt = gx * ax + gy * ay + gz * az; gx -= ax * gt; gy -= ay * gt; gz -= az * gt; const gl = Math.hypot(gx, gy, gz); if (gl > .012) { gx /= gl; gy /= gl; gz /= gl; } else { gx = px; gy = py; gz = pz; } px = gx * (1 - w) + px * w; py = gy * (1 - w) + py * w; pz = gz * (1 - w) + pz * w; const pn = Math.hypot(px, py, pz); if (pn < .25) { this.dir(3, sg * .8, -.6, 0, v2); px += v2[0] * (.25 - pn) * 4; py += v2[1] * (.25 - pn) * 4; pz += v2[2] * (.25 - pn) * 4; }
+      vx = nx; vy = ny; vz = nz; d = lerp(L0, d, w); t = px * vx + py * vy + pz * vz; px -= vx * t; py -= vy * t; pz -= vz * t; pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; }
+    const dm = clamp(d, Math.abs(a - b) + .02, (a + b) * .997), ca = clamp((a * a + dm * dm - b * b) / (2 * a * dm), -1, 1), sa = Math.sqrt(1 - ca * ca), kx = vx * a * ca + px * a * sa, ky = vy * a * ca + py * a * sa, kz = vz * a * ca + pz * a * sa, fx = vx * dm - kx, fy = vy * dm - ky, fz = vz * dm - kz;
     let hx = ky * fz - kz * fy, hy = kz * fx - kx * fz, hz = kx * fy - ky * fx, hl = Math.hypot(hx, hy, hz); if (hl < 1e-5) { this.dir(3, 0, -sg, 0, v2); hx = v2[0]; hy = v2[1]; hz = v2[2]; hl = 1; }
     frame(Q, u * 4, kx * sg, ky * sg, kz * sg, -hx / hl * sg, -hy / hl * sg, -hz / hl * sg); frame(Q, f * 4, fx * sg, fy * sg, fz * sg, -hx / hl * sg, -hy / hl * sg, -hz / hl * sg);
-    if (fdir && palm) { frame(Q, h * 4, fdir[0] * sg, fdir[1] * sg, fdir[2] * sg, -palm[0], -palm[1], -palm[2]); // forearm takes half of the wrist's twist
-      qmulInvA(q, 0, Q, f * 4, Q, h * 4); let tw = 2 * Math.atan2(q[0], q[3]); if (tw > Math.PI) tw -= Math.PI * 2; if (tw < -Math.PI) tw += Math.PI * 2; const fl = 1 / Math.hypot(fx, fy, fz); qaxis(q, 0, fx * fl * sg, fy * fl * sg, fz * fl * sg, clamp(tw, -1.9, 1.9) * .55); qmul(q, 4, q, 0, Q, f * 4); Q.set(q.subarray(4, 8), f * 4); }
+    if (part) for (const [bn, si, X, Y, Z] of [[u, 4, kx, ky, kz], [f, 8, fx, fy, fz]]) { qrot(v, 6, sv, si, sg, 0, 0); qswing(q, 0, v[6], v[7], v[8], X, Y, Z); qmul(q, 4, q, 0, sv, si); qnlerp(Q, bn * 4, q, 4, Q, bn * 4, w); } // same direction, only the roll is mixed
+    if (fdir && palm) { const o = part ? 12 : h * 4, T = part ? q : Q; frame(T, o, fdir[0] * sg, fdir[1] * sg, fdir[2] * sg, -palm[0], -palm[1], -palm[2]); if (part) { qmulInvA(q, 0, sv, 8, sv, 12); qmulInvA(q, 4, Q, f * 4, q, 12); qnlerp(q, 0, q, 0, q, 4, w); qmul(Q, h * 4, Q, f * 4, q, 0); } // forearm takes half of the wrist's twist
+      qmulInvA(q, 0, Q, f * 4, Q, h * 4); let tw = 2 * Math.atan2(q[0], q[3]); if (tw > Math.PI) tw -= Math.PI * 2; if (tw < -Math.PI) tw += Math.PI * 2; const fl = 1 / Math.hypot(fx, fy, fz); qaxis(q, 0, fx * fl * sg, fy * fl * sg, fz * fl * sg, clamp(tw, -1.9, 1.9) * .55 * w); qmul(q, 4, q, 0, Q, f * 4); Q.set(q.subarray(4, 8), f * 4); }
     else { qmulInvA(q, 0, sv, 8, sv, 12); qmul(Q, h * 4, Q, f * 4, q, 0); }
-    if (w < .999) { for (let i = 0; i < 4; i++) { const o = (c + i) * 4; qnlerp(Q, o, sv, i * 4, Q, o, w); } } this.sub(c);
+    this.sub(c);
   }
   leg(side, x, y, z) { // move an ankle, keep the knee's direction and the foot's angle
     const t = side ? 18 : 14, c = t + 1, f = t + 2, { P, Q } = this, a = this.L[c], b = this.L[f], ox = P[t * 3], oy = P[t * 3 + 1], oz = P[t * 3 + 2]; let vx = x - ox, vy = y - oy, vz = z - oz; const d = Math.hypot(vx, vy, vz) || 1e-4, dm = Math.min(d, (a + b) * .9992); vx /= d; vy /= d; vz /= d;
@@ -64,17 +71,21 @@ export class Body {
     // eyes jump ahead of the head and make small darting moves
     const sac = Math.floor(t * 1.7 + this.seed * .37), sx = (fbm(sac * 7.7, this.seed) * .055), sy = fbm(sac * 5.1, this.seed + 9) * .03; let ey = sx, ep = sy; if (tg) { qirot(v, 0, Q, 20, tg[0] - P[15], tg[1] - P[16] - .09 * this.k, tg[2] - P[17]); ey += clamp(Math.atan2(v[0], v[2]), -.52, .52); ep += clamp(Math.atan2(v[1], Math.hypot(v[0], v[2])), -.34, .34); } else ep += .02; L.ey += (ey - L.ey) * ke; L.ep += (ep - L.ep) * ke;
   }
+  // feet that grip: the part of the sole that touches the grass (heel, then ball of the foot) stays exactly where it landed until it lifts off.
+  // If a standing player has turned too far over a planted foot, he takes a small step. The hips sink a little when a leg would have to stretch.
   feet(p, dt, jump) {
-    const { P, Q } = this, G0 = SOLE, ground = (p.plant == null ? 1 : p.plant);
+    const { P, Q } = this, G0 = SOLE, ground = p.plant == null ? 1 : p.plant, k = this.k, vr = dt > 0 && !jump ? Math.hypot(P[0] - this.rx, P[2] - this.rz) / dt : 0; this.rx = P[0]; this.rz = P[2]; let drop = 0; const T = this.tg || (this.tg = [[0, 0, 0], [0, 0, 0]]);
     for (let s = 0; s < 2; s++) {
-      const f = s ? 20 : 16, F = this.foot[s], c = p.c[s] * ground, ax = P[f * 3], ay = P[f * 3 + 1], az = P[f * 3 + 2]; let tx = ax, ty = ay, tz = az;
-      if (jump) { F.on = false; F.w = 0; F.dx = F.dz = 0; }
-      if (c > .55 && !F.on) { F.on = true; F.x = ax + F.dx; F.z = az + F.dz; } else if (F.on && (c < .35 || Math.hypot(F.x - ax, F.z - az) > .26)) F.on = false;
-      if (F.on) { F.dx = F.x - ax; F.dz = F.z - az; } else { const k = Math.exp(-dt / .075); F.dx *= k; F.dz *= k; } tx += F.dx; tz += F.dz;
-      // sole on the grass: neither floating nor sunk
-      const toeY = P[(f + 1) * 3 + 1] - this.toe - G0, heel = ay - this.ank * .9 - G0, low = Math.min(toeY, heel + .012); if (low < 0) ty -= low; else if (c > .5) ty -= Math.min(toeY, .05) * (c - .5) * 2;
-      if (Math.abs(tx - ax) + Math.abs(ty - ay) + Math.abs(tz - az) > 1e-4) { q.set(Q.subarray(f * 4, f * 4 + 8), 8); this.leg(s, tx, ty, tz); Q.set(q.subarray(8, 16), f * 4); this.sub(f); Q.set(q.subarray(12, 16), (f + 1) * 4); this.sub(f + 1); }
+      const f = s ? 20 : 16, F = this.foot[s], h = this.at(f, 0, -this.ank * .96 / k, -.045, HL), b = this.at(f + 1, 0, -this.toe / k, .015, BL), yh = h[1] - G0, yb = b[1] - G0, low = Math.min(yh, yb); let w = 0;
+      if (jump) { F.dx = F.dz = F.w = 0; F.st = 0; F.up = 0; } else if (dt > 0) {
+        const eh = Math.exp(-Math.max(0, yh - low) / .008), eb = Math.exp(-Math.max(0, yb - low) / .008), n = 1 / (eh + eb), mx = ((h[0] - F.hx) * eh + (b[0] - F.bx) * eb) * n, mz = ((h[2] - F.hz) * eh + (b[2] - F.bz) * eb) * n, v = Math.hypot(mx, mz) / dt;
+        w = ground * ss(.085, .03, low) * ss(.95 * vr + 1.0, .62 * vr + .55, v) * (p.c[s] > .25 ? 1 : ss(.05, .015, low)); if (F.st > 0) { F.st = Math.max(0, F.st - dt / .26); const u = 1 - F.st, e = u * u * (3 - 2 * u); F.dx = F.sx * (1 - e); F.dz = F.sz * (1 - e); F.up = Math.sin(u * Math.PI) * .055; w = 0; } else { F.up = 0; const kd = Math.exp(-dt * (1 - w) / .085); F.dx = F.dx * kd - mx * w; F.dz = F.dz * kd - mz * w; const c = Math.hypot(F.dx, F.dz), o = this.foot[1 - s]; if (vr < .7 && w > .7 && c > .13 && !(o.st > 0)) { F.st = 1; F.sx = F.dx; F.sz = F.dz; } else if (c > .34) { F.dx *= .34 / c; F.dz *= .34 / c; } }
+      } F.w = w; F.hx = h[0]; F.hz = h[2]; F.bx = b[0]; F.bz = b[2];
+      let ty = P[f * 3 + 1] + F.up; if (low < 0) ty -= low; else if (w > .05 && low < .06) ty -= low * w * .9; const t = T[s]; t[0] = P[f * 3] + F.dx; t[1] = ty; t[2] = P[f * 3 + 2] + F.dz;
+      const q0 = s ? 18 : 14, L = (this.L[q0 + 1] + this.L[q0 + 2]) * .9985, dh = Math.hypot(t[0] - P[q0 * 3], t[2] - P[q0 * 3 + 2]), mxh = t[1] + Math.sqrt(Math.max(.01, L * L - dh * dh)); if (w > .3) drop = Math.max(drop, (P[q0 * 3 + 1] - mxh) * w);
     }
+    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop, 0, .11) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); if (this.sink > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= this.sink;
+    for (let s = 0; s < 2; s++) { const f = s ? 20 : 16, t = T[s]; if (Math.abs(t[0] - P[f * 3]) + Math.abs(t[1] - P[f * 3 + 1]) + Math.abs(t[2] - P[f * 3 + 2]) > 1e-4) { q.set(Q.subarray(f * 4, f * 4 + 8), 8); this.leg(s, t[0], t[1], t[2]); Q.set(q.subarray(8, 16), f * 4); this.sub(f); Q.set(q.subarray(12, 16), (f + 1) * 4); this.sub(f + 1); } }
   }
   fingers(side, name, w = 1) { const s = typeof name === 'string' ? FING[name] : name, c = this.curl[side]; for (let f = 0; f < 5; f++) for (let k = 0; k < 3; k++) { const i = f * 3 + k; c[i] += (s[f][k] - c[i]) * w; } c[15] += (s[5] - c[15]) * w; }
   // ---- last step: small bones, cloth, hair, then the numbers the graphics chip needs
@@ -107,7 +118,7 @@ export class Body {
       let ux = s.x - jx, uy = s.y - jy, uz = s.z - jz, l = Math.hypot(ux, uy, uz) || 1; if (l > s.len * 1.25 || l < s.len * .7) { const m = clamp(l, s.len * .7, s.len * 1.25) / l; s.x = jx + ux * m; s.y = jy + uy * m; s.z = jz + uz * m; } qswing(q, 0, v[0], v[1], v[2], ux, uy, uz); const an = 2 * Math.acos(clamp(q[3], -1, 1)); if (an > s.max) { const m = s.max / an, sn = Math.sin(an / 2) || 1; qaxis(q, 0, q[0] / sn, q[1] / sn, q[2] / sn, an * m); } qmul(G, s.b * 4, q, 0, G, s.p * 4); }
   }
 }
-const v2 = [0, 0, 0];
+const v2 = [0, 0, 0], HL = [0, 0, 0], BL = [0, 0, 0];
 function toQ(o, i, xx, xy, xz, yx, yy, yz, zx, zy, zz) { // columns X,Y,Z -> quaternion
   const t = xx + yy + zz; let x, y, z, w; if (t > 0) { const s = Math.sqrt(t + 1) * 2; w = s / 4; x = (yz - zy) / s; y = (zx - xz) / s; z = (xy - yx) / s; } else if (xx > yy && xx > zz) { const s = Math.sqrt(1 + xx - yy - zz) * 2; w = (yz - zy) / s; x = s / 4; y = (yx + xy) / s; z = (zx + xz) / s; } else if (yy > zz) { const s = Math.sqrt(1 + yy - xx - zz) * 2; w = (zx - xz) / s; x = (yx + xy) / s; y = s / 4; z = (zy + yz) / s; } else { const s = Math.sqrt(1 + zz - xx - yy) * 2; w = (xy - yx) / s; x = (zx + xz) / s; y = (zy + yz) / s; z = s / 4; } o[i] = x; o[i + 1] = y; o[i + 2] = z; o[i + 3] = w; qnorm(o, i);
 }

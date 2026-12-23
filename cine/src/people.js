@@ -64,7 +64,7 @@ function fingers(S) {
     S['palm_' + s] = palm.toArray(); S['fdir_' + s] = len.toArray(); }
 }
 // ---- shared geometry pieces
-function geo(S, name) {
+export function geo(S, name) {
   if (S.geo[name]) return S.geo[name]; const m = S.m, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos(m, name + '.p'), 3)); addCommon(g, m, name); g.setIndex(new THREE.BufferAttribute(m.get(name + '.i'), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.4); return S.geo[name] = g;
 }
 function addCommon(g, m, name) { const N = m.get(name + '.n'), c = N.length / 4, ao = new Uint8Array(c); for (let i = 0; i < c; i++) ao[i] = clamp(N[i * 4 + 3] / 127) * 255; g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('ao', new THREE.BufferAttribute(ao, 1, true)); g.setAttribute('uv', new THREE.BufferAttribute(m.get(name + '.u'), 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(m.get(name + '.j'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(m.get(name + '.w'), 4, true)); }
