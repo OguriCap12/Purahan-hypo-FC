@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { charset, image } from './assets.js';
 import { hash, rng, clamp, TAU } from './math.js';
-import { kitCanvas, numberCanvas } from './paint.js';
+import { kitCanvas, numberCanvas, fonts } from './paint.js';
 import { skinMat, clothMat, hairMat, eyeMat, farMat } from './mats.js';
 const SET = {};
 export const EXPR = ['blink', 'squint', 'wide', 'browDn', 'browUp', 'sad', 'smile', 'open', 'frown', 'grit', 'pucker'];
@@ -135,7 +135,7 @@ export class Person {
   mesh(g, m, shadow = true) { const o = new THREE.SkinnedMesh(g, m); o.bindMode = 'attached'; o.bind(this.sk, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.matrixAutoUpdate = false; return o; }
   async build(q) { // full detail; pictures arrive before the first frame
     const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('hair_' + sp.hair.style + '.p') ? sp.hair.style : null;
-    const [skin, mask, hairT, nm, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null]);
+    const [skin, mask, hairT, nm, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null, fonts()]);
     const id = identity(S, sp), E = new Float32Array(S.E.length); for (let i = 0; i < E.length; i++) E[i] = S.E[i] + id.D[i]; const EN = normals(E, S.Ef); for (const [e, n] of S.seamN) EN.set(n, e * 3); const he = m.get('head.e'), hp = new Float32Array(he.length * 3), hn = new Int8Array(he.length * 4), h0 = m.get('head.n');
     for (let i = 0; i < he.length; i++) { const e = he[i] * 3; for (let c = 0; c < 3; c++) { hp[i * 3 + c] = E[e + c]; hn[i * 4 + c] = EN[e + c] * 127; } hn[i * 4 + 3] = h0[i * 4 + 3]; }
     const hd = piece(S, 'head', hp); hd.N = hn; const tg = piece(S, 'tongue', bindMove(S, 'tongue', id.D, pos(m, 'tongue.p'))), th = piece(S, 'teeth', setTeeth(S, id.D, pos(m, 'teeth.p'))); tg.N = inMouth(S, tg); th.N = inMouth(S, th, S.jaw.low); const L = [hd, th, tg];
@@ -152,8 +152,8 @@ export class Person {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(X, 1)); return g;
   }
   async buildFar() {
-    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null]);
-    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
+    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit, nm] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null, of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), fonts()]);
+    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, nm, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
   }
   lod(near) { const n = near && this.near ? true : !this.far; if (this.near) this.near.visible = n; if (this.far) this.far.visible = !n; }
   dispose() { this.group.removeFromParent(); this.sk.dispose(); for (const g of [this.near, this.far]) g && g.traverse(o => { if (o.isMesh) { if (o.geometry && !Object.values(this.S.geo).includes(o.geometry)) o.geometry.dispose(); if (o.material !== CASTER) o.material.dispose(); } }); }
