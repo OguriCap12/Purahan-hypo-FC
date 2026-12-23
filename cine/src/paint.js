@@ -70,7 +70,7 @@ export function kitCanvas(sp, m) {
     if (of === 'track') run(c, neck, .024 * k * 2, mixc(s, '#000000', .30)); else { run(c, neck, .0290 * k * 2, edge); run(c, neck, .0252 * k * 2, trim); }
   });
   r('sleeve', (x, y, w, h) => {
-    const vm = h * .965 / P.sleeve.len, cuff = inside(W.open, R.sleeve); c.fillStyle = s; c.fillRect(x - 4, y - 4, w + 8, h + 8);
+    const vm = h * .965 / P.sleeve.len, cuff = [[x - 4, y + h * .965, x + w + 4, y + h * .965]]; c.fillStyle = s; c.fillRect(x - 4, y - 4, w + 8, h + 8);
     if (of === 'track') { c.fillStyle = acc; for (const u of [.24, .76]) c.fillRect(x + w * u - 6, y, 12, h); run(c, cuff, .034 * vm * 2, mixc(s, '#000000', .32)); return; }
     // the design runs on over the arm; the picture is stretched along the arm, so it is drawn in the same measures as the shirt
     c.save(); c.translate(x + w / 2, y + 6); c.scale(w / .40, vm); if (name === 'slant') { c.fillStyle = tone.dark; c.fillRect(-.21, -.02, .42, .8); } else if (name === 'yoke') { c.fillStyle = tone.deep; c.fillRect(-.21, -.02, .42, .8); } else if (name === 'panels' || name === 'pins') DESIGN.pins(c, tone); else if (name === 'band') { } else DESIGN[name](c, tone, 1); c.restore();
