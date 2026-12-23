@@ -31,3 +31,24 @@ export class Floor {
 }
 // read by the pitch and the blades of grass: x = how much light is left, y = contact dark
 export const FLP = `uniform sampler2D uFl;uniform vec4 uFa;vec2 floorSh(vec2 p){vec2 u=(p-uFa.xy)/uFa.z*.5+.5;vec2 e=smoothstep(vec2(0.),vec2(.04),u)*smoothstep(vec2(1.),vec2(.96),u);vec4 s=texture2D(uFl,u)*e.x*e.y*uFa.w;return vec2(1.-dot(s.rgb,vec3(.155,.145,.135)),1.-.62*s.a);}`;
+
+// What a match does to the ground: slides, divots and stud marks stay where they happened until the final whistle.
+// r: grass torn open, g: grass pressed flat (it shines)
+export const WR = { value: null };
+export class Wear {
+  constructor() {
+    this.rt = new THREE.WebGLRenderTarget(1024, 512, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); WR.value = this.rt.texture; this.q = []; this.clean = true;
+    const m = this.m = new THREE.ShaderMaterial({ uniforms: { a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector4() } }, vertexShader: 'uniform vec4 a,b;varying vec2 v;void main(){vec2 d=normalize(a.zw-a.xy+vec2(1e-5,0.)),n=vec2(-d.y,d.x);float l=distance(a.xy,a.zw)*.5+b.x*1.5;vec2 c=(a.xy+a.zw)*.5+d*position.x*l+n*position.y*b.x*1.5;v=vec2(position.x*l,position.y*b.x*1.5);gl_Position=vec4((c+vec2(3.5,4.))/vec2(112.,76.)*2.-1.,0.,1.);}', fragmentShader: 'uniform vec4 a,b;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){float l=distance(a.xy,a.zw)*.5,t=clamp(v.x,-l,l),d=length(v-vec2(t,0.))/b.x,u=(t+l)/(2.*l+.001),g=n(v*vec2(3.,9.)+a.xy*7.)*.7+n(v*vec2(9.,22.)+a.zw*3.)*.4,k=(1.-smoothstep(.35,1.25,d+(.5-g)*.7))*mix(.65,1.,u);gl_FragColor=vec4(k*b.y*smoothstep(.25,.7,g+.15),k*b.z,0.,1.);}', depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+    this.sc = new THREE.Scene(); const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; this.sc.add(o); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cc = new THREE.Color();
+  }
+  // from (x,z) to (x2,z2), width w, torn open t, pressed p
+  mark(x, z, x2, z2, w = .2, t = .6, p = .3) { if (this.q.length < 24) this.q.push([x, z, x2, z2, w, t, p]); }
+  reset() { this.clean = true; this.q.length = 0; }
+  // whoever slides over the grass on his knees, hip or chest leaves a track. P: joints of one body, key: whose, t: seconds
+  body(P, key, t) {
+    const M = this.M || (this.M = new WeakMap()); let o = M.get(key); if (!o) M.set(key, o = { t: -9, p: [0, 0, 0, 0, 0, 0] }); const dt = t - o.t, J = [[15, .17, .085, .55], [19, .17, .085, .55], [0, .34, .26, .42]]; if (dt < 0 || dt > .25) { o.t = t; J.forEach(([b], i) => { o.p[i * 2] = P[b * 3]; o.p[i * 2 + 1] = P[b * 3 + 2]; }); return; } if (dt < .045) return; o.t = t;
+    J.forEach(([b, h, w, k], i) => { const x = P[b * 3], y = P[b * 3 + 1], z = P[b * 3 + 2], dx = x - o.p[i * 2], dz = z - o.p[i * 2 + 1], v = Math.hypot(dx, dz) / dt; if (y < h && v > 1.1 && v < 12) this.mark(o.p[i * 2], o.p[i * 2 + 1], x, z, w, k * clamp(v / 4), .5); o.p[i * 2] = x; o.p[i * 2 + 1] = z; });
+  }
+  draw(R) { if (!this.clean && !this.q.length) return; const sh = R.shadowMap.autoUpdate, nu = R.shadowMap.needsUpdate, ac = R.autoClear, al = R.getClearAlpha(); R.getClearColor(this.cc); R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.setRenderTarget(this.rt); R.setClearColor(0x000000, 0); if (this.clean) { R.clear(true, false, false); this.clean = false; } R.autoClear = false; for (const q of this.q) { this.m.uniforms.a.value.set(q[0], q[1], q[2], q[3]); this.m.uniforms.b.value.set(q[4], q[5], q[6], 0); R.render(this.sc, this.cam); } this.q.length = 0; R.autoClear = ac; R.setClearColor(this.cc, al); R.shadowMap.autoUpdate = sh; R.shadowMap.needsUpdate = nu; }
+  dispose() { this.rt.dispose(); }
+}
