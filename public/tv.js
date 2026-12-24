@@ -151,13 +151,6 @@ window.TVG = (() => {
         let word = plain(t), sub = '', score = null, was = null; if (goal) { word = 'GOAL'; if (sc) { sub = (sd ? sc.b : sc.a) || ''; const add = S.type === 'celebrate' ? 0 : 1; score = [(sc.ga | 0) + (sd ? 0 : add), (sc.gb | 0) + (sd ? add : 0)]; if (add) was = [sc.ga | 0, sc.gb | 0]; } } else if (/^SAVED/.test(t)) sub = S.gk && S.gk.n || ''; else if (/WIDE|POST|BLOCK/.test(t)) sub = S.name || ''; else if (/^CHAMPIONS/.test(t)) sub = S.club || '';
         moment({ id: word, k, goal, word, sub, score, was, tint: dark(kit(sd)), ink: /^CHAMPIONS/.test(t) ? GOLD : '#fff', line: goal || S.type === 'trophy' ? line(kit(sd)) : /^FULL|^HALF/.test(t) ? GOLD : /^SAVED/.test(t) ? line(kit(1 - sd)) : TINT[pal] || line(kit(sd)) });
       },
-      // ---- the name of a special shot: one quiet line. a: coming in 0..1, b: going out 1..0
-      move(name, who, pal, a, b) {
-        if (a <= 0 || b <= 0 || !name) return; P(() => {
-          const q = show('mv|' + name, b), c = calm(), e = c ? 1 : out(q.t / .55), low = near('mvy', performance.now() - third < 120 ? 1 : 0, .10), y = mix(VH - 20, (mem.third || VH - 57) - 11, low), x = 13, col = TINT[pal] || TINT.white, [n, s, w] = fit(words(name), 'n', 22, VW * .58), whoW = who ? tw(who, 't', 12) : 0; g.save(); g.globalAlpha *= q.o * (c ? seg(q.t, 0, .3) : 1); if (!c) g.translate(-6 * (1 - q.o), 0); sink(.72 * io(q.t / .4), .46);
-          const bar = c ? 1 : out(q.t / .4); g.fillStyle = col; const H = 20 * bar; slab(x - (20 - H) * SL * 0, y + 2.5 - H, 3 + H * SL, H, 0, 1, 1); g.fill(); g.save(); g.beginPath(); g.rect(x + 8, y - 26, (w + whoW + 34) * e, 40); g.clip(); shade(5, 1, .75); txt(n, x + 15 - (1 - e) * 10, y, 'n', s, '#fff'); if (who) { g.globalAlpha *= c ? 1 : seg(q.t, .18, .5); txt(who, x + 15 + w + 10, y - .4, 't', 12, INK); } flat(); g.restore(); g.restore();
-        });
-      },
       // a replay is marked; slow motion speaks for itself
       slow(replay) { if (!replay) return; P(() => { const q = show('rep'), w = Math.ceil(tw('Replay', 'm', 14)) + 34; g.save(); g.globalAlpha *= io(q.t / .3); put(spr('rep', w, 22, 12, () => { plate(() => slab(0, 0, w, 22, [3, 1.5, 1.5, 3]), 0, 0, w, 22, .9); ico('replay', 7, 4.6, 13, GOLD, 2.6); txt('Replay', 25, 16, 'm', 14, '#fff'); }), performance.now() - ((on.get('bug') || {}).l || -1e9) < 120 ? bug + 8 : 10, 10); g.restore(); }); },
       // ---- cards, substitutions, injuries
@@ -228,12 +221,6 @@ window.TVG = (() => {
           const e = way ? 1 - k ** 1.8 : k ** 1.8, max = VW * NX + VH * NY, f = VW * .72, p = way ? e * (max + f) - f : e * (max + f), a = way ? p : p - f, b = a + f, z = g.createLinearGradient(a * NX, a * NY, b * NX, b * NY), v = way ? [0, .14, .5, .86, 1] : [1, .86, .5, .14, 0]; v.forEach((o, i) => z.addColorStop(i / 4, alpha(NIGHT, o))); g.fillStyle = z; g.fillRect(-1, -1, VW + 2, VH + 2);
           const m = way ? p + f * .16 : p - f * .16, bw = 30, X = (q, Y) => (q - Y * NY) / NX, A = seg(k, .02, .22), G = g.createLinearGradient((m - bw) * NX, (m - bw) * NY, m * NX, m * NY); G.addColorStop(0, 'rgba(225,235,250,0)'); G.addColorStop(1, 'rgba(225,235,250,.15)'); g.globalAlpha = A; g.fillStyle = G; g.beginPath(); g.moveTo(X(m - bw, -2), -2); g.lineTo(X(m, -2), -2); g.lineTo(X(m, VH + 2), VH + 2); g.lineTo(X(m - bw, VH + 2), VH + 2); g.fill();
           for (const [i, d, w] of [[0, 0, 1.7], [1, 7, 1.7]]) { g.strokeStyle = line(kit(i)); g.lineWidth = w; g.beginPath(); g.moveTo(X(m - d, -4), -4); g.lineTo(X(m - d, VH + 4), VH + 4); g.stroke(); } g.restore();
-        });
-      },
-      // the same when somebody has locked in: the picture closes softly around him, with a hint of his colour
-      rush(k, way, pal, x = .5, y = .5) {
-        k = cl(k); if (k <= 0) return; P(() => {
-          const e = io(k); g.save(); if (calm() || e >= .999) { g.globalAlpha = e; g.fillStyle = NIGHT; g.fillRect(-1, -1, VW + 2, VH + 2); g.restore(); return; } const X = x * VW, Y = y * VH, R = Math.hypot(VW, VH), r0 = R * .62 * (1 - e), r1 = r0 + R * mix(.62, .30, e), c = TINT[pal] || TINT.white, z = g.createRadialGradient(X, Y, r0, X, Y, r1), h = io(seg(e, .5, 1)), glow = blend(NIGHT, c, .20 * (1 - h)); z.addColorStop(0, alpha(glow, h)); z.addColorStop(.4, alpha(glow, mix(.34, 1, h))); z.addColorStop(.75, alpha(blend(NIGHT, c, .10 * (1 - h)), mix(.88, 1, h))); z.addColorStop(1, NIGHT); g.globalAlpha = seg(k, 0, .25); g.fillStyle = z; g.fillRect(-1, -1, VW + 2, VH + 2); g.restore();
         });
       },
       note(t) { cx.clearRect(-1, -1, width() + 2, 70); P(() => { g.fillStyle = NIGHT; g.fillRect(-1, -1, VW + 2, VH + 2); if (!t) return; const q = show('note'), a = io(q.t / .4); g.globalAlpha = a; txt(t, VW / 2, VH / 2 + 2, 'b', 13, INK, 'center'); g.fillStyle = 'rgba(238,242,248,.16)'; slab(VW / 2 - 36, VH / 2 + 14, 72, 2, 0, 1, 1); g.fill(); const u = calm() ? .5 : .5 - .5 * Math.cos(q.t * 2.2); g.fillStyle = GOLD; slab(VW / 2 - 36 + 48 * u, VH / 2 + 14, 24, 2, 0, 1, 1); g.fill(); }); }

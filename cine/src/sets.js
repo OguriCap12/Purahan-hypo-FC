@@ -21,6 +21,12 @@ const keeperOf = (v, sd) => v.on(sd).find(q => q.role === 'GK');
 function atGoal(v, r, A) { const f = { r, f: () => ({ A }) }; v.hook = f; const t0 = v.t; return { late: () => { if (v.hook !== f || v.kk) return; if (v.idle && v.idle.r === r) { v.leave(r, { A }); v.hook = null; } else if (v.t - t0 > 1.3 && v.car === r) { v.hook = null; v.prep(r, r.dom, A); } } }; }
 
 export const SETS = {
+  // ---- a chance that becomes a scene: he hits it here, and the picture changes as the ball leaves his boot
+  goal(v, o) {
+    const r = v.R[o.side][o.by], P = v.mind.P; if (!r || r.role === 'GK' || r.busy) return null; const nod = P && P.ct === 'header' && v.car && v.car !== r; if (!nod && v.car !== r) return null; const d = o.side ? -1 : 1, gx = o.side ? 0 : PW, sg = r.z > GZ ? -1 : 1, t0 = v.t; let end = 0;
+    const go = C => { const c = [gx, 1.2, GZ + sg * 2.4], L = hyp(c[0] - C[0], c[2] - C[2]); v.car = v.kk = null; v.path = v.make(C, c, L / (nod ? 14 : 25) + .03, { up: 1 }); v.cue2(nod ? 'thud' : 'kick'); v.nx = { t: v.t + 9, k: 'wait', do: () => { } }; end = v.t + .10; }, H = nod ? cross(v, v.car, r, d, gx, go) : atGoal(v, r, { kind: 'shot', x: gx, z: GZ + sg * 2.4, T: .7, pow: 1, end: .9, ex: .18, go });
+    return { t0, name: 'goal', step: () => { H.late(); if (end ? v.t >= end : v.t - t0 > 4.5) { r.sp = 0; return true; } return false; } };
+  },
   // ---- a strike from where he is. res: save | post. When the engine speaks of a header, the ball comes in from the wing
   shot(v, o) {
     const r = v.R[o.side][o.by], g = keeperOf(v, 1 - o.side), P = v.mind.P; if (!r || !g || r.role === 'GK' || r.busy) return null; const nod = P && P.ct === 'header' && v.car && v.car !== r; if (!nod && v.car !== r) return null;
