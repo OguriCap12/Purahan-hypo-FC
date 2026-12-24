@@ -122,8 +122,8 @@ export class Body {
       if (jump) { F.dx = F.dz = F.ry = F.vx = F.vz = F.vr = F.up = 0; F.st = 0; F.on = ground > .5 && low < .012; }
       else if (dt > 0) {
         // where the touching part of the sole was a moment ago, as shown
-        const mx = (F.hx * eh + F.bx * eb) * n, mz = (F.hz * eh + F.bz * eb) * n, c0 = Math.cos(F.ry), s0 = Math.sin(F.ry), ox = mx - F.px, oz = mz - F.pz, sx = F.px + ox * c0 + oz * s0 + F.dx, sz = F.pz - ox * s0 + oz * c0 + F.dz, rx = (px - mx) / dt, rz = (pz - mz) / dt, sp = Math.hypot(rx, rz), dn = low < F.low - .0004, dy = wrapA(fy - F.fy), hip = f - 2, L = a * .9985, bal = this.foot[1 - s];
-        const want = ground > .5 && !lie && (F.on ? !(low > .055 || low > .020 && p.c[s] < .5 || low > .009 && p.c[s] < .5 && !dn) : (low < .011 || p.c[s] > .5 && low < .032) && (dn || sp < .7 * vr + .6));
+        const mx = (F.hx * eh + F.bx * eb) * n, mz = (F.hz * eh + F.bz * eb) * n, c0 = Math.cos(F.ry), s0 = Math.sin(F.ry), ox = mx - F.px, oz = mz - F.pz, sx = F.px + ox * c0 + oz * s0 + F.dx, sz = F.pz - ox * s0 + oz * c0 + F.dz, rx = (px - mx) / dt, rz = (pz - mz) / dt, sp = Math.hypot(rx, rz), swing = sp > 2.2 * vr + 3.8, dn = !swing && low < F.low - .0004, dy = wrapA(fy - F.fy), hip = f - 2, L = a * .9985, bal = this.foot[1 - s];
+        /* a leg that swings through a ball brushes the grass but never stands on it */ const want = ground > .5 && !lie && !(swing && !F.on) && (F.on ? !(low > .055 || low > .020 && p.c[s] < .5 || low > .009 && p.c[s] < .5 && !dn) : (low < .011 || p.c[s] > .5 && low < .032) && (dn || sp < .7 * vr + .6));
         if (F.st > 0) { F.st = Math.max(0, F.st - dt / .26); const u = 1 - F.st, e = 1 - u * u * (3 - 2 * u); F.dx = F.sx * e; F.dz = F.sz * e; F.ry = F.sr * e; F.vx = F.vz = F.vr = 0; up = Math.max(up, Math.sin(u * Math.PI) * .055); F.on = F.st <= 0; }
         else if (want) {
           F.dx = sx - px; F.dz = sz - pz; F.ry = clamp(F.ry - dy, -.62, .62); F.vx = -rx; F.vz = -rz; F.vr = -dy / dt; const c = Math.hypot(F.dx, F.dz), far = Math.hypot(px + F.dx - P[hip * 3], pz + F.dz - P[hip * 3 + 2]); F.on = true;
@@ -131,7 +131,7 @@ export class Body {
         } else F.on = false;
         if (!F.on && !(F.st > 0)) { // in the air: back to the recording, starting at the speed the foot really has
           const y = 21, e = Math.exp(-y * dt), g = (x, w) => { const j = w + x * y; return [e * (x + j * dt), e * (w - j * y * dt)]; }; const w = ground > .5 && dn ? ss(Math.max(.016, .058 - .0058 * vr), .008, low) * ss(.30, .90, (F.low - low) / dt) : 0, x0 = F.dx, z0 = F.dz; let r = g(F.dx, clamp(F.vx, -9, 9)); F.dx = lerp(r[0], x0 - rx * dt, w); F.vx = lerp(r[1], -rx, w); r = g(F.dz, clamp(F.vz, -9, 9)); F.dz = lerp(r[0], z0 - rz * dt, w); F.vz = lerp(r[1], -rz, w); r = g(F.ry, clamp(F.vr, -8, 8)); F.ry = r[0]; F.vr = r[1]; // coming down: the foot already slows to the speed of the grass
-          const c = Math.hypot(F.dx, F.dz); if (c > .5) { F.dx *= .5 / c; F.dz *= .5 / c; } if (ground > .5 && !lie) up = Math.max(up, .034 * ss(.5, 2.6, Math.hypot(rx + F.vx, rz + F.vz)) - Math.max(0, low)); }
+          const c = Math.hypot(F.dx, F.dz); if (c > .5) { F.dx *= .5 / c; F.dz *= .5 / c; } if (ground > .5 && !lie && !swing) up = Math.max(up, .034 * ss(.5, 2.6, Math.hypot(rx + F.vx, rz + F.vz)) - Math.max(0, low)); }
       }
       F.w = F.on ? 1 : 0; F.low = low; F.fy = fy; F.px = px; F.pz = pz; F.hx = h[0]; F.hz = h[2]; F.bx = b[0]; F.bz = b[2]; F.up = jump || up < 0 || low < 0 ? up : F.up + (up - F.up) * (1 - Math.exp(-dt / (up > F.up ? .012 : .022))); if (low + F.up < 0) F.up = -low;
       const c = Math.cos(F.ry), q0 = Math.sin(F.ry), dx = P[f * 3] - px, dz = P[f * 3 + 2] - pz, t = T[s], hip = f - 2; t[0] = px + dx * c + dz * q0 + F.dx; t[1] = P[f * 3 + 1] + F.up; t[2] = pz - dx * q0 + dz * c + F.dz; t[3] = F.ry; t[4] = 0;
