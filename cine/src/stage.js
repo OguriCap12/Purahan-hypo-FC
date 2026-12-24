@@ -13,7 +13,7 @@ import { Mantle } from './mantle.js';
 import { clamp, lerp, rng, ss, TAU } from './math.js';
 export const TIER = {
   low: { dpr: 1.25, shadow: 1024, tap: 4, crowd: 3200, blades: 0, post: 0, aa: 0, near: 2, ao: 0 },
-  balanced: { dpr: 1.6, shadow: 1536, tap: 5, crowd: 8000, blades: 12000, post: 1, aa: 4, near: 6, ao: 7 },
+  balanced: { dpr: 1.75, shadow: 1536, tap: 5, crowd: 8000, blades: 12000, post: 1, aa: 4, near: 6, ao: 7 },
   high: { dpr: 2, shadow: 2048, tap: 8, crowd: 15000, blades: 34000, post: 1, aa: 4, near: 11, ao: 11 },
   ultra: { dpr: 2.25, shadow: 4096, tap: 8, crowd: 20000, blades: 60000, post: 1, aa: 8, near: 16, ao: 16 }
 };
