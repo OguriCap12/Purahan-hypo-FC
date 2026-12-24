@@ -35,7 +35,7 @@ export function cleanSetup(E, club, d) {
   const gi = E.F[d.f].slots.findIndex(x => x.p === 'GK');
   if (gi >= 0 && !isGK(d.xi[gi])) return { error: 'Put your goalkeeper in goal before pressing READY' };
   if (d.xi.some((pid, i) => i !== gi && isGK(pid))) return { error: 'A goalkeeper cannot start in an outfield position' };
-  const s = { t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice() };
+  const s = { e: 2, t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice() };   // e: the match engine's version these line-ups play with
   if (d.tx && typeof d.tx === 'object') { s.tx = E.txFix(d.tx); if (d.txc) s.txc = 1; }
   for (const k of ['cap', 'pk', 'fk', 'ck']) if (d[k] != null) { if (!isP(d[k])) return { error: 'Choose a player from your squad' }; s[k] = d[k]; }
   if (d.pi && typeof d.pi === 'object') {
@@ -233,6 +233,12 @@ export default async function handler(req, res) {
             pi[pid] = v;
           }
           entry.pi = pi;
+        }
+        // two outfield players change places: pairs of positions (0 is the goal)
+        if (b.sw !== undefined) {
+          const ok = v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x) && x > 0 && x < 11) && v[0] !== v[1];
+          if (!Array.isArray(b.sw) || !b.sw.length || b.sw.length > 6 || !b.sw.every(ok)) return send({ ok: false, error: 'Not a valid change of positions' });
+          entry.sw = b.sw;
         }
         return send(await rpc({ ...base, action, match: mt.id, kind: 'tx', entry, minute }));
       }

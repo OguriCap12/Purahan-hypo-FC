@@ -588,7 +588,7 @@ const profileOf=(t,s0)=>{
   const bench=(s.bench||[]).filter(pid=>pl[pid]).map(pid=>({pid,mk:pos=>mkP(pid,pos),name:pl[pid][7]||pl[pid][0],gk:pl[pid][2]==='GK'}));
   const {att,def}=strength(xi),sp={};for(const k of ['pk','fk','ck'])if(Number.isInteger(s[k])&&pl[s[k]])sp[k]=s[k];
   const cap=Number.isInteger(s.cap)&&pl[s.cap]?s.cap:pl.findIndex(p=>p[0]===t.cap);
-  return {t,xi,bench,slots,att,def,fi:s.f,tt:s.t,ovr:Math.round(avgA(xi.map(p=>p.e))),form:F[s.f].n,tac:s.tx&&s.txc?'Custom':(T[s.t]||T[0])[0],tx:s.tx?txFix(s.tx):txOf((T[s.t]||T[0])[0]),risk:50,sp,cap};
+  return {t,xi,bench,slots,att,def,fi:s.f,tt:s.t,ovr:Math.round(avgA(xi.map(p=>p.e))),form:F[s.f].n,tac:s.tx&&s.txc?'Custom':(T[s.t]||T[0])[0],tx:s.tx?txFix(s.tx):txOf((T[s.t]||T[0])[0]),risk:50,sp,cap,ev:s===s0?s0.e||1:2};
 };
 // ----- team instructions: each one changes the match engine (see txRates) -----
 const TXK=[['ment','Mentality',['Very defensive','Defensive','Balanced','Attacking','Very attacking'],-2],['pass','Passing',['Short','Mixed','Direct'],-1],['tempo','Tempo',['Slow','Normal','Fast'],-1],
@@ -602,11 +602,24 @@ const txOf=name=>({...TX0,...(TXP[name]||{})});
 const txFix=o=>{const r={...TX0};if(o)for(const [k,,lab,off] of TXK){const v=+o[k];if(Number.isFinite(v))r[k]=Math.max(off,Math.min(off+lab.length-1,Math.round(v)))}return r};
 // how a side's instructions (a) against the opponent's (b) change scoring chances, minute by minute.
 // att: this side's chance rate; conc: multiplies the opponent's chance rate; tired: late-game fatigue from pressing and tempo.
-const txRates=(a,b,m)=>{
+// matches played before 24 December 2026 keep the rates they were played with (their results and player stats stay the same)
+const txRates1=(a,b,m)=>{
   const f=m>60?(m-60)/30:0,tired=f*Math.max(0,.3*a.press+.2*a.tempo+.1*Math.max(0,a.ment))*.25;
   const att=(1+.07*a.ment+.03*a.build+.02*a.pass+(a.trans===1&&(b.ment>=1||b.line>=1)?.07:0)+(a.pass>=1&&b.press>=1?.05:0)-(a.pass<=-1&&b.press>=1?.04:0)+.025*a.width*(b.width<=0?1:.5)-(a.trans===0?.02:0))*(1-tired);
   const conc=(1+.06*a.ment-.04*a.press*(m<=60?1:-.5)-.03*a.line+(a.line>=1&&b.trans===1?.08:0)+(a.line<=-1&&b.width>=1?.03:0)-.06*a.tackle-(a.trans===0?.04:0)-(a.build<=-1?.03:0))*(1+tired);
   return {att,conc,vol:1+.035*a.tempo,foul:1+.35*a.tackle+.15*a.press,card:1+.35*a.tackle,corner:1+.3*a.width,head:.06*a.width}};
+const txRates=(a,b,m,v=2)=>{
+  if(v<2)return txRates1(a,b,m);
+  const f=m>60?(m-60)/30:0,tired=f*Math.max(0,.3*a.press+.2*a.tempo+.1*Math.max(0,a.ment))*.25,dir=a.pass+a.build>=1,sh=a.pass+a.build<=-1,bdir=b.pass+b.build>=1,bsh=b.pass+b.build<=-1;
+  const att=(1+(a.ment>0?.13:.15)*a.ment
+    +(a.trans===1?(b.ment>=1||b.line>=1?.15:b.ment<=-1||b.line<=-1?-.07:0):0)
+    +(dir?(b.press>=1||b.line>=1?.11:b.line<=-1?-.06:0):0)+(sh?(b.press>=1?-.09:b.press<=-1?.06:.02):0)
+    +(a.width===1?(b.width<=-1||b.line<=-1?.13:.03):a.width===-1?(b.width===1?.03:-.03):0))*(1-tired);
+  const conc=(1+(a.ment>0?.16:.15)*a.ment
+    +(a.press===1?(bdir?.04:bsh?-.14:-.07)*(m<=60?1:m<=75?.4:-.8):a.press===-1?.03:0)
+    +(a.line===1?(b.trans===1||bdir?.12:-.05):a.line===-1?(b.width===1?.03:-.08):0)
+    +(a.width===-1?(b.width===1?.08:-.05):0)-.06*a.tackle-(a.trans===0?.03:0)-(sh?.03:0))*(1+tired);
+  return {att,conc,vol:1+.07*a.tempo,foul:1+.35*a.tackle+.15*a.press,card:1+.35*a.tackle,corner:1+.3*a.width,head:.06*a.width}};
 // expected chance rate for A against B over a whole match (used for the odds shown before kick-off)
 const lamT=(A,B)=>{let s=0;for(let m=1;m<=90;m++){const ra=txRates(A.tx,B.tx,m),rb=txRates(B.tx,A.tx,m);s+=ra.att*rb.conc*ra.vol*rb.vol}return lam(A,B)*s/90};
 const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
@@ -649,6 +662,7 @@ const playMatch=(A0,B0,o={})=>{
   const seed=o.seed!=null?o.seed>>>0:(Math.random()*4294967296)>>>0,R=mulberry32(seed),TL=o.tl||[[[0,A0.tx||TX0]],[[0,B0.tx||TX0]]],txAt=(sd,m)=>{let t=TL[sd][0][1];for(const [mm,x] of TL[sd])if(mm<=m)t=x;return t};
   // working copies so substitutions and sendings-off don't touch the saved lineup
   const W=[A0,B0].map(X=>({...X,xi:X.xi.map(p=>({...p,since:0})),bench:X.bench.slice(),subs:0,yc:{}}));
+  const V=A0.ev>=2&&B0.ev>=2?2:1,KT=V>1?[.09,.05,.3,.22]:[.06,.015,.22,.16];
   const [A,B]=W,end=90+1+Math.floor(R()*5),ev=[],pm=[];let ga=0,gb=0;
   const idx=(X,p)=>X.xi.indexOf(p);
   const sendOff=(X,sd,p)=>{p.off=true};
@@ -668,21 +682,22 @@ const playMatch=(A0,B0,o={})=>{
   for(let m=1;m<=end;m++){
     // the managers' changes that start this minute
     for(const sd of [0,1]){const X=W[sd];
-      if(m>1&&TL[sd].some(c=>c[0]===m)){const ch=TL[sd].filter(c=>c[0]===m).map(c=>c[1]||{}),nf=ch.map(x=>x.f).filter(f=>Number.isInteger(f)&&F[f]).pop(),e0={m,side:sd,k:'tac',sp:1,txt:`${X.t.name} change their team instructions`};
+      if(m>1&&TL[sd].some(c=>c[0]===m)){const ch=TL[sd].filter(c=>c[0]===m).map(c=>c[1]||{}),nf=ch.map(x=>x.f).filter(f=>Number.isInteger(f)&&F[f]).pop(),e0={m,side:sd,k:'tac',sp:1,tx:txFix(ch[ch.length-1]),txt:`${X.t.name} ${txSay(txAt(sd,m-1),txAt(sd,m))}`};
         if(nf!=null&&nf!==X.fi){const sl=relax(F[nf].slots.map(q=>shift(q,T[X.tt]||T[0])));X.fi=nf;X.slots=sl;
           X.xi=X.xi.map((p,j)=>p.off||!p.re?p:{...p.re(sl[j].p),since:p.since,d:p.d,sh:p.sh,tk:p.tk,ri:p.ri});
           Object.assign(e0,{f:nf,pos:sl.map(q=>q.p),xy:sl.map(q=>[q.x,q.y]),txt:`${X.t.name} switch to ${F[nf].n}`})}
+        for(const x of ch)if(Array.isArray(x.sw))for(const [i,j] of x.sw)if(swapAt(X.xi,i,j)){(e0.sw=e0.sw||[]).push([i,j]);e0.txt=`${X.t.name}: ${X.xi[j].name} and ${X.xi[i].name} change places`}
         for(const x of ch)if(x.pi&&typeof x.pi==='object')for(const k in x.pi){const j=X.xi.findIndex(p=>p.pid===+k&&!p.off);if(j<0)continue;const [d,sh,tk,ri]=piOf(x,+k);X.xi[j]={...X.xi[j],d,sh,tk,ri};(e0.pis=e0.pis||{})[k]=[d,sh,tk,ri];e0.pin=1}
-        if(e0.pin&&e0.f==null)e0.txt=`${X.t.name} change their instructions`;ev.push(e0)}
+        if(e0.pin&&e0.f==null&&!e0.sw&&e0.txt.endsWith(TXSAME)){const [k,q]=Object.entries(e0.pis)[0],p=X.xi.find(p=>p.pid===+k);if(p)e0.txt=`${X.t.name}: ${p.name} ${PISAY[q[3]]||'has new instructions'}`}ev.push(e0)}
       for(const [mm,slot,pid] of SB[sd]){if(mm!==m)continue;const out=X.xi[slot],bi=X.bench.findIndex(b=>b.pid===pid);
         if(!out||out.off||out.name==='Empty'||bi<0||X.subs>=3)continue;   // not allowed (player sent off, already used, no subs left): ignored
         const b=X.bench.splice(bi,1)[0],np={...b.mk(out.pos),since:m};X.xi[slot]=np;X.subs++;
         ev.push({m,side:sd,k:'sub',sp:1,pi:slot,pn:out.name,sub:np,txt:`Substitution for ${X.t.name}: ${np.name} comes on for ${out.name}`})}}
     const M=[teamM(A.xi,m),teamM(B.xi,m)],T0=[txAt(0,m),txAt(1,m)],pa=possOf(M[0],M[1],T0[0],T0[1]);pm.push(Math.round(pa*1000)/1000);
     for(const sd of [0,1]){
-      const X=W[sd],O=W[1-sd],ta=T0[sd],tb=T0[1-sd],ra=txRates(ta,tb,m),rb=txRates(tb,ta,m),MX=M[sd],MO=M[1-sd],px=sd?1-pa:pa;
+      const X=W[sd],O=W[1-sd],ta=T0[sd],tb=T0[1-sd],ra=txRates(ta,tb,m,V),rb=txRates(tb,ta,m,V),MX=M[sd],MO=M[1-sd],px=sd?1-pa:pa;
       const tired=(f,t)=>f*(1+.25*Math.max(0,t.press)+.15*Math.max(0,t.tempo));
-      const rate=.13*Math.pow(px/.5,.6)*Math.exp((MX.crt-MO.dfn-6.5)/14)*ra.att*rb.conc*(1+.06*ta.tempo)*(1+.015*tb.tempo)*(1-.22*tired(MX.fat,ta))*(1+.16*tired(MO.fat,tb));
+      const rate=.13*Math.pow(px/.5,.6)*Math.exp((MX.crt-MO.dfn-6.5)/14)*ra.att*rb.conc*(1+KT[0]*ta.tempo)*(1+KT[1]*tb.tempo)*(1-KT[2]*tired(MX.fat,ta))*(1+KT[3]*tired(MO.fat,tb));
       if(R()<rate){
         // the kind of chance: counters against a high line or an attacking side, runs in behind, crosses, long shots
         const cnt=ta.trans===1&&(tb.line>=1||tb.ment>=1)?.22:.07,thr=Math.max(.02,.07+MX.thrB+(ta.pass>=1?.04:0)+.003*(MX.pace-MO.dfn)*(tb.line>=1?1.5:tb.line<=-1?.5:1)),hdr=.12+MX.hdrB+ra.head*2+(ta.build>=1?.03:0),lng=.16+MX.lngB+(ta.pass>=1?.04:0),q=R();
@@ -741,10 +756,18 @@ const shootout=(seed,r)=>{const R=mulberry32((seed^0x5bd1e995)>>>0);
   for(;i<5;i++){pa+=kick(A,B);pb+=kick(B,A)}
   while(pa===pb){pa+=kick(A,B);pb+=kick(B,A);i++}
   return [pa,pb]};
+// two outfield players change places (each is rated in his new position); false when that is not possible
+const swapAt=(xi,i,j)=>{const a=xi[i],b=xi[j],k=(p,q)=>({...p.re(q),since:p.since,d:p.d,sh:p.sh,tk:p.tk,ri:p.ri});if(i===j||!a||!b||a.off||b.off||!a.re||!b.re||a.role==='GK'||b.role==='GK')return false;xi[i]=k(b,a.pos);xi[j]=k(a,b.pos);return true};
+// what a manager's new instructions say, in words
+const TXSAME='have new instructions',PISAY=['','stays back','joins the attack','cuts inside','stays wide','looks to get in behind','holds his position','has a free role','presses the ball','marks his man'];
+const txSay=(a,b)=>{const d=k=>(b[k]||0)-(a[k]||0),W=[['ment',b.ment>1?'throw everyone forward':'push more players forward',b.ment<-1?'put everyone behind the ball':'sit deeper and defend'],['press','press higher up the pitch','drop off and wait'],['trans','look to hit on the break','keep their shape'],
+  ['pass','play more direct','keep the ball on the ground'],['build','play it long early','build up with patience'],['width','go down the wings','play through the middle'],['tempo','quicken the pace','slow the game down'],['line','push the back line up','drop the back line deeper'],['tackle','get stuck in','stay on their feet']];
+  const s=W.filter(([k])=>d(k)).map(([k,u,v])=>d(k)>0?u:v).slice(0,2);return s.length?s.join(' and '):TXSAME};
 // who is on the pitch for side `side` at the start of minute m (after substitutions, injuries and sendings-off before m)
 const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let subs=0,fi=X.fi;
   for(const e of r.ev){if(e.m>=m)break;if(e.side!==side)continue;
     if(e.k==='tac'){if(e.pos)for(let j=0;j<xi.length;j++){const p=xi[j];if(p&&!p.off&&p.re)xi[j]={...p.re(e.pos[j]),since:p.since,d:p.d,sh:p.sh,tk:p.tk,ri:p.ri}}
+      if(e.sw)for(const [i,j] of e.sw)swapAt(xi,i,j);
       if(e.pis)for(const k in e.pis){const j=xi.findIndex(p=>p.pid===+k&&!p.off);if(j>=0){const [d,sh,tk,ri]=e.pis[k];xi[j]={...xi[j],d,sh,tk,ri}}}if(e.f!=null)fi=e.f;continue}
     if((e.k==='sub'||e.k==='inj')&&e.sub){xi[e.pi]=e.sub;used.add(e.sub.pid);subs++}
     else if((e.k==='inj'&&e.severe)||e.k==='red'||(e.k==='card'&&e.two))xi[e.pi]={...xi[e.pi],off:true}}
@@ -781,7 +804,7 @@ const cutAt=(P,w)=>{let wall=0,mt=0;for(let i=0;i<P.length;i++){const p=P[i],seg
 // wall time from the walk-out to the end of the final-whistle cutscene
 const cutEnd=P=>{let wall=0,mt=0;for(const p of P){wall+=p.at-mt+p.dur;mt=p.at}return wall};
 //</engine>
-const profile=id=>{const t=TEAMS.find(x=>x.id===id),key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;let s=null;try{s=JSON.parse(localStorage.getItem(key))}catch(e){}return profileOf(t,s)};
+const profile=id=>{const t=TEAMS.find(x=>x.id===id),key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;let s=null;try{s=JSON.parse(localStorage.getItem(key))}catch(e){}return profileOf(t,s&&{...s,e:2})};
 let MA='purahan',MB='atharv',timer=null;
 const fillSel=()=>{for(const [id,v] of [['ha',MA],['hb',MB]])$(id).innerHTML=TEAMS.filter(t=>t.players.length>=11).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${t.name}</option>`).join('')};
 const pct=x=>Math.round(x*100)+'%';
