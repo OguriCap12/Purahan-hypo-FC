@@ -29,4 +29,4 @@ export function send(t0, p, c, T, o = {}) {
   w.v0 = v; return w;
 }
 // how long a pass of L metres takes, and how high a long one goes
-export const apex = L => clamp((L - 12) * .22, 2.0, 9.5), flight = L => L < 27 ? .12 + L / (9.6 + L * .30) : Math.sqrt(8 * apex(L) / 9.81) * 1.10;
+export const apex = L => clamp((L - 12) * .22, 2.0, 13), flight = L => L < 27 ? .12 + L / (9.6 + L * .30) : Math.sqrt(8 * apex(L) / 9.81) * 1.10;

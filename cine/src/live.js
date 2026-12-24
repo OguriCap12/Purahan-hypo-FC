@@ -15,7 +15,7 @@ const PW = 105, PH = 68, hyp = Math.hypot, yq = new Float32Array(8), gp = newPos
 const SOLO = { back: ['back', 0], side: ['sideR', 0], sideL: ['sideR', 1] };
 // clip root -> grass
 function put(o, x, z, yaw, k) { const c = Math.cos(yaw), s = Math.sin(yaw), px = o.x * k, pz = o.z * k; o.x = x + px * c + pz * s; o.z = z - px * s + pz * c; qaxis(yq, 0, 0, 1, 0, yaw); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); return o; }
-const still = p => ({ t0: -1e9, T: 1e9, rest: 1, at: (t, o = [0, 0, 0]) => { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; return o; }, vel: (t, o = [0, 0, 0]) => { o[0] = o[1] = o[2] = 0; return o; }, out: () => 1e9 });
+const still = p => ({ t0: -1e9, T: 2e9, rest: 1, at: (t, o = [0, 0, 0]) => { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; return o; }, vel: (t, o = [0, 0, 0]) => { o[0] = o[1] = o[2] = 0; return o; }, out: () => 1e9 });
 const off = [0, 0, 0];
 
 export class Runner {
@@ -147,7 +147,7 @@ export class Live {
   }
   // who gets it, where and with what: the best place on its way that he can reach in time
   meet(m, o = {}) {
-    const P = this.path, t = this.t, q = [0, 0, 0], u = [0, 0, 0], end = Math.min(P.t0 + P.T, P.out()) - t; let b = null;
+    const P = this.path, t = this.t, q = [0, 0, 0], u = [0, 0, 0], end = Math.min(P.t0 + P.T - t, P.out() - t, 7); let b = null;
     for (let T = o.min || .14; T < end; T += .05) {
       P.at(t + T, q); const h = q[1], how = h < .40 ? 'foot' : h < .95 ? 'thigh' : h > 1.02 && h < 1.46 ? 'chest' : h > 1.56 && h < 2.42 ? 'head' : null; if (!how || o.how && o.how !== how || q[0] < .2 || q[0] > PW - .2 || q[2] < .2 || q[2] > PH - .2) continue; P.vel(t + T, u); const sp = hyp(u[0], u[2]) || 1e-3, ix = u[0] / sp, iz = u[2] / sp, dx = q[0] - m.x, dz = q[2] - m.z, D = hyp(dx, dz) || 1e-3, wt = D > 2.6 && (dx * ix + dz * iz) / D > -.15 && how === 'foot'; // wt: he runs onto it instead of waiting for it
       const g = how === 'foot' ? .42 : how === 'head' ? .10 : .20, up = how === 'head' && h > 1.92, Ta = up ? T - .95 : T, sx = wt ? q[0] - dx / D * .46 : q[0] + ix * g, sz = wt ? q[2] - dz / D * .46 : q[2] + iz * g, w = wt ? clamp(D / Math.max(.3, T) * 1.02, 1.6, 7.6) : 0; if (Ta < .12) continue; const ef = m.effort(sx, sz, dx / D * w, dz / D * w, Ta); if (ef > 1) continue;
@@ -166,7 +166,7 @@ export class Live {
     this.nx = { t: tc, r: m, k: 'take', do: () => this.control(m, b) };
   }
   // he jumps so that his forehead meets it. High balls are fought for: the nearest opponent goes up with him
-  leap(m, b, tc) { m.a.act('snap', tc - .32, tc + .35, { fi: .01 }); if (!b.up) return; const y = Math.atan2(-b.ix, -b.iz), go = (r, k, w) => { this.later(tc - .95, () => { if (r.busy) return; r.arr = null; r.play('jump', { yaw: y + w, from: .28 + Math.max(0, .94 - (tc - this.t) * .92), to: 1.95, rate: .92, fi: .22, fo: .3, tw: .7, dy: T => k * ss(.75, 1.15, T) * ss(1.6, 1.28, T), shift: T => .5 * clamp((T - .28) / 1.0) }); }); }; m.arr = { t: tc - .95, x: b.sx, z: b.sz, vx: 0, vz: 0 }; m.syn = null; go(m, clamp(b.C[1] - 2.02, .06, .34), 0); const o = this.on(1 - m.sd).filter(q => q.role !== 'GK' && !q.busy && !q.sp).sort((p, q) => hyp(p.x - b.C[0], p.z - b.C[2]) - hyp(q.x - b.C[0], q.z - b.C[2]))[0]; if (o && hyp(o.x - b.C[0], o.z - b.C[2]) < reach(tc - this.t) + 1) { const a = y + Math.PI * .8; o.arr = { t: Math.max(this.t + .1, tc - .95), x: b.sx + Math.sin(a) * .75, z: b.sz + Math.cos(a) * .75, vx: 0, vz: 0 }; go(o, .12, .5); } }
+  leap(m, b, tc) { m.a.act('snap', tc - .32, tc + .35, { fi: .01 }); if (!b.up) return; const y = Math.atan2(-b.ix, -b.iz), go = (r, k, w) => { this.later(tc - .95, () => { if (r.busy) return; r.arr = null; r.play('jump', { yaw: y + w, from: .28 + Math.max(0, .94 - (tc - this.t) * .92), to: 1.95, rate: .92, fi: .22, fo: .3, tw: .7, dy: T => k * ss(.75, 1.15, T) * ss(1.6, 1.28, T), shift: T => .5 * clamp((T - .28) / 1.0) }); }); }; m.arr = { t: tc - .95, x: b.sx, z: b.sz, vx: 0, vz: 0 }; m.syn = null; go(m, clamp(b.C[1] - 2.30, -.30, .16), 0); const o = this.on(1 - m.sd).filter(q => q.role !== 'GK' && !q.busy && !q.sp).sort((p, q) => hyp(p.x - b.C[0], p.z - b.C[2]) - hyp(q.x - b.C[0], q.z - b.C[2]))[0]; if (o && hyp(o.x - b.C[0], o.z - b.C[2]) < reach(tc - this.t) + 1) { const a = y + Math.PI * .8; o.arr = { t: Math.max(this.t + .1, tc - .95), x: b.sx + Math.sin(a) * .75, z: b.sz + Math.cos(a) * .75, vx: 0, vz: 0 }; go(o, clamp(b.C[1] - 2.42, -.35, .04), .5); } }
   control(m, b) {
     this.kk = null; const q = b.q, A = q.A, was = this.poss; m.foot = b.s; if (A && b.how !== 'head') { this.poss = m.sd; this.mind.got(m, 1); return this.strike(m, A, b.s); } this.own(m); this.mind.took(m, was, b); if (this.hands) return; this.cue('pass', .1); if (b.how === 'head') { const c = this.mind.nod(m, b); this.car = null; this.path = send(this.t, this.bp.slice(), [c.x, RB, c.z], c.T, { up: 1 }); this.flt = { k: 'nod', from: m, to: c.to, t0: this.t, T: c.T, c: [c.x, RB, c.z], L: hyp(c.x - m.x, c.z - m.z), A: {} }; this.mind.sent(m, { to: c.to, kind: 'nod', q: c.q }, this.flt); return; }
     if (q.w > .5) this.push(m, q, { s: b.s, n: b.how === 'foot' ? 0 : 2 }); else this.stop(m, b.s, { ...q, face: q.face == null ? m.face == null ? m.yaw : m.face : q.face });
@@ -174,7 +174,7 @@ export class Live {
   // step-overs, played from a recording: one, two or three, then away past the last foot. q.d: 1 leaves to his left, -1 to his right
   scissors(r, s, q) {
     const n = q.scis, T0 = [1.07, .62, .12][n - 1], T1 = 1.72, m = q.d > 0, sg = m ? -1 : 1, y = Math.atan2(q.x, q.z), c = Math.cos(y), d = Math.sin(y), k = r.k, at = T => [sg * (-.16 - .10 * (T - .4)) * k, (.50 + 1.03 * (T - .4)) * k], w = ([x, z], A) => [A.x + x * c + z * d, A.z - x * d + z * c], a = at(T0), p = this.bp, A = { x: p[0] - (a[0] * c + a[1] * d), z: p[2] - (-a[0] * d + a[1] * c), yaw: y }, e = w(at(T1), A), C = [e[0], RB, e[1]], T = T1 - T0;
-    this.path = send(this.t, p.slice(), C, T, { tap: 1 }); r.play('scis', { from: T0, to: 1.96, mirror: m, at: A, tw: Math.min(.42, T * .8), fi: .18, fo: .22, ph: m ? .42 : .92 }); this.idle = null; this.mind.feint(r, -q.d, T - .25); this.nx = { t: this.t + T, r, k: 'tap', do: () => { r.foot = m ? 1 : 0; const f = y + q.d * .62; r.one.to = Math.min(r.one.to, T1 + .24); this.mind.gone(r, q.d); this.push(r, { x: Math.sin(f), z: Math.cos(f), w: 5.8 }, { s: r.foot, n: 2 }); } };
+    this.path = send(this.t, p.slice(), C, T, { tap: 1 }); r.play('scis', { from: T0, to: 1.96, mirror: m, at: A, tw: Math.min(.42, T * .8), fi: .18, fo: .22, ph: m ? .42 : .92 }); this.idle = null; this.mind.feint(r, -q.d, T - .25); this.nx = { t: this.t + T, r, k: 'tap', do: () => { r.foot = m ? 1 : 0; const f = y + q.d * .62; if (r.one) r.one.to = Math.min(r.one.to, T1 + .24); this.mind.gone(r, q.d); this.push(r, { x: Math.sin(f), z: Math.cos(f), w: 5.8 }, { s: r.foot, n: 2 }); } };
   }
   // ---- a defender takes the ball away: t the moment, C the place, k: slide | poke
   tackle(q, v, k, t, C) {
@@ -182,7 +182,7 @@ export class Live {
     const w = lead - (k === 'slide' ? .40 : .38); if (w > .05) { const u = Math.sin(D), h = Math.cos(D), sp = k === 'slide' ? 5.4 : 2.4; q.arr = { t: this.t + w, x: q.x + x, z: q.z + z, vx: u * sp, vz: h * sp }; this.later(this.t + w, go); } else go(); q.sp = 1; this.duel = { q, v, t, k }; const old = this.nx; this.nx = { t, r: q, k: 'tackle', do: () => { q.sp = 0; this.won(q, v, k, C, old); } };
   }
   won(q, v, k, C) {
-    this.duel = null; this.cue('tackle', 0); const was = this.car; if (was) { was.lead = 0; was.arr = null; } this.car = null; this.kk = null; const c = this.mind.loot(q, v, k), T = c.T; this.path = send(this.t, this.bp.slice(), [c.x, RB, c.z], T, { tap: 1, up: k === 'slide' ? 1 : 0 }); this.flt = { k: 'loose', from: q, to: c.to, t0: this.t, T, c: [c.x, RB, c.z], L: 3, A: {} }; this.poss = q.sd;
+    this.duel = null; this.cue('tackle', 0); const was = this.car; if (was) { was.lead = 0; was.arr = null; } this.car = null; this.kk = null; const c = this.mind.loot(q, v, k), T = c.T; this.path = send(this.t, this.bp.slice(), [c.x, RB, c.z], T, { tap: 1 }); this.flt = { k: 'loose', from: q, to: c.to, t0: this.t, T, c: [c.x, RB, c.z], L: 3, A: {} }; this.poss = q.sd;
     if (v && !v.busy) { v.arr = null; if (k === 'slide' && v.v > 2.2) { v.play('stumble', { from: .2, to: 1.5, rate: 1.25, fi: .14, fo: .3 }); } else { v.vx *= .5; v.vz *= .5; v.slow = this.t + .5; } } this.fx(this.t, this.t + .8, (X, a) => V.turf(X, a, { x: C[0], y: .05, z: C[2], n: k === 'slide' ? 10 : 4, k: k === 'slide' ? .6 : .35, seed: 5 })); this.mind.sent(q, { to: c.to, kind: 'loose', dead: c.dead }, this.flt);
   }
   make(p, c, T, o) { return send(this.t, p, c, T, o); }
@@ -202,14 +202,14 @@ export class Live {
   }
   // nobody has it: the first man there gets it
   scramble(o = {}) {
-    let b = null; for (const r of this.all()) { if (r.role === 'GK' && !(r.sd ? this.bp[0] > PW - 17 : this.bp[0] < 17) || r.busy || r.sp && !o.sp) continue; const q = this.meet(r); if (!q) continue; const c = q.T + (o.sd != null && r.sd !== o.sd ? .8 : 0) + (o.not === r ? 1.2 : 0); if (!b || c < b.c) b = { c, r, q }; } if (b) { this.lastB = b.q; this.await(b.r, b.q); } return b && b.r;
+    if (this.t > this.path.t0 + this.path.T - 1.2) this.path = still(this.path.at(this.t)); let b = null; for (const r of this.all()) { if (o.only != null && r.sd !== o.only || r.role === 'GK' && !(r.sd ? this.bp[0] > PW - 17 : this.bp[0] < 17) || r.busy || r.sp && !o.sp) continue; const q = this.meet(r); if (!q) continue; const c = q.T + (o.sd != null && r.sd !== o.sd ? .8 : 0) + (o.not === r ? 1.2 : 0); if (!b || c < b.c) b = { c, r, q }; } if (b) { this.lastB = b.q; this.await(b.r, b.q); } return b && b.r;
   }
   // pushed off his line, or the touch was too long: he runs after the ball and has it one step later
   after(n) { const r = n.r, b = this.meet(r, { min: .08, how: 'foot' }); if (!b || b.T > 1.6) { this.car = null; return true; } const t = this.t + b.T, s = r.dom, w = b.wt ? clamp(b.D / b.T, 1.6, 7.6) : .6, f = b.wt ? Math.atan2(b.C[0] - r.x, b.C[2] - r.z) : Math.atan2(-b.ix, -b.iz); r.arr = { t, x: b.sx, z: b.sz, vx: Math.sin(f) * w, vz: Math.cos(f) * w }; r.a.acts.push({ f: F.tap, t0: t - .15, t1: t + .02, fi: .13, fo: .14, o: { s, C: b.C, dx: Math.sin(f), dz: Math.cos(f), v: w, tc: t } }); this.nx = { t, r, k: 'tap', do: n.do }; return true; }
   later(t, f) { (this.todo || (this.todo = [])).push({ t, f }); }
   ball(dt) {
     const T = this.t; if (this.todo) { const L = this.todo.filter(q => q.t <= T); if (L.length) { this.todo = this.todo.filter(q => q.t > T); for (const q of L) q.f(); } }
-    for (let g = 0; g < 4 && this.nx && this.nx.t <= T; g++) { const n = this.nx, now = this.t; this.nx = null; this.path.at(n.t, this.bp); this.t = Math.max(n.t, now - dt); try { if (n.k === 'tap' && hyp(this.bp[0] - n.r.x, this.bp[2] - n.r.z) > .84 + .03 * n.r.v && this.after(n)) continue; n.do(n); } finally { this.t = now; } }
+    for (let g = 0; g < 4 && this.nx && this.nx.t <= T; g++) { const n = this.nx, now = this.t; this.nx = null; this.path.at(n.t, this.bp); this.t = Math.max(n.t, now - dt); try { if (n.k === 'tap' && hyp(this.bp[0] - n.r.x, this.bp[2] - n.r.z) > .52 + .034 * n.r.v && this.after(n)) continue; n.do(n); } finally { this.t = now; } }
     this.path.at(T, this.bp); this.path.vel(T, this.bv); if (this.idle && !this.set) { const q = this.idle; if (T - q.t0 >= q.wait) { const d = this.mind.rested(q.r, T - q.t0, q); if (d) q.hands ? this.release(q.r, d) : this.leave(q.r, d); } }
     if (!this.set && !this.nx && !this.idle && !this.hands) { if (this.path.out() <= T) this.mind.out(this.path.at(this.path.out())); else if (!this.car && (!this.sw || T > this.sw)) { this.sw = T + .15; if (!this.scramble()) { const s = this.bp; for (const sd of [0, 1]) { const r = this.on(sd)[this.nearest(sd)]; if (r) { r.tx = s[0]; r.tz = s[2]; r.vm = 7; r.go = true; } } } } }
   }

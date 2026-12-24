@@ -9,7 +9,7 @@ export const reach = T => { T -= .10; return T <= 0 ? 0 : T < 1.45 ? 2.5 * T * T
 export const MEET = [.91, .41];                     // the point of a step cycle at which the left, right foot comes through in front of the body, just before it lands
 const LAND = [0, .5];
 // where a recorded movement hits the ball: t clip time, p foot, v its way. The kicks carry theirs in the library
-const HIT = { slide: { t: .42, p: [.35, .12, 3.14], v: [.02, 0, 1] }, poke: { t: 1.27, p: [-.40, .12, .90], v: [-.36, 0, .94] }, pokeB: { t: .76, p: [.10, .12, .30], v: [0, 0, 1] } };
+const HIT = { slide: { t: .42, p: [.35, .12, 2.76], v: [.02, 0, 1] }, poke: { t: 1.27, p: [-.40, .12, .90], v: [-.36, 0, .94] }, pokeB: { t: .76, p: [.10, .12, .30], v: [0, 0, 1] } };
 export const hitOf = n => HIT[n] || clip(n).k;
 export function rootAt(name, t, k, mirror) { sample(clip(name), t, gp, mirror); return { x: gp.x * k, z: gp.z * k, yaw: 2 * Math.atan2(gp.q[1], gp.q[3]) }; }
 // a recorded kick or tackle that starts from where he is now. dir: way of the ball, s: 0 left foot, 1 right foot (the recordings are right-footed).
