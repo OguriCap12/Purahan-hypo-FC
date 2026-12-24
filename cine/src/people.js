@@ -1,7 +1,7 @@
 // Players, keepers, referees, managers: one skeleton, layered meshes, a different face for everyone.
 import * as THREE from 'three';
 import { charset, image } from './assets.js';
-import { hash, rng, clamp, TAU } from './math.js';
+import { hash, rng, clamp, qrot, TAU } from './math.js';
 import { kitCanvas, numberCanvas, fonts } from './paint.js';
 import { skinMat, clothMat, hairMat, eyeMat, farMat } from './mats.js';
 const SET = {};
@@ -130,7 +130,7 @@ export function thighShape(S, of) {
 // ---- a person's own face
 const MIX = { light: [.62, .22, .12], tan: [.45, .18, .32], dark: [.08, .06, .92] };
 // what every woman's face shares before the personal part: bigger eyes, lifted brows, a finer nose, fuller lips, a softer jaw
-const FEM = { 'es+': .42, 'eh+': .26, eup: .30, bru: .42, bra: .22, 'nw-': .50, 'nv-': .16, 'nd-': .20, 'nvol-': .35, npu: .20, 'ul+': .34, 'll+': .36, 'mw-': .10, 'cw-': .45, 'jaw-': .60, 'cp-': .14, 'cb+': .22, 'cv+': .16, oval: .30, inv: .20, 'es2': -.0 };
+const FEM = { 'es+': .24, 'eh+': .04, eup: .30, bru: .42, bra: .22, 'nw-': .50, 'nv-': .16, 'nd-': .20, 'nvol-': .35, npu: .20, 'ul+': .34, 'll+': .36, 'mw-': .10, 'cw-': .45, 'jaw-': .60, 'cp-': .14, 'cb+': .22, 'cv+': .16, oval: .30, inv: .20, 'es2': -.0 };
 function identity(S, sp) {
   const fem = S.k === 'f', r = rng(hash(sp.name + '#face')), w = {}, k = fem ? .55 : 1, mx = MIX[sp.tone] || MIX.tan, j = mx.map(x => x * (.6 + r() * .8)), s = j[0] + j[1] + j[2]; w.caucasian = j[0] / s * 1.15; w.asian = j[1] / s * 1.1; w.african = j[2] / s * 1.1;
   const add = (n, x) => { w[n] = (w[n] || 0) + x; }, pick = (a, b, amp) => { const x = (r() * 2 - 1) * amp * k; if (x > 0) add(a, x); else if (b) add(b, -x); };
@@ -142,6 +142,8 @@ function identity(S, sp) {
   const D = new Float32Array(S.nE * 3), eye = [[0, 0, 0], [0, 0, 0]];
   for (const n in w) { const t = S.id[n], a = w[n]; if (!t || !a) continue; const [I, X, sc] = t, f = a * sc; for (let i = 0; i < I.length; i++) { const e = I[i] * 3; D[e] += X[i * 3] * f; D[e + 1] += X[i * 3 + 1] * f; D[e + 2] += X[i * 3 + 2] * f; } for (let q = 0; q < 2; q++) { const v = S.m.eye[q].id[n]; if (v) for (let c = 0; c < 3; c++) eye[q][c] += v[c] * a; } }
   for (let i = 0; i < S.nE; i++) { const h = S.hold[i]; if (h < 1) { D[i * 3] *= h; D[i * 3 + 1] *= h; D[i * 3 + 2] *= h; } }
+  // nobody stares: the upper lid rests on the iris, the lower one comes up a little
+  const bl = S.ex[0], sq = S.ex[1], kb = (fem ? .16 : .07) - .10 * Math.max(0, (w['es-'] || 0)), ks = fem ? .14 : .08; for (let i = 0; i < D.length; i++) D[i] += bl[i] * kb + sq[i] * ks;
   return { D, eye };
 }
 // inside the mouth it gets dark quickly: shade by depth, the lower row and the tongue more than the upper row
@@ -171,6 +173,7 @@ function eyeCaps(S) {
   const n = P.length / 3, W = new Uint8Array(n * 4); for (let i = 0; i < n; i++) W[i * 4] = 255; return { P: new Float32Array(P), N: new Int8Array(N), U: new Uint16Array(n * 2), J: new Uint8Array(J), W, I: new Uint16Array(I), mo: null, e };
 }
 function farHair(S, st, br) { const key = 'fh_' + st + br; if (S.geo[key]) return S.geo[key]; const L = [piece(S, br)]; if (st) L.push({ ...piece(S, 'lh_' + st), mo: null, tie: true }); return S.geo[key] = merge(L); }
+const pore = () => image('pore.webp', false).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }); // skin lines and pores, repeated
 const LIMB = { kit: [0, 1, 2], gk: [0, 2], track: [0], suit: [0] };
 // sp: {name,male,tone,skin,hair:{style,color},stub,outfit:'kit|gk|track|suit',club,kit:{s,d,sh,so},num,label,boot,iris,tall}
 export class Person {
@@ -182,16 +185,16 @@ export class Person {
   mesh(g, m, shadow = true) { const o = new THREE.SkinnedMesh(g, m); o.bindMode = 'attached'; o.bind(this.sk, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.matrixAutoUpdate = false; return o; }
   async build(q) { // full detail; pictures arrive before the first frame
     const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('hair_' + sp.hair.style + '.p') ? sp.hair.style : null;
-    const [skin, mask, hairT, nm, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null, fonts()]);
+    const [skin, mask, hairT, nm, suit, rel, tone, po] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null, image(`rel_${k}.webp`, false), image(`tone_${k}.webp`, false), pore(), fonts()]);
     const id = identity(S, sp), E = new Float32Array(S.E.length); for (let i = 0; i < E.length; i++) E[i] = S.E[i] + id.D[i]; const EN = normals(E, S.Ef); for (const [e, n] of S.seamN) EN.set(n, e * 3); const he = m.get('head.e'), hp = new Float32Array(he.length * 3), hn = new Int8Array(he.length * 4), h0 = m.get('head.n');
     for (let i = 0; i < he.length; i++) { const e = he[i] * 3; for (let c = 0; c < 3; c++) { hp[i * 3 + c] = E[e + c]; hn[i * 4 + c] = EN[e + c] * 127; } hn[i * 4 + 3] = h0[i * 4 + 3]; }
     const hd = piece(S, 'head', hp); hd.N = hn; const tg = piece(S, 'tongue', bindMove(S, 'tongue', id.D, pos(m, 'tongue.p'))), th = piece(S, 'teeth', setTeeth(S, id.D, pos(m, 'teeth.p'))); tg.N = inMouth(S, tg); th.N = inMouth(S, th, S.jaw.low); const L = [hd, th, tg];
     const li = m.get('limb.i'), rg = LIMB[of].map(i => m.limb[i]); if (rg.length) { const I = new Uint16Array(rg.reduce((a, r) => a + r[1], 0)); let o = 0; for (const [a, c] of rg) { I.set(li.subarray(a, a + c), o); o += c; } L.push(piece(S, 'limb', null, of === 'suit' ? neckOnly(S, I) : I)); } if (of !== 'gk') L.push(piece(S, 'hand'));
     this.eyeC = [0, 1].map(i => m.eye[i].c.map((x, c) => x + id.eye[i][c])); this.near = new THREE.Group(); this.near.matrixAutoUpdate = false; const U = this.U = { ex: { value: this.ex } };
-    this.near.add(this.mesh(merge(L), skinMat(skin, mask, S, sp, this.U), false));
+    this.near.add(this.mesh(merge(L), skinMat(skin, mask, S, sp, this.U, { rel, tone, pore: po }), false));
     this.near.add(this.mesh(geo(S, of), clothMat(of === 'suit' ? suit : kitCanvas(sp, m), nm, numberCanvas(sp), S, sp, thighShape(S, of)), false));
     const br = browOf(sp), H = [piece(S, br, bindMove(S, br, id.D, pos(m, br + '.p'))), piece(S, 'lash', bindMove(S, 'lash', id.D, pos(m, 'lash.p')), upper(S))]; if (st) { const n = 'hair_' + st; H.push({ ...piece(S, n, bindMove(S, n, id.D, pos(m, n + '.p'))), mo: null, tie: true }); }
-    this.near.add(this.mesh(merge(H), hairMat(hairT, S, sp, this.U), false)); this.proxy(of, st); this.near.add(this.mesh(this.eyes(), eyeMat(sp), false)); this.group.add(this.near); return this;
+    this.near.add(this.mesh(merge(H), hairMat(hairT, S, sp, this.U), false)); this.proxy(of, st); this.near.add(this.mesh(this.eyes(), eyeMat(sp, S, this.eyeC), false)); this.group.add(this.near); return this;
   }
   eyes() {
     const m = this.S.m, ep = m.get('eye.p'), u = m.get('eye.u'), I = m.get('eye.i'), n = ep.length / 3, P = new Float32Array(n * 6), N = new Float32Array(n * 6), U = new Uint16Array(n * 4), J = new Uint8Array(n * 8), W = new Uint8Array(n * 8), X = new Uint16Array(I.length * 2);
@@ -199,9 +202,11 @@ export class Person {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(X, 1)); return g;
   }
   async buildFar() {
-    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit, nm] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null, of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), fonts()]);
-    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, nm, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
+    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit, nm, tone] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null, of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), image(`tone_${k}.webp`, false), fonts()]);
+    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask, tone }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, nm, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
   }
+  // where the pupil is in the world right now (0 left, 1 right): in front of the middle of the eyeball, along the gaze
+  pupil(body, i, o = [0, 0, 0]) { const e = this.S.bi[i ? 'eye_r' : 'eye_l'], P = body.P; qrot(o, 0, body.G, e * 4, 0, 0, this.S.m.eye[i].r * body.k); for (let c = 0; c < 3; c++) o[c] += P[e * 3 + c]; return o; }
   lod(near) { const n = near && this.near ? true : !this.far; if (this.near) this.near.visible = n; if (this.far) this.far.visible = !n; }
   dispose() { this.group.removeFromParent(); this.sk.dispose(); for (const g of [this.near, this.far]) g && g.traverse(o => { if (o.isMesh) { if (o.geometry && !Object.values(this.S.geo).includes(o.geometry)) o.geometry.dispose(); if (o.material !== CASTER) o.material.dispose(); } }); }
 }
