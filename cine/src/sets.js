@@ -1,12 +1,12 @@
 // Moments of the match engine that need no cut: a strike with a diving keeper or the woodwork, a shot wide or blocked, an offside, a corner, a foul.
 // The engine has already decided how they end; here they are only played out, out of the running move.
-import { clip } from './anim.js';
+import { clip, sample, newPose } from './anim.js';
 import * as V from './vfx.js';
 import { bow } from './scenes.js';
 import { standFor, reach } from './feet.js';
 import { RB, flight } from './ball.js';
 import { clamp, lerp, ss, rng, hash, wrapA } from './math.js';
-const PW = 105, hyp = Math.hypot, GZ = 34, U = (sd, x) => sd ? PW - x : x;
+const gp = newPose(), PW = 105, hyp = Math.hypot, GZ = 34, U = (sd, x) => sd ? PW - x : x;
 // from take-off to the moment the forehead meets the ball he travels this far (clip and push together)
 const CARRY = .62, OFF = .08, LIFT = .12;
 // hands stretched towards the ball while the body is in the air
@@ -14,7 +14,7 @@ const reachBall = (a, b, _, w, o) => { const p = o.at(), l = o.m ? 1 : 0; b.reac
 // a keeper goes for a ball that arrives at p = [x,y,z] at time tB; struck at tH. short: he does not get there
 function dive(v, g, p, tB, tH, short) {
   const d = g.sd ? 1 : -1, W = d > 0 ? Math.PI / 2 : -Math.PI / 2, D = p[2] - g.z, A = Math.abs(D), hi = p[1] > .85; // d: the way he faces
-  if (A < .8 && !short) { const c = p[1] > 1.5 ? 'catch' : 'low', tc = c === 'catch' ? 1.15 : 1.55, from = c === 'catch' ? .55 : .85, rate = Math.max(1.2, (tc - from) / Math.max(.2, tB - tH - .08)); return { t: tB - (tc - from) / rate, go: () => { g.tz = p[2]; g.arr = null; g.play(c, { yaw: W, from, to: Math.min(clip(c).dur, tc + 1.5), rate: Math.min(2.4, rate), fi: .12, fo: .4 }); }, hold: 1 }; }
+  if (A < .8 && !short) { const c = p[1] > .9 ? 'catch' : 'low', tc = c === 'catch' ? 1.15 : 1.55, from = c === 'catch' ? .55 : .85, rate = Math.max(1.2, (tc - from) / Math.max(.2, tB - tH - .08)); return { t: tB - (tc - from) / rate, go: () => { sample(clip(c), tc, gp); const at = { x: g.x - gp.z * Math.sin(W) * g.k, z: p[2] + gp.x * Math.sin(W) * g.k, yaw: W }; g.arr = null; g.play(c, { at, tw: (tc - from) / rate * .9, from, to: Math.min(clip(c).dur, tc + 1.5), rate: Math.min(2.4, rate), fi: .12, fo: .4 }); g.a.acts.push({ f: reachBall, t0: tB - .20, t1: tB + .10, fi: .18, fo: .35, o: { m: 0, at: () => v.bp } }); g.a.fingers(v.t, 'ball', 'ball', .08); }, hold: 1 }; }
   const n = hi ? 'diveHi' : 'diveLo', tc = hi ? .80 : .66, full = (hi ? 2.36 : 2.02) * g.k, from = .16, need = tB - tH - .07, rate = clamp((tc - from) / Math.max(.2, need), 1.42, 2.3), m = d < 0 ? D < 0 : D > 0;
   return { t: tB - (tc - from) / rate, go: () => { g.arr = null; g.play(n, { yaw: W, from, to: clip(n).dur - .25, rate, mirror: m, sx: clamp((A - (short ? .75 : .12)) / full, .40, 1.32), dy: T => (hi ? clamp(p[1] - 1.55, -.35, .55) : 0) * ss(from + .1, tc, T) * ss(tc + .5, tc + .05, T), fi: .10, fo: .75 }); g.a.acts.push({ f: reachBall, t0: tB - .24, t1: tB + .05, fi: .20, fo: .30, o: { m, at: () => short ? [p[0], p[1], p[2] - Math.sign(D) * .35] : v.bp } }); g.a.fingers(v.t, 'ball', 'ball', .05); }, hold: 0 };
 }
@@ -33,7 +33,7 @@ export const SETS = {
   shot(v, o) {
     const r = v.R[o.side][o.by], g = keeperOf(v, 1 - o.side), P = v.mind.P; if (!r || !g || r.role === 'GK' || r.busy) return null; const nod = P && P.ct === 'header' && v.car && v.car !== r; if (!nod && v.car !== r) return null;
     const d = o.side ? -1 : 1, gx = o.side ? 0 : PW, R = rng(hash(r.a.name + (v.t * 97 | 0))), save = o.res === 'save', sg = (r.z > GZ ? -1 : 1) * (R() < .72 ? 1 : -1), bar = !save && R() < .32, tz = save ? GZ + sg * (.25 + 2.55 * R()) : bar ? GZ + sg * 2.4 * R() : GZ + sg * 3.74, ty = save ? .22 + 1.75 * R() : bar ? 2.5 : .3 + 1.8 * R(), t0 = v.t, S = { t0, name: 'shot' }; let hit = 0, div = 0, D = null, end = 0, tB = 0, p = null, H = null;
-    const struck = C => { hit = 1; r.sp = g.sp = 1; p = [save ? g.x + (gx - g.x) * .1 - d * .28 : gx - d * .03, ty, tz]; const L = hyp(p[0] - C[0], p[2] - C[2]), T = L / (nod ? 14 : 24.5) + .04; tB = v.t + T; v.path = v.make(C, p, T, { up: 1, curl: nod ? 0 : (r.foot ? 1 : -1) * .05 }); v.car = v.kk = null; D = dive(v, g, p, tB, v.t, !save); v.cue2(nod ? 'thud' : 'kick'); v.nx = { t: tB, k: 'goal', do: arrive }; };
+    const struck = C => { hit = 1; r.sp = g.sp = 1; p = [save ? g.x + (gx - g.x) * .1 - d * .28 : gx - d * .03, ty, tz]; if (save) { const l = lerp(1.3, 2.5, ss(6, 13, hyp(p[0] - C[0], tz - C[2]))); p[2] = g.z + clamp(tz - g.z, -l, l); } const L = hyp(p[0] - C[0], p[2] - C[2]), T = L / (nod ? 14 : 24.5) + .04; tB = v.t + T; v.path = v.make(C, p, T, { up: 1, curl: nod ? 0 : (r.foot ? 1 : -1) * .05 }); v.car = v.kk = null; D = dive(v, g, p, tB, v.t, !save); v.cue2(nod ? 'thud' : 'kick'); v.nx = { t: tB, k: 'goal', do: arrive }; };
     const arrive = () => { v.cue2('thud'); const s2 = Math.sign(tz - GZ) || 1; if (save) { v.cue2('clap'); if (D.hold || R() < .55) { end = v.t + 1.0; v.path = v.grip(g); } else { end = v.t + .75; v.fly(p, [d * -(2 + 2 * R()), 2.2 + 1.5 * R(), s2 * (3.4 + 2 * R())]); } } else { v.cue2('clang'); v.cue2('ooh'); end = v.t + .7; v.fly(p, bar ? [-d * (3 + 4 * R()), 5 * R() - 1, (R() - .5) * 5] : [-d * (5 + 5 * R()), 1 + 2.4 * R(), -s2 * (1 + 3.5 * R())]); } S.end = end; S.aim = [gx - d * 10.5, clamp(GZ + (tz - GZ) * .4, 24, 44)]; };
     if (nod) H = cross(v, v.car, r, d, gx, struck); else H = atGoal(v, r, { kind: 'shot', x: gx, z: tz, T: .7, pow: 1, end: .9, ex: .18, go: struck }); v.cue2('rise', { left: .9 });
     S.step = () => { const t = v.t; H.late(); if (!hit) { g.tz = clamp(GZ + sg * .35 + (v.bp[2] - GZ) * .10, 31.5, 36.5); g.tx = gx - d * 1.4; g.vm = 3; g.go = Math.abs(g.tz - g.z) + Math.abs(g.tx - g.x) > .4; return t - t0 > 5; } if (!div && D && t >= D.t) { div = 1; D.go(); if (!nod) r.a.act(bow(t, .6, 1), t, t + .5, { fi: .05, fo: .3 }); } if (end && t >= end) { r.sp = g.sp = 0; if (v.gripped) { v.gripped = 0; v.hold(g, .8); } else { v.poss = 1 - o.side; v.scramble({ sd: 1 - o.side }); } return true; } return t - t0 > 9; }; return S;
@@ -99,4 +99,3 @@ function cross(v, w, r, d, gx, met) {
   const A = { kind: 'cross', x: gx - d * 8, z: GZ - s, T: 1.25, up: 1, pow: .75, go: C => { const o0 = spot(C), T = o0.T, Cp = o0.p, face = o0.y, Q = { x: Cp[0] - Math.sin(face) * .52 + Math.cos(face) * OFF, z: Cp[2] - Math.cos(face) * .52 - Math.sin(face) * OFF }, tC = v.t + T; go = 1; v.path = v.make(C, Cp, T, { up: 1, curl: s * d * .08 }); v.flt = { k: 'cross', from: w, to: r, t0: v.t, T, c: Cp, L: 24, A: {} }; v.cue2('kick'); v.nx = { t: tC, k: 'head', do: () => met(Cp.slice()) }; const tj = tC - 1.02, o = v.on(1 - r.sd).filter(q => q.role !== 'GK' && !q.busy).sort((a, b) => hyp(a.x - Cp[0], a.z - Cp[2]) - hyp(b.x - Cp[0], b.z - Cp[2]))[0], jump = (q, x, z, k) => { q.arr = { t: tj, x, z, vx: Math.sin(face) * 2.4, vz: Math.cos(face) * 2.4 }; v.later(tj, () => { q.arr = null; q.play('jump', { yaw: face, from: .28, to: 1.95, rate: .92, fi: .24, fo: .3, tw: .8, dy: t => k * ss(.75, 1.15, t) * ss(1.6, 1.28, t), shift: t => .75 * clamp((t - .28) / 1.0) }); }); }; jump(r, Q.x - Math.sin(face) * CARRY, Q.z - Math.cos(face) * CARRY, LIFT); r.a.act('snap', tC - .32, tC + .4, { fi: .01 }); if (o && hyp(o.x - Cp[0], o.z - Cp[2]) < 7) jump(o, Q.x + d * .1, Q.z + s * .8, 0); } };
   const H = atGoal(v, w, A); return { late: () => { if (!go) H.late(); } };
 }
-void lerp;
