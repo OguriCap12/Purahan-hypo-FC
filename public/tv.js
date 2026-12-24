@@ -52,6 +52,8 @@ window.TVG = (() => {
     // every element eases in on its own clock, from the first picture it is seen in; it leaves as the director lowers its value
     const show = (id, k = 1) => { const n = performance.now(); let e = on.get(id); if (!e || n - e.l > 600 || n < e.l) { for (const [i, x] of on) if (Math.abs(n - x.l) > 6000) on.delete(i); e = { t: n, k, out: false }; on.set(id, e); } e.out = k < e.k - 1e-4 ? true : k > e.k + 1e-4 ? false : e.out; e.k = k; e.l = n; return { t: (n - e.t) / 1000, o: e.out ? io(k) : 1 }; };
     const near = (k, v, s) => { const n = performance.now(), m = mem[k], d = m ? (n - m.t) / 1000 : 9; const r = !m || d > .6 || d < 0 ? v : m.v + (v - m.v) * (1 - Math.exp(-d / s)); mem[k] = { v: r, t: n }; return r; };
+    // while a full screen (half time, full time) is up, the graphics of ordinary play step aside
+    const hush = () => near('hush', performance.now() - (mem.mid || -1e9) < 200 ? 0 : 1, .12);
     // a reveal along the cut, from left to right, led by a thin edge in the club's colour
     const reveal = (x, y, w, h, e, col, f) => { if (e >= .999) return f(); const s = h * SL, X = x - 12 + (w + s + 26) * e; g.save(); g.beginPath(); g.moveTo(x - 24, y - 16); g.lineTo(X + 16 * SL, y - 16); g.lineTo(X - s - 16 * SL, y + h + 16); g.lineTo(x - 24, y + h + 16); g.clip(); f(); g.restore(); const a = 1 - seg(e, .72, .98); if (a > 0 && X < x + w + s) { g.save(); g.globalAlpha *= a; g.lineWidth = 1.6; g.strokeStyle = col; g.beginPath(); g.moveTo(X, y); g.lineTo(X - s, y + h); g.stroke(); g.restore(); } };
     // a surface in a club's colour: light from above, a fine weave along the cut, a bright lower edge
@@ -89,7 +91,7 @@ window.TVG = (() => {
     // ---- a result: club, score in the cut, club. mid: a full screen with scorers and numbers, otherwise a plate low in the picture
     const result = o => P(() => {
       const q = o.still ? { t: 9, o: 1 } : show('res|' + o.id, o.k), c = calm(), e = c ? 1 : out(q.t / .7), h = 48, hw = 27, [a, ar] = club(o.a), [b, br] = club(o.b), side = Math.min((VW - 24) / 2 - hw - 20, 130), A = fit(a, 'n', 24, side, .6), B = fit(b, 'n', 24, side, .6), nw = Math.max(A[2], B[2], ar ? tw(ar, 't', 11) : 0, br ? tw(br, 't', 11) : 0, 58), w = 2 * (Math.ceil(nw) + 20 + hw), x = VW / 2 - w / 2, vs = o.ga == null, S = o.mid && !vs ? story(+o.ga, +o.gb) : null, big = VH > 290, rows = S ? S.stats : [], max = big ? 4 : 3, gl = S ? S.goals.map(l => l.length > max ? [...l.slice(0, max - 1), 'and ' + (l.length - max + 1) + ' more'] : l) : [[], []], ng = Math.max(gl[0].length, gl[1].length), gh = ng ? ng * 14 + 9 : 0, rh = big ? 21 : 18, H = 27 + h + gh + (rows.length ? rows.length * rh + 10 : 0) + (o.foot ? 22 : 0), y = o.mid ? Math.max(33, (VH - H) / 2 + 27) : VH - (o.foot ? 35 : 20) - h;
-      g.save(); g.globalAlpha *= q.o * (c ? seg(q.t, 0, .3) : 1); if (o.mid) { g.fillStyle = `rgba(10,15,25,${.66 * io(q.t / .5)})`; g.fillRect(-1, -1, VW + 2, VH + 2); } else sink(.85 * io(q.t / .5), .6);
+      g.save(); g.globalAlpha *= q.o * (c ? seg(q.t, 0, .3) : 1); if (o.mid) { mem.mid = performance.now(); if (o.still) g.clearRect(-1, -1, VW + 2, VH + 2); g.fillStyle = `rgba(10,15,25,${.66 * io(q.t / .5)})`; g.fillRect(-1, -1, VW + 2, VH + 2); } else sink(.85 * io(q.t / .5), .6);
       g.save(); const ex = w * e / 2 + 14, sx = (h + 24) * SL / 2; if (e < .999) { g.beginPath(); g.moveTo(VW / 2 - ex + sx, y - 12); g.lineTo(VW / 2 + ex + sx, y - 12); g.lineTo(VW / 2 + ex - sx, y + h + 12); g.lineTo(VW / 2 - ex - sx, y + h + 12); g.clip(); }
       put(spr(['res', w, kit(0), kit(1)].join('|'), w, h, 14, () => { plate(() => poly([[0, 0], [w, 0], [w, h], [0, h]], 4), 0, 0, w, h, .95); if (vs) meet(w / 2 - hw, 0, hw * 2, h); }), x, y); if (!vs) digits(VW / 2 - hw, y, hw * 2, h, [o.ga, o.gb], 31);
       const nx = (1 - e) * 16, na = c ? 1 : seg(q.t, .16, .56), one = (n, r, X, al) => { g.save(); g.globalAlpha *= na; txt(n[0], X, y + (r ? 25 : 32), 'n', n[1], '#fff', al); if (r) txt(r, X, y + 38.5, 't', 11, MUTE, al); g.restore(); }; one(A, ar, VW / 2 - hw - 12 + nx, 'right'); one(B, br, VW / 2 + hw + 12 - nx, 'left'); g.restore();
@@ -127,10 +129,11 @@ window.TVG = (() => {
       skip() { if (performance.now() - (mem.sheets || -1e9) < 200) return; P(() => { const w = Math.ceil(tw('Tap to skip', 'b', 11)); put(spr('skip', w, 14, 8, () => { shade(3, 0, .8); txt('Tap to skip', 0, 10.5, 'b', 11, 'rgba(255,255,255,.86)'); flat(); }), VW - w - 12, 13.5); }); },
       // ---- the score, small and always in the same corner
       score(S) {
-        const s = S && S.sc; if (!s) return; P(() => {
+        const s = S && S.sc; if (!s) return; const L = !S.type && window.__live && window.__live(), wait = L && L.mp && L.A && window.__ON ? (L.mp.start - Date.now() - (window.__ON.off || 0)) / 1000 : 0; if (wait > 0) { mem.mid = performance.now(); return TV.versus([L.A, L.B].map(X => ({ name: X.t.name, form: X.form, tac: X.tac })), 1, wait); } P(() => {
+          const quiet = hush(); if (quiet < .02) return;
           const q = show('bug'), c = calm(), x = 10, y = 10, h = 22, [min, add] = minute(s.min), A = code(s.a), B = code(s.b), R = mem.reds && performance.now() - mem.reds.t < 250 ? mem.reds.v : (mem.reds = { t: performance.now(), v: reds() }).v, up = mem.goal && mem.goal.S === S && S.type !== 'celebrate', G = [(s.ga | 0) + (up && mem.goal.side === 0 ? 1 : 0), (s.gb | 0) + (up && mem.goal.side === 1 ? 1 : 0)];
           const na = Math.ceil(tw(A, 'm', 14.5)) + 15, nb = Math.ceil(tw(B, 'm', 14.5)) + 15, hw = Math.max(18.5, Math.ceil(tw(String(Math.max(...G)), 'n', 16.5)) + 10), ka = near('ra', R[0] ? R[0] * 6.5 + 2 : 0, .16), kb = near('rb', R[1] ? R[1] * 6.5 + 2 : 0, .16), tx = na + ka, bx = tx + hw * 2, cxw = Math.max(27, tw(min, 'm', 14) + 10), w = bx + nb + kb + cxw + h * SL + 2; bug = x + w;
-          const e = c ? 1 : out(q.t / .5); g.save(); g.globalAlpha *= seg(q.t, 0, .32); g.translate((1 - e) * -8, 0);
+          const e = c ? 1 : out(q.t / .5); g.save(); g.globalAlpha *= seg(q.t, 0, .32) * quiet; g.translate((1 - e) * -8, 0);
           const ad = near('add', add ? 1 : 0, .16); if (ad > .02) { const W = 25; g.save(); g.globalAlpha *= ad; g.translate((ad - 1) * 14, 0); put(spr('add|' + (add || mem.plus), W, h, 12, () => { plate(() => slab(0, 0, W, h, 1.5, 1, 1), 0, 0, W, h, .9); txt('+' + (add || mem.plus), W / 2, 15.9, 'n', 14, GOLD, 'center'); }), x + w - 1.6, y); g.restore(); bug += W * ad; } if (add) mem.plus = add;
           put(spr(['bug', A, B, kit(0), kit(1), w.toFixed(1), tx.toFixed(1), R].join('|'), w, h, 12, () => { const path = () => slab(0, 0, w, h, [3, 1.5, 1.5, 3]); plate(path, 0, 0, w, h, .94); txt(A, na / 2 + .5, 16, 'm', 14.5, '#fff', 'center'); txt(B, bx + nb / 2 - .5, 16, 'm', 14.5, '#fff', 'center'); const card = (X, n, k) => { for (let i = 0; i < n; i++) { g.save(); g.globalAlpha = cl(k * 1.6 - i); poly([[X + i * 6.5, 7.2], [X + 4.6 + i * 6.5, 7.2], [X + 4.6 + i * 6.5, 14.6], [X + i * 6.5, 14.6]], 1); g.fillStyle = '#e2474f'; g.fill(); g.restore(); } }; card(na - 3.6, R[0], ka / 6.5); card(bx + nb - 3.6, R[1], kb / 6.5); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(bx + nb + kb, 5, .8, h - 10); }), x, y);
           let m = mem.sc; const n = performance.now(); if (!m || n - m.l > 40000 || n < m.l) m = mem.sc = { v: G, was: G, t: -1e9 }; m.l = n; if (G[0] !== m.v[0] || G[1] !== m.v[1]) { m.was = m.v; m.v = G; m.t = n; } digits(x + tx, y, hw * 2, h, G, 16.5, m.was, c ? 1 : out((n - m.t) / 620));
@@ -164,6 +167,7 @@ window.TVG = (() => {
       // ---- ordinary play: the man on the ball and the little map
       live(d) {
         P(() => {
+          const quiet = hush(); if (quiet < .02) return; g.globalAlpha *= quiet;
           const n = performance.now(), m = d.tags && d.tags[0], T1 = mem.tag, dt = T1 ? (n - T1.t) / 1000 : 9, fr = dt > .5 || dt < 0; let c = fr ? null : T1.c, o = fr ? null : T1.o; const f = (z, s) => 1 - Math.exp(-dt / s);
           if (m && (!c || c.s !== m.s)) { if (c && c.a > .05) o = c; c = { s: m.s, bg: m.bg, x: m.x, y: m.y, a: 0 }; } if (!m && c) { o = c; c = null; }
           if (c) { c.x = mix(c.x, m.x, fr ? 1 : f(0, .03)); c.y = mix(c.y, m.y, fr ? 1 : f(0, .05)); c.a = Math.min(1, c.a + (fr ? .2 : dt / .22)); } if (o) { o.a -= dt / .16; if (o.a <= 0) o = null; } mem.tag = { t: n, c, o }; const lk = d.lock || 0;
@@ -186,11 +190,12 @@ window.TVG = (() => {
       // what the commentary says, for the full screen, where the page's own text cannot be seen
       sub(t) { if (!t) return; P(() => { const n = performance.now(); let m = mem.sub; if (!m || n - m.l > 600) m = mem.sub = { s: t, p: '', t: n }; if (m.s !== t) { m.p = m.s; m.s = t; m.t = n; } m.l = n; const e = seg(n - m.t, 0, 240), y = plan().y - 13, one = (s, a) => { if (!s || a <= .02) return; const [q, z, w] = fit(s, 'b', 13, VW * .7); g.save(); g.globalAlpha *= a; put(spr('sub|' + q, w, 18, 10, () => { poly([[-9, -1], [w + 9, -1], [w + 9, 19], [-9, 19]], 4); g.fillStyle = 'rgba(12,18,30,.60)'; g.fill(); txt(q, 0, 13.6, 'b', z, '#fff'); }), VW / 2 - w / 2, y - 9); g.restore(); }; one(m.p, 1 - e * 1.6); one(m.s, e); }); },
       // ---- the match-up: two halves of the picture, one cut between them
-      versus(tt, a) {
+      versus(tt, a, wait) {
         if (a <= 0) return; P(() => {
           const q = show('vs', a), c = calm(), t = q.t, e = c ? 1 : out(seg(t, .12, .9)), h = Math.min(116, VH * .46), y = VH / 2 - h / 2, M = VW / 2, at = Y => M + (y + h / 2 - Y) * SL; g.save(); g.globalAlpha *= q.o * (c ? seg(t, 0, .3) : 1); g.fillStyle = `rgba(8,12,20,${.34 * io(t / .5)})`; g.fillRect(-1, -1, VW + 2, VH + 2);
           for (const s of [0, 1]) { const d = s ? 1 : -1, W = (M + 40) * e, Q = [[at(y) + d * 1.4, y], [at(y) + d * W, y], [at(y + h) + d * W, y + h], [at(y + h) + d * 1.4, y + h]], z = g.createLinearGradient(M, 0, M + d * VW * .5, 0), dp = dark(kit(s)); z.addColorStop(0, alpha(blend(dp, NIGHT, .12), .97)); z.addColorStop(.55, alpha(blend(dp, NIGHT, .72), .95)); z.addColorStop(1, 'rgba(14,20,32,.93)'); g.save(); poly(Q, 0); g.fillStyle = z; g.fill(); g.clip(); const l = seg(t, .3, .75), nx = (1 - out(l)) * 18 * d * (c ? 0 : 1), [n, r] = club(tt[s].name), al = s ? 'left' : 'right', X = Y => at(Y) + d * 17 - nx, room = M - 34; g.globalAlpha *= c ? 1 : l; const f = fit(n, 'n', 40, room, .5); txt(f[0], X(y + 40), y + 47, 'n', f[1], '#fff', al); if (r) txt(r, X(y + 62), y + 66, 'm', 17, 'rgba(238,242,248,.86)', al); const i = fit([tt[s].form, tt[s].tac].filter(Boolean).join(', '), 't', 12.5, room, .75); txt(i[0], X(y + 88), y + 92, 't', i[1], INK, al); g.restore(); }
-          const b = c ? 1 : out(t / .5); for (const s of [0, 1]) { const d = s ? 1 : -1; g.lineWidth = 2; g.strokeStyle = line(kit(s)); g.beginPath(); const y1 = y + h + 9, y0 = mix(y1, y - 9, b); g.moveTo(at(y1) + d * 1.5, y1); g.lineTo(at(y0) + d * 1.5, y0); g.stroke(); } g.restore();
+          const b = c ? 1 : out(t / .5); for (const s of [0, 1]) { const d = s ? 1 : -1; g.lineWidth = 2; g.strokeStyle = line(kit(s)); g.beginPath(); const y1 = y + h + 9, y0 = mix(y1, y - 9, b); g.moveTo(at(y1) + d * 1.5, y1); g.lineTo(at(y0) + d * 1.5, y0); g.stroke(); }
+          if (wait) { shade(5, 1, .7); txt('The teams walk out in ' + Math.ceil(wait), M, y + h + 32, 'n', 18, '#fff', 'center'); flat(); } g.restore();
         });
       },
       // ---- one player in the walk-out: the plate stays, the name changes, the shape flows on
@@ -237,5 +242,6 @@ window.TVG = (() => {
   }
   // the same drawings for the page
   make.icon = (k, cls = '') => `<svg class="mi ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k] || ICON.info}"${k === 'card' || k === 'star' ? ' fill="currentColor"' : ''}/></svg>`;
+  make.tone = tile; // [surface, ink] of a club colour, the same in the picture and on the page
   return make;
 })();
