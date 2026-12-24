@@ -17,7 +17,7 @@ export async function charset(name) {
 }
 export async function library() { const b = await raw('anim.bin'), [h, o] = head(b); return { h, b, o }; }
 // fetch the big files into the browser's cache before they are needed
-export async function ahead() { for (const n of ['m.bin', 'anim.bin', 'f.bin', 'crowd.webp', 'skin_m0.webp', 'skin_f0.webp', 'n_m_kit.webp', 'n_f_kit.webp', 'mask_m.webp', 'mask_f.webp']) try { const r = await fetch(BASE + n + V, { priority: 'low' }); await r.arrayBuffer(); } catch (e) { return; } }
+export async function ahead() { for (const n of ['m.bin', 'anim.bin', 'f.bin', 'crowd.webp', 'skin_m0.webp', 'skin_f0.webp', 'n_m_kit.webp', 'n_f_kit.webp', 'mask_m.webp', 'mask_f.webp', 'rel_m.webp', 'rel_f.webp', 'tone_m.webp', 'tone_f.webp', 'pore.webp']) try { const r = await fetch(BASE + n + V, { priority: 'low' }); await r.arrayBuffer(); } catch (e) { return; } }
 const IM = new Map(), WAIT = [500, 1500, 3500];
 const picture = (name, k = 0) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => k < WAIT.length ? setTimeout(() => picture(name, k + 1).then(ok, no), WAIT[k]) : no(new Error('picture ' + name)); i.src = BASE + name + V + (k ? (V ? '&' : '?') + 'r=' + k : ''); }); // phones lose requests: try four times
 export function image(name, srgb = true) {
