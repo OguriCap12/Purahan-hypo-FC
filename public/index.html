@@ -61,7 +61,7 @@
 <nav class="rail" id="teams" aria-label="Clubs"></nav>
 <p class="cloudst" id="cloudst" role="status" hidden></p>
 
-<div id="v-home" class="view" hidden><div id="home"></div></div>
+<div id="v-home" class="view" hidden><div id="hm"></div></div>
 
 <div id="v-lineup" class="view" hidden>
 <div class="grid">
@@ -434,7 +434,7 @@ const TINT={},tintK=k=>TINT[k.s+k.d]||(TINT[k.s+k.d]=(()=>{const W='#ffffff',K='
 const clubT=id=>TEAMS.find(t=>t.id===id)||TEAMS[0],tintOf=id=>tintK(teamKit(clubT(id))),tintGk=id=>tintK(teamGk(clubT(id)));
 const paintClub=id=>{const c=tintOf(id),r=document.documentElement.style;for(const [k,v] of [['--acc',c.acc],['--on-acc',c.on],['--acc2',teamKit(clubT(id)).d],['--acc-l',c.l],['--acc-d',c.d]])r.setProperty(k,v)};
 const kit=(id,gk)=>`<svg class="kit" viewBox="0 0 48 44" style="${(gk?tintGk:tintOf)(id).vars}" aria-hidden="true"><use href="#kit"/></svg>`;
-const top90=v=>v>=90?' top':'';
+const top90=v=>v>=90?' g90':'';
 // ---- the lawn: seen from high behind our own goal, with the 5.5 m mowing bands and the greens of the 3D pitch.
 // far: how wide the far end is compared with the near end. Measured in metres on 73 x 110 (2.5 m of grass round the lines).
 const PV={far:.84,w:73,l:110,m:2.5},pvS=v=>1/(1/PV.far-v*(1/PV.far-1)),pvX=(u,v)=>.5+(u-.5)*pvS(v),pvY=v=>(pvS(v)-PV.far)/(1-PV.far);
@@ -484,7 +484,7 @@ function render(){
   const xs=st.xi.map((p,i)=>p==null?null:eff(p,f.slots[i].p)).filter(v=>v!=null),tv=xs.length?Math.round(xs.reduce((a,v)=>a+v,0)/xs.length):0;
   $('tovr').innerHTML=`Team rating <b class="${top90(tv)}">${tv||'–'}</b>`;$('hkit').innerHTML=kit(TM.id);
   $('tname').textContent=TM.name;document.title=TM.name+' lineup · HYPO FC';
-  $('tsub').textContent=S.length?[CAP>=0&&S[CAP]&&'Captain '+S[CAP][0],TM.mgr&&'manager '+TM.mgr].filter(Boolean).join(', ').replace(/^m/,'M'):'No players in this squad yet';
+  $('tsub').innerHTML=S.length?(CAP>=0&&S[CAP]?'Captain '+S[CAP][0]:'')+(TM.mgr?`<span>, manager ${TM.mgr}</span>`:''):'No players in this squad yet';
   $('mname').textContent=TM.mgr||'Not chosen yet';$('mb').textContent=TM.mgr?TM.mgr[0].toUpperCase():'?';
   $('empty').hidden=S.length>0;if(!S.length)$('empty').textContent='No players in this squad yet.';bench.dataset.none=st.bench.length?'':'1';
   $('fname').textContent=f.n;$('fstyle').textContent=f.s;$('ftac').textContent=st.txc?'Custom':tc[0];$('lt').textContent='Starting XI';
@@ -614,7 +614,7 @@ const drawCards=()=>{
   if(!S.length){car.innerHTML='<p class="none">No players in this squad yet.</p>';$('cmp').innerHTML='';return}
   const slots=F[st.f].slots;
   car.innerHTML=ids.map(i=>{const p=S[i],[pos,v0,foot,wf,sm]=PRO[i],gk=pos==='GK',xi=st.xi.indexOf(i),at=xi>=0?slots[xi].p:null,d=at?drop(i,at):0,e=at?eff(i,at):OVR[i],v=d?v0.map(x=>Math.max(20,Math.round(x*e/OVR[i]))):v0,t=(gk?tintGk:tintOf)(TM.id),sp=e>=90,name=p[2]||p[0];
-    return `<article class="pc${gk?' g':''}${d?' outp':''}${sp?' sp':''}" data-p="${i}" style="--c1:${t.acc};--ct:${t.on};--rf:${sp?'var(--gold)':'var(--acc-ink)'}"><div class="top"><span class="big">${e}</span><span class="pos">${pos}</span><span class="alt">${ALT[i].join(', ')}</span><span class="clb">${esc(TM.name)}</span>${back(t,p[0],noOf(i))}</div>
+    return `<article class="pc${gk?' g':''}${d?' outp':''}${sp?' sp':''}" data-p="${i}" style="--c1:${t.acc};--ct:${t.on};--rl:${sp?'var(--gold)':t.l};--rd:${sp?'var(--gold)':t.d}"><div class="top"><span class="big">${e}</span><span class="pos">${pos}</span><span class="alt">${ALT[i].join(', ')}</span><span class="clb">${esc(TM.name)}</span>${back(t,p[0],noOf(i))}</div>
       <div class="who2"><div><h3${name.length>13?' class="long"':''}>${esc(name)}</h3><p>${at?(d?`<span class="warn">Out of position: ${FULL[at]}, ${OVR[i]-e} less</span>`:'Plays '+FULL[at].toLowerCase()):'On the bench'}</p></div>${i===CAP?'<span class="cap2">Captain</span>':''}</div>
       ${hexSVG(v,gk?GKN:OUT,d?v0:null)}<div class="meta"><span>Foot<b>${foot}</b></span><span>Weak foot${pips(wf)}</span><span>Skills${pips(sm)}</span></div></article>`}).join('');
   car.scrollLeft=0;
@@ -1724,13 +1724,13 @@ const nextUp=()=>{const l=LBY(),f=l&&myFx(),o=f&&f.b?(f.a===meId()?f.b:f.a):null
   return ['STARTING','IN_MATCH'].includes(l.status)?['Go to the match','#play',v||'A match is on.']:f&&f.st==='pending'?['Get ready','#play',v]:['Open your lobby','#play','The other clubs are getting ready.']};
 let wantCard=null;
 const drawHome=()=>{if($('v-home').hidden||!cur)return;const t=clubT(cur),p=profile(cur),nos=shirtNos(t),no=q=>nos[q[7]||q[0]]||'',cap=t.players[p.cap]||t.players[0],i=t.name.indexOf(' '),[lab,href,say]=nextUp(),best=t.players.map((q,k)=>[q,k]).sort((a,b)=>b[0][1]-a[0][1]).slice(0,3);
-  put($('home'),`<section class="hero"><div class="hero-k">${cap?back((cap[2]==='GK'?tintGk:tintOf)(cur),cap[0],no(cap)):kit(cur)}</div>
+  put($('hm'),`<section class="hero"><div class="hero-k">${cap?back((cap[2]==='GK'?tintGk:tintOf)(cur),cap[0],no(cap)):kit(cur)}</div>
     <div class="hero-t"><h2><b>${esc(t.name.slice(0,i))}</b><span>${esc(t.name.slice(i+1))}</span></h2><p>${[cap&&'Captain '+esc((cap[7]||cap[0])),t.mgr&&'manager '+esc(t.mgr)].filter(Boolean).join(', ')}</p></div>
     <dl class="hero-f"><div><dt>Rating</dt><dd class="${top90(p.ovr)}">${p.ovr}</dd></div><div><dt>Attack</dt><dd>${Math.round(p.att)}</dd></div><div><dt>Defence</dt><dd>${Math.round(p.def)}</dd></div><div><dt>Formation</dt><dd>${p.form}</dd></div></dl></section>
     <div class="go2"><a class="pbtn pri big wide" href="${href}">${lab}</a><p>${escA(say)}</p></div>
     <section class="hs"><div class="hs-h"><h2>Best players</h2><a href="#${cur}-stats">Whole squad</a></div><div class="kp">${best.map(([q,k])=>`<button type="button" data-star="${k}"><span class="kp-s">${back((q[2]==='GK'?tintGk:tintOf)(cur),q[0],no(q))}</span><span class="r${top90(q[1])}">${q[1]}</span><span class="n">${esc(q[0])}<small>${q[2]}</small></span></button>`).join('')}</div></section>
     <section class="hs"><div class="hs-h"><h2>All clubs</h2></div><ol class="cl">${TEAMS.filter(x=>x.players.length>=11).map(x=>[x,profile(x.id)]).sort((a,b)=>b[1].ovr-a[1].ovr||b[1].att+b[1].def-a[1].att-a[1].def).map(([x,q])=>`<li><a href="#${x.id}-home"${x.id===cur?' aria-current="true"':''}>${kit(x.id)}<span class="n">${esc(x.name)}<small>${x.mgr?'Manager '+esc(x.mgr):''}</small></span><span class="f">${q.form}</span><span class="r${top90(q.ovr)}">${q.ovr}</span></a></li>`).join('')}</ol></section>`)};
-$('home').addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(b){wantCard=+b.dataset.star;location.hash=cur+'-stats'}});
+$('hm').addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(b){wantCard=+b.dataset.star;location.hash=cur+'-stats'}});
 // the page wears the colours of the club on it; on the play and manager pages that is the club you manage
 const paintNow=()=>{const v=document.body.dataset.v;paintClub(CLOUD.me&&['play','account','match'].includes(v)?CLOUD.me.club:cur||'purahan')};
 const route=()=>{
@@ -2019,7 +2019,7 @@ const ask=(title,text,yes,no='Stay')=>new Promise(ok=>{const d=$('ask');if(!d||!
 const msgHTML=(vh)=>`<p class="msg ${ON.err?'err':'ok'}${vh?' vh':''}" role="${ON.err?'alert':'status'}">${escA(ON.msg)}</p>`;
 const smb=id=>badge(id).replace('class="badge','class="badge sm');
 // ---- the fixture plate: two clubs, cut at twelve degrees. The same plate announces a match, shows it running and keeps its result
-const fside=(o,r)=>o.id?`<div class="fs ${r?'b':'a'}" style="--fk:${escA(kitOf(o.id))}">${kit(o.id)}<h3>${escA(clubName(o.id))}</h3><p>${o.s==null?'Manager '+escA(mgrOf(o.id)):o.s}</p>${o.x||''}${o.f?`<div class="fc">${o.f.map(([v,l,g])=>`<span>${l}<b class="${g?'top':''}">${v}</b></span>`).join('')}</div>`:''}</div>`
+const fside=(o,r)=>o.id?`<div class="fs ${r?'b':'a'}" style="--fk:${escA(kitOf(o.id))}">${kit(o.id)}<h3>${escA(clubName(o.id))}</h3><p>${o.s==null?'Manager '+escA(mgrOf(o.id)):o.s}</p>${o.x||''}${o.f?`<div class="fc">${o.f.map(([v,l,g])=>`<span>${l}<b class="${g?'g90':''}">${v}</b></span>`).join('')}</div>`:''}</div>`
   :`<div class="fs open ${r?'b':'a'}"><svg class="kit" viewBox="0 0 48 44" aria-hidden="true"><use href="#kit-o"/></svg><h3>${o.t}</h3><p>${o.s||''}</p></div>`;
 const fix=(a,b,mid='<b>v</b>',cls='')=>`<div class="fix">${fside(a)}${fside(b,1)}<div class="fm ${cls}">${mid}</div></div>`;
 // what everybody may know about a club before kick-off: its rating. The formation stays secret, except to its own manager
@@ -2084,7 +2084,7 @@ const loadHist=()=>{const l=LBY();if(!l||l.format==='single'||!doneLeague(l).len
 const LGB=[['g','Goals',q=>q.g,(a,b)=>b.a-a.a||a.mp-b.mp],['a','Assists',q=>q.a,(a,b)=>b.g-a.g||a.mp-b.mp],['ga','G+A',q=>q.ga,(a,b)=>b.g-a.g||a.mp-b.mp],
   ['sv','Saves',q=>q.sv,(a,b)=>a.mp-b.mp,q=>q.gk],['cs','Clean sheets',q=>q.cs,(a,b)=>b.sv-a.sv,q=>q.gk],['rt','Avg rating',q=>q.avg,(a,b)=>b.rn-a.rn,q=>q.ok],
   ['potm','Player of the Match',q=>q.potm,(a,b)=>b.avg-a.avg],['cards','Cards',q=>q.cards,(a,b)=>b.rc-a.rc]];
-const rtB=(v,n)=>`<b class="rt${v>=8?' top':''}">${v.toFixed(n)}</b>`;
+const rtB=(v,n)=>`<b class="rt${v>=8?' g90':''}">${v.toFixed(n)}</b>`;
 const lgStatsHTML=()=>{const l=LBY();if(!l||l.format==='single'||!doneLeague(l).length)return '';loadHist();const S=HIST.st;
   if(!S||HIST.key.split(':')[0]!==l.id)return `<div class="lgs"><h3>Best players</h3><p class="none">Working out the numbers from the matches played…</p></div>`;
   const b=LGB.find(x=>x[0]===HIST.tab)||LGB[0],[key,lab,val,tie,elig=()=>true]=b;
