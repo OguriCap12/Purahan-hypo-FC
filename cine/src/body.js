@@ -1,5 +1,5 @@
 // Turns a blended pose into a living body: planted feet, arms that reach, eyes that look, fingers, cloth and hair that swing.
-import { qmul, qmulInvA, qrot, qirot, qnorm, qaxis, qnlerp, qswing, clamp, lerp, wrapA, fbm, D2R, ss } from './math.js';
+import { qmul, qmulInvA, qrot, qirot, qnorm, qaxis, qnlerp, qswing, clamp, lerp, wrapA, noise, fbm, D2R, ss } from './math.js';
 export const PAR = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
 export const B = { pelvis: 0, spine1: 1, spine2: 2, chest: 3, neck: 4, head: 5, clavL: 6, armL: 7, foreL: 8, handL: 9, clavR: 10, armR: 11, foreR: 12, handR: 13, thighL: 14, calfL: 15, footL: 16, toeL: 17, thighR: 18, calfR: 19, footR: 20, toeR: 21 };
 const KID = PAR.map((_, b) => { const o = []; for (let i = b; i < 22; i++) { let p = i; while (p > b) p = PAR[p]; if (p === b) o.push(i); } return o; });
@@ -69,7 +69,7 @@ export class Body {
       let ax = wx - ux, ay = wy - uy, az = wz - uz; const L0 = Math.hypot(ax, ay, az) || 1e-4; ax /= L0; ay /= L0; az /= L0; const dt = ax * vx + ay * vy + az * vz, k = clamp((.25 - dt) / 1.25) * 1.5; this.dir(3, sg * .75, .05, .66, v2); const wa = (1 - w) * (1 - w * (1 - k)), wb = w * (1 - (1 - w) * k * .5), m = 2 * w * (1 - w) * k;
       let nx = ax * wa + v2[0] * m + vx * wb, ny = ay * wa + v2[1] * m + vy * wb, nz = az * wa + v2[2] * m + vz * wb; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       let gx = ex - ux, gy = ey - uy, gz = ez - uz, gt = gx * ax + gy * ay + gz * az; gx -= ax * gt; gy -= ay * gt; gz -= az * gt; const gl = Math.hypot(gx, gy, gz); if (gl > .012) { gx /= gl; gy /= gl; gz /= gl; } else { gx = px; gy = py; gz = pz; } px = gx * (1 - w) + px * w; py = gy * (1 - w) + py * w; pz = gz * (1 - w) + pz * w; const pn = Math.hypot(px, py, pz); if (pn < .25) { this.dir(3, sg * .8, -.6, 0, v2); px += v2[0] * (.25 - pn) * 4; py += v2[1] * (.25 - pn) * 4; pz += v2[2] * (.25 - pn) * 4; }
-      vx = nx; vy = ny; vz = nz; d = lerp(L0, d, w); t = px * vx + py * vy + pz * vz; px -= vx * t; py -= vy * t; pz -= vz * t; pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; }
+      d = lerp(L0, d, w); if (oy + ny * d < .055 && oy > .12) { const y1 = (.055 - oy) / d, r = Math.sqrt(Math.max(.02, 1 - y1 * y1)) / (Math.hypot(nx, nz) || 1); nx *= r; nz *= r; ny = y1; } /* over the grass, not through it */ vx = nx; vy = ny; vz = nz; t = px * vx + py * vy + pz * vz; px -= vx * t; py -= vy * t; pz -= vz * t; pl = Math.hypot(px, py, pz) || 1; px /= pl; py /= pl; pz /= pl; }
     const dm = clamp(d, Math.abs(a - b) + .02, (a + b) * .997), ca = clamp((a * a + dm * dm - b * b) / (2 * a * dm), -1, 1), sa = Math.sqrt(1 - ca * ca), kx = vx * a * ca + px * a * sa, ky = vy * a * ca + py * a * sa, kz = vz * a * ca + pz * a * sa, fx = vx * dm - kx, fy = vy * dm - ky, fz = vz * dm - kz;
     let hx = ky * fz - kz * fy, hy = kz * fx - kx * fz, hz = kx * fy - ky * fx, hl = Math.hypot(hx, hy, hz); if (hl < 1e-5) { this.dir(3, 0, -sg, 0, v2); hx = v2[0]; hy = v2[1]; hz = v2[2]; hl = 1; }
     frame(Q, u * 4, kx * sg, ky * sg, kz * sg, -hx / hl * sg, -hy / hl * sg, -hz / hl * sg); frame(Q, f * 4, fx * sg, fy * sg, fz * sg, -hx / hl * sg, -hy / hl * sg, -hz / hl * sg);
@@ -88,12 +88,14 @@ export class Body {
   // ---- everything for one frame. pose: {x,y,z,q,c:[left,right],plant}
   pose(p, t, A) {
     const { Q, P } = this, dt = clamp(t - this.last, 0, .1), jump = this.fresh || t < this.last - 1e-4 || t - this.last > .25; this.last = t; this.dt = dt; this.jump = jump; this.fresh = false;
-    Q.set(p.q.subarray(0, 4), 0); const F = A && A.flow; const own = 1 - .75 * (p.rec || 0); if (F) follow(F, A.yaw || 0, 1 - this.look.w, own); for (let b = 1; b < 22; b++) { qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); if (F && FOL[b]) { const x = RV[b * 3] / 2, y = RV[b * 3 + 1] / 2, z = RV[b * 3 + 2] / 2; q[0] = x; q[1] = y; q[2] = z; q[3] = Math.sqrt(Math.max(.2, 1 - x * x - y * y - z * z)); qmul(q, 4, q, 0, Q, b * 4); qnorm(q, 4); Q.set(q.subarray(4, 8), b * 4); } } this.give = F ? F[23] * own * (p.plant == null ? 1 : p.plant) : 0; P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
+    Q.set(p.q.subarray(0, 4), 0); const F = A && A.flow; const own = 1 - .75 * (p.rec || 0); if (F) follow(F, A.yaw || 0, 1 - this.look.w, own);
+    const st = F && A.still || 0; this.sx = this.sz = 0; if (st > .01) { const m = this.seed * 1.37, s = clamp(1.9 * noise(t * .29 + m, m), -1, 1) * st, lx = Math.cos(A.yaw), lz = -Math.sin(A.yaw), fx = -lz, fz = lx, n = fbm(t * .4 + m, m + 3) * st, e = .20 * st, add = (b, x, z, r) => { RV[b * 3] += x; RV[b * 3 + 2] += z; if (r) RV[b * 3 + 1] += r; }; this.sx = lx * s * .052; this.sz = lz * s * .052; add(1, fx * s * .075, fz * s * .075); add(3, -fx * s * .135, -fz * s * .135, n * .07); add(5, fx * s * .03, fz * s * .03, fbm(t * .33 + m, m + 7) * .12 * st);
+      add(8, -lx * (e + .07 * n), -lz * (e + .07 * n)); add(12, -lx * (e * .75 - .07 * n), -lz * (e * .75 - .07 * n)); add(7, fx * .05 * st, fz * .05 * st); add(11, -fx * .05 * st, -fz * .05 * st); } for (let b = 1; b < 22; b++) { qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); if (F && FOL[b]) { const x = RV[b * 3] / 2, y = RV[b * 3 + 1] / 2, z = RV[b * 3 + 2] / 2; q[0] = x; q[1] = y; q[2] = z; q[3] = Math.sqrt(Math.max(.2, 1 - x * x - y * y - z * z)); qmul(q, 4, q, 0, Q, b * 4); qnorm(q, 4); Q.set(q.subarray(4, 8), b * 4); } } this.give = (F ? F[23] * own * (p.plant == null ? 1 : p.plant) : 0) + (A && A.give || 0); P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
     if (A && A.before) A.before(this, t);
     this.breathe(t, A ? A.breath || .5 : .5); this.gaze(t, dt, jump, A); this.feet(p, dt, jump);
-    if (A && A.hands) A.hands(this, t, dt); if (A && A.after) A.after(this, t);
+    if (A && A.hands) A.hands(this, t, dt); this.hurry(dt, jump); if (A && A.after) A.after(this, t);
   }
-  breathe(t, w) { const a = Math.sin(t * (1.5 + w * 1.9) + this.seed) * (.006 + .016 * w); this.turnLocal(2, 1, 0, 0, -a); this.turnLocal(4, 1, 0, 0, a * .8); const s = a * .5; this.turnLocal(6, 0, 0, 1, s); this.turnLocal(10, 0, 0, 1, -s); }
+  breathe(t, w) { const a = Math.sin(t * (1.5 + w * 1.9) + this.seed) * (.009 + .020 * w); this.turnLocal(2, 1, 0, 0, -a); this.turnLocal(4, 1, 0, 0, a * .8); const s = a * .5; this.turnLocal(6, 0, 0, 1, s); this.turnLocal(10, 0, 0, 1, -s); }
   gaze(t, dt, jump, A) {
     const L = this.look, tg = A && A.look, w = tg ? A.lookW == null ? 1 : A.lookW : 0; let y = 0, p = 0; const { Q, P } = this;
     if (tg) { const hx = P[15], hy = P[16] + .09 * this.k, hz = P[17]; qirot(v, 0, Q, 12, tg[0] - hx, tg[1] - hy, tg[2] - hz); y = Math.atan2(v[0], v[2]); p = Math.atan2(v[1], Math.hypot(v[0], v[2])); if (Math.abs(y) > 2.2) y = Math.sign(L.y || y) * 1.2; }
@@ -105,6 +107,10 @@ export class Body {
       const yy = hy - clamp(over, -.5, .5); qaxis(q, 0, 0, 1, 0, yy); qaxis(q, 4, 1, 0, 0, -hp); qmul(q, 8, q, 0, q, 4); const o = this.o4 || (this.o4 = new Float32Array(8)); qmul(o, 0, Q, 12, q, 8); qmulInvA(q, 0, Q, 20, o, 0); q[8] = q[9] = q[10] = 0; q[11] = 1; qnlerp(q, 12, q, 8, q, 0, L.w * .92); const hq = this.hq || (this.hq = new Float32Array(4)); qmul(hq, 0, Q, 20, q, 12); qnlerp(q, 0, Q, 16, hq, 0, L.w * .42); Q.set(q.subarray(0, 4), 16); Q.set(hq, 20); this.sub(4); Q.set(hq, 20); this.sub(5); }
     // eyes jump ahead of the head and make small darting moves
     const sac = Math.floor(t * 1.7 + this.seed * .37), sx = (fbm(sac * 7.7, this.seed) * .055), sy = fbm(sac * 5.1, this.seed + 9) * .03; let ey = sx, ep = sy; if (tg) { qirot(v, 0, Q, 20, tg[0] - P[15], tg[1] - P[16] - .09 * this.k, tg[2] - P[17]); ey += clamp(Math.atan2(v[0], v[2]), -.52, .52); ep += clamp(Math.atan2(v[1], Math.hypot(v[0], v[2])), -.34, .34); } else ep += .02; L.ey += (ey - L.ey) * ke; L.ep += (ep - L.ep) * ke;
+  }
+  // no hand is faster than an arm can throw it: seen from the chest at most 17 m/s, whatever gesture asks for
+  hurry(dt, jump) {
+    const { P, Q } = this, H = this.hl || (this.hl = new Float32Array(6)), m = 17 * dt; for (let s = 0; s < 2; s++) { const h = s ? 13 : 9, i = s * 3; qirot(v2, 0, Q, 12, P[h * 3] - P[9], P[h * 3 + 1] - P[10], P[h * 3 + 2] - P[11]); if (!jump && dt > 0) { const x = v2[0] - H[i], y = v2[1] - H[i + 1], z = v2[2] - H[i + 2], l = Math.hypot(x, y, z); if (l > m) { v2[0] = H[i] + x * m / l; v2[1] = H[i + 1] + y * m / l; v2[2] = H[i + 2] + z * m / l; const a = v2[0], b = v2[1], c = v2[2]; qrot(v3, 0, Q, 12, a, b, c); this.reach(s, P[9] + v3[0], P[10] + v3[1], P[11] + v3[2], 1); qirot(v2, 0, Q, 12, P[h * 3] - P[9], P[h * 3 + 1] - P[10], P[h * 3 + 2] - P[11]); } } H[i] = v2[0]; H[i + 1] = v2[1]; H[i + 2] = v2[2]; }
   }
   // feet that grip: the part of the sole that touches the grass (heel, then ball of the foot) stays exactly where it landed, and keeps its direction, until it lifts off.
   // Then it is let go with the speed it had (none) and catches up with the recording in the air, clear of the grass. A standing player who has turned too far over a planted foot takes a small step.
@@ -131,7 +137,7 @@ export class Body {
       const c = Math.cos(F.ry), q0 = Math.sin(F.ry), dx = P[f * 3] - px, dz = P[f * 3 + 2] - pz, t = T[s], hip = f - 2; t[0] = px + dx * c + dz * q0 + F.dx; t[1] = P[f * 3 + 1] + F.up; t[2] = pz - dx * q0 + dz * c + F.dz; t[3] = F.ry; t[4] = 0;
       if (F.on) { const L = a * .9985, dh = Math.hypot(t[0] - P[hip * 3], t[2] - P[hip * 3 + 2]), mxh = t[1] + Math.sqrt(Math.max(.01, L * L - dh * dh)), e = P[hip * 3 + 1] - mxh; if (e > 0) { t[4] = e; drop = Math.max(drop, e); } }
     }
-    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop * .62, 0, .085) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); const low = this.sink + (this.give || 0); if (Math.abs(low) > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= low;
+    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop * .62, 0, .085) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); const low = this.sink + (this.give || 0); const ox = this.sx || 0, oz = this.sz || 0; if (Math.abs(low) + Math.abs(ox) + Math.abs(oz) > .0008) for (let b = 0; b < 22; b++) { P[b * 3] += ox; P[b * 3 + 1] -= low; P[b * 3 + 2] += oz; }
     for (let s = 0; s < 2; s++) { const f = s ? 20 : 16, t = T[s], F = this.foot[s]; if (Math.abs(t[0] - P[f * 3]) + Math.abs(t[1] - P[f * 3 + 1]) + Math.abs(t[2] - P[f * 3 + 2]) + Math.abs(t[3]) < 1e-4) continue;
       q.set(Q.subarray(f * 4, f * 4 + 8), 8); if (Math.abs(t[3]) > 1e-3) { qaxis(q, 0, 0, 1, 0, t[3]); qmul(q, 4, q, 0, q, 8); q.set(q.subarray(4, 8), 8); qmul(q, 4, q, 0, q, 12); q.set(q.subarray(4, 8), 12); }
       const roll = clamp((t[4] - low) / .115, 0, .75); F.roll = jump ? 0 : (F.roll || 0) + (roll - (F.roll || 0)) * (1 - Math.exp(-dt / .02)); if (F.roll > .01) { qrot(v, 6, q, 8, 1, 0, 0); qrot(v, 0, q, 8, this.off[(f + 1) * 3], this.off[(f + 1) * 3 + 1], this.off[(f + 1) * 3 + 2]); const bx = v[0], by = v[1], bz = v[2]; qaxis(q, 0, v[6], v[7], v[8], F.roll); qrot(v, 3, q, 0, bx, by, bz); t[0] += bx - v[3]; t[1] += by - v[4]; t[2] += bz - v[5]; qmul(q, 4, q, 0, q, 8); q.set(q.subarray(4, 8), 8); } // the heel comes up over the ball of the foot, the toes stay flat
@@ -168,7 +174,7 @@ export class Body {
       let ux = s.x - jx, uy = s.y - jy, uz = s.z - jz, l = Math.hypot(ux, uy, uz) || 1; if (l > s.len * 1.25 || l < s.len * .7) { const m = clamp(l, s.len * .7, s.len * 1.25) / l; s.x = jx + ux * m; s.y = jy + uy * m; s.z = jz + uz * m; } qswing(q, 0, v[0], v[1], v[2], ux, uy, uz); const an = 2 * Math.acos(clamp(q[3], -1, 1)); if (an > s.max) { const m = s.max / an, sn = Math.sin(an / 2) || 1; qaxis(q, 0, q[0] / sn, q[1] / sn, q[2] / sn, an * m); } qmul(G, s.b * 4, q, 0, G, s.p * 4); }
   }
 }
-const v2 = [0, 0, 0], HL = [0, 0, 0], BL = [0, 0, 0];
+const v3 = [0, 0, 0], v2 = [0, 0, 0], HL = [0, 0, 0], BL = [0, 0, 0];
 function toQ(o, i, xx, xy, xz, yx, yy, yz, zx, zy, zz) { // columns X,Y,Z -> quaternion
   const t = xx + yy + zz; let x, y, z, w; if (t > 0) { const s = Math.sqrt(t + 1) * 2; w = s / 4; x = (yz - zy) / s; y = (zx - xz) / s; z = (xy - yx) / s; } else if (xx > yy && xx > zz) { const s = Math.sqrt(1 + xx - yy - zz) * 2; w = (yz - zy) / s; x = s / 4; y = (yx + xy) / s; z = (zx + xz) / s; } else if (yy > zz) { const s = Math.sqrt(1 + yy - xx - zz) * 2; w = (zx - xz) / s; x = (yx + xy) / s; y = s / 4; z = (zy + yz) / s; } else { const s = Math.sqrt(1 + zz - xx - yy) * 2; w = (xy - yx) / s; x = (zx + xz) / s; y = (zy + yz) / s; z = s / 4; } o[i] = x; o[i + 1] = y; o[i + 2] = z; o[i + 3] = w; qnorm(o, i);
 }
