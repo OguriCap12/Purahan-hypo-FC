@@ -164,7 +164,7 @@ export class Live {
   // he goes there. q: what he wants to do with it (from the mind), decided before the ball arrives
   await(m, b) {
     m.halt(); const t = this.t, tc = t + b.T; this.rc = m; m.lead = 1; m.go = true; const q = b.q = this.mind.expect(m, b), W = q.A ? null : q; let vx, vz, s;
-    if (b.wt) { const w = clamp(b.D / Math.max(.3, b.T) * 1.02, 1.6, 7.6); vx = (b.C[0] - m.x) / b.D * w; vz = (b.C[2] - m.z) / b.D * w; } else { const w = W ? Math.min(1.7, W.w || 0) : .5; vx = W ? W.x * w || 0 : 0; vz = W ? W.z * w || 0 : 0; }
+    if (b.wt) { const w = clamp(b.D / Math.max(.3, b.T) * 1.02, 1.6, 7.6); vx = (b.C[0] - m.x) / b.D * w; vz = (b.C[2] - m.z) / b.D * w; } else { const w = W ? Math.min(Math.max(1.7, this.mind.stride(m, b, W)), W.w || 0) : .5; vx = W ? W.x * w || 0 : 0; vz = W ? W.z * w || 0 : 0; }
     const vb = Math.max(1.4, (m.v + hyp(vx, vz)) / 2); { const e = [0, 1].map(f => { let d = MEET[f] - m.ph - vb * b.T / m.strideOf(vb); d -= Math.round(d); return Math.abs(d) * (vb > 2 ? 1 : .2) + (f === m.dom ? 0 : .16) + (W && !b.wt ? Math.max(0, (f ? -1 : 1) * (W.x * -b.iz + W.z * b.ix)) * -.2 : 0); }); s = e[0] < e[1] ? 0 : 1; }
     const f = b.wt ? Math.atan2(vx, vz) : Math.atan2(-b.ix, -b.iz), g = (s ? 1 : -1) * .09; m.arr = { t: tc, x: b.sx + Math.cos(f) * g, z: b.sz - Math.sin(f) * g, vx, vz }; if (vb > 2) m.syn = { t: tc, ph: MEET[s] }; m.face = b.wt ? null : f + (W && W.w > .5 ? clamp(wrapA(Math.atan2(W.x, W.z) - f), -.8, .8) * .7 : 0); b.s = s; b.t = tc;
     const act = (F2, a, z, o) => m.a.acts.push({ f: F2, t0: tc - a, t1: tc + z, fi: Math.min(.18, a * .8), fo: .20, o: { s, C: b.C, ix: b.ix, iz: b.iz, dx: Math.sin(f), dz: Math.cos(f), v: hyp(vx, vz), tc, ...o } });
