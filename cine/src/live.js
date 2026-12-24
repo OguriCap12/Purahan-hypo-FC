@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Show } from './show.js';
 import { B } from './body.js';
-import { clip, sample, newPose, blend, gait, strideAt } from './anim.js';
+import { clip, sample, newPose, blend, gait, strideAt, nearPh } from './anim.js';
 import { G } from './mats.js';
 import * as V from './vfx.js';
 import { SETS } from './sets.js';
@@ -20,16 +20,18 @@ const off = [0, 0, 0];
 
 export class Runner {
   constructor(a, sd, i, q, x, z, o = {}) { const role = typeof q === 'string' ? q : q.role, pos = q.pos, at = q.v || [75, 70, 72, 74, 70, 74];
-    Object.assign(this, { a, sd, i, role, pos: pos || role, x, z, vx: 0, vz: 0, v: 0, ax: 0, az: 0, yaw: sd ? -Math.PI / 2 : Math.PI / 2, tx: x, tz: z, vm: 2, go: false, slack: 1.2, st: 'std', old: null, fw: 1, stT: 9, ph: hash(a.name + i) % 97 / 97, fl: 0, one: null, idle: 'idle', idle0: 'idle', iw: 1, face: null, k: a.k, seed: hash(a.name) % 997, burst: 0, bx: 0, bz: 0, skt: 0, su: 0, sv: 0, t: 0, arr: null, syn: null, foot: 1, slow: 0 });
+    Object.assign(this, { a, sd, i, role, pos: pos || role, x, z, vx: 0, vz: 0, v: 0, ax: 0, az: 0, yaw: sd ? -Math.PI / 2 : Math.PI / 2, tx: x, tz: z, vm: 2, go: false, slack: 1.2, st: 'std', old: null, fw: 1, stT: 9, ph: hash(a.name + i) % 97 / 97, fl: 0, fs: 0, calm: 0, one: null, idle: 'idle', idle0: 'idle', iw: 1, face: null, k: a.k, seed: hash(a.name) % 997, burst: 0, bx: 0, bz: 0, skt: 0, su: 0, sv: 0, t: 0, arr: null, syn: null, foot: 1, slow: 0 });
     const f = (o.feet || {})[a.name] || [/^(LB|LWB|LM)$/.test(this.pos) ? 'Left' : 'Right', 3, 3]; this.dom = f[0] === 'Left' ? 0 : 1; this.weak = lerp(.62, .06, clamp((f[1] - 1) / 4)); this.skill = f[2]; this.top = lerp(7.3, 8.9, clamp((at[0] - 55) / 40)); this.dri = clamp((at[3] - 50) / 45); this.pas = clamp((at[2] - 50) / 45); this.def = clamp((at[4] - 40) / 52); this.A = newPose(); this.C = newPose(); this.D = newPose(); this.O = newPose(); this.adopt(a);
   }
   adopt(a) { this.a = a; this.k = a.k; a.tr = { seg: [], at: () => this.pose(), rootAt: () => ({ x: this.x, z: this.z, yaw: this.yaw, v: this.v }) }; a.looks = [{ t0: -1, to: () => this.gz, w: .85, T: .16 }]; a.effort = .55; a.body.fresh = true; }
-  set(x, z, yaw, v = 0) { this.x = this.tx = x; this.z = this.tz = z; if (yaw != null) this.yaw = yaw; this.v = v; this.vx = Math.sin(this.yaw) * v; this.vz = Math.cos(this.yaw) * v; this.ax = this.az = 0; this.go = v > 0; this.one = this.arr = this.syn = null; this.st = 'std'; this.fw = 1; this.fl = v > 2.4 ? 3.2 : 0; this.slow = this.burst = 0; this.a.acts.length = 0; this.a.body.fresh = true; }
+  set(x, z, yaw, v = 0) { this.x = this.tx = x; this.z = this.tz = z; if (yaw != null) this.yaw = yaw; this.v = v; this.vx = Math.sin(this.yaw) * v; this.vz = Math.cos(this.yaw) * v; this.ax = this.az = 0; this.go = v > 0; this.one = this.arr = this.syn = null; this.st = 'std'; this.fw = 1; this.fl = this.fs = v > 2.4 ? 3.2 : 0; this.slow = this.burst = 0; this.a.acts.length = 0; this.a.body.fresh = true; }
   get busy() { return !!(this.one && !this.one.out); }
   // can he be at x, z with speed vx, vz in T seconds? 1: with everything he has, below 1: easily
   effort(x, z, vx, vz, T) { const T2 = T * T, dx = x - this.x, dz = z - this.z, a = hyp(6 * dx - T * (4 * this.vx + 2 * vx), 6 * dz - T * (4 * this.vz + 2 * vz)) / T2, b = hyp(6 * dx - T * (2 * this.vx + 4 * vx), 6 * dz - T * (2 * this.vz + 4 * vz)) / T2, w = hyp(1.5 * dx / T - (this.vx + vx) / 4, 1.5 * dz / T - (this.vz + vz) / 4); return Math.max(a / 6.6, b / 7.2, w / this.top) + (this.slow > this.t ? .5 : 0); }
-  halt() { if (this.busy) { this.one.out = this.t; this.st = 'std'; this.fw = 1; this.stT = 9; this.fl = this.v > 1.6 ? 3.2 : 0; if (this.one.ph != null) this.ph = this.one.ph; } }
-  style(n) { if (n === this.st) return; if (this.stT < .28) return; this.old = this.st; this.ofl = this.fl; this.st = n; this.fw = 0; this.stT = 0; }
+  halt() { if (this.busy) this.free(this.one.from + (this.t - this.one.t0) * this.one.rate); }
+  // the recording lets go of him: he goes on with the step that is nearest to where his legs are now
+  free(T) { const q = this.one; q.out = this.t; this.st = 'std'; this.fw = 1; this.stT = 9; this.fl = this.v > 1.6 ? 3.2 : 0; this.fs = this.fl; sample(q.c, Math.min(T, q.to), gp, q.m); this.ph = nearPh(gp, Math.max(.6, this.v), 'std', this.fs); }
+  style(n) { if (n === this.st) return; if (this.stT < .28) return; this.old = this.st; this.ofl = this.fs; this.st = n; this.fw = 0; this.stT = 0; }
   // a recorded action takes over from exactly where he is, at the speed he has: the difference to the recording fades away on the first steps
   play(name, o = {}) {
     const c = clip(name), from = o.from || 0, m = !!o.mirror, k = this.k; sample(c, from, gp, m); gp.x *= o.sx || 1; const f = 2 * Math.atan2(gp.q[1], gp.q[3]), yaw = o.at ? o.at.yaw : o.yaw != null ? o.yaw : wrapA(this.yaw - f), cy = Math.cos(yaw), sy = Math.sin(yaw), wx = (gp.x * cy + gp.z * sy) * k, wz = (-gp.x * sy + gp.z * cy) * k;
@@ -41,7 +43,7 @@ export class Runner {
   move(dt, ball, t) {
     this.t = t; if (dt <= 0) return; this.stT += dt; this.fw = Math.min(1, this.fw + dt / .22); this.iw = Math.min(1, this.iw + dt / .5);
     if (this.busy) { // the recording leads
-      const q = this.one, T = q.from + (t - q.t0) * q.rate, r = this.rootOne(Math.min(T, q.to), t); this.vx = (r[0] - this.x) / dt; this.vz = (r[1] - this.z) / dt; const v = hyp(this.vx, this.vz), m = 8.4; if (v > m) { this.vx *= m / v; this.vz *= m / v; } this.v = Math.min(v, m); this.x = r[0]; this.z = r[1]; this.yaw = r[2]; this.ph += this.v * dt / 2.6; if (T >= q.to - q.fo * q.rate) { q.out = t; this.st = 'std'; this.fw = 1; this.fl = this.v > 1.6 ? 3.2 : 0; this.stT = 9; this.go = true; if (q.ph != null) this.ph = q.ph; } return;
+      const q = this.one, T = q.from + (t - q.t0) * q.rate, r = this.rootOne(Math.min(T, q.to), t); this.vx = (r[0] - this.x) / dt; this.vz = (r[1] - this.z) / dt; const v = hyp(this.vx, this.vz), m = 8.4; if (v > m) { this.vx *= m / v; this.vz *= m / v; } this.v = Math.min(v, m); this.x = r[0]; this.z = r[1]; this.yaw = r[2]; this.ph += this.v * dt / 2.6; if (T >= q.to - q.fo * q.rate) { this.go = true; this.free(T); } return;
     }
     if (this.one && t - this.one.out > this.one.fo) this.one = null;
     const A = this.arr && this.arr.t > t ? this.arr : this.arr = null; let ax, az, w;
@@ -49,23 +51,23 @@ export class Runner {
     else {
       const dx = this.tx - this.x, dz = this.tz - this.z, d = hyp(dx, dz); if (!this.go && d > this.slack) this.go = true; else if (this.go && d < .30 && this.v < 1.2) this.go = false;
       // speed he would like: never faster than he can still brake from
-      w = this.go ? Math.min(this.vm, Math.sqrt(2 * 4.4 * Math.max(0, d - .12)) + (this.through ? this.vm * .7 : 0)) : 0; const ux = d > 1e-3 ? dx / d : 0, uz = d > 1e-3 ? dz / d : 0; ax = (ux * w - this.vx) / .26; az = (uz * w - this.vz) / .26; const al = hyp(ax, az), up = ax * this.vx + az * this.vz > 0, mx = (up ? lerp(5.6, 2.6, clamp(this.v / 8.4)) : 7.4) * (this.slow > t ? .35 : 1); if (al > mx) { ax *= mx / al; az *= mx / al; } // slow: sent the wrong way, his weight is on the wrong foot
+      w = this.go ? Math.min(this.vm, Math.sqrt(2 * 4.4 * Math.max(0, d - .12)) + (this.through ? this.vm * .7 : 0)) : 0; const ux = d > 1e-3 ? dx / d : 0, uz = d > 1e-3 ? dz / d : 0; ax = (ux * w - this.vx) / .26; az = (uz * w - this.vz) / .26; const al = hyp(ax, az), up = ax * this.vx + az * this.vz > 0, mx = (up ? lerp(5.0, 2.6, clamp(this.v / 8.4)) * lerp(.46, 1, ss(2.2, 7.0, w)) : lerp(4.6, 7.4, ss(2.0, 6.0, this.v))) * (this.slow > t ? .35 : 1); if (al > mx) { ax *= mx / al; az *= mx / al; } // slow: sent the wrong way, his weight is on the wrong foot
     }
     this.vx += ax * dt; this.vz += az * dt; { const v = hyp(this.vx, this.vz); if (v > this.top) { this.vx *= this.top / v; this.vz *= this.top / v; } } this.x += this.vx * dt; this.z += this.vz * dt; const v = this.v = hyp(this.vx, this.vz), kf = 1 - Math.exp(-dt / .12); this.ax += (ax - this.ax) * kf; this.az += (az - this.az) * kf;
     // which way the chest points, and with that which steps he takes
     const vy = v > .12 ? Math.atan2(this.vx, this.vz) : this.yaw, by = this.face != null ? this.face : Math.atan2(ball[0] - this.x, ball[2] - this.z); let fy = vy, st = 'std';
     if (v < .25) { fy = by; st = this.st; } else if (v < 2.6 && w < 3.1 && !this.lead) { const r = Math.abs(wrapA(by - vy)); if (r > 2.25) { st = 'back'; fy = vy + Math.PI; } else if (r > 1.05) { const R = Math.abs(wrapA(by - vy - Math.PI / 2)) < Math.abs(wrapA(by - vy + Math.PI / 2)); st = R ? 'side' : 'sideL'; fy = vy + (R ? 1 : -1) * Math.PI / 2; } } else if (this.face != null && this.lead) fy = vy + clamp(wrapA(this.face - vy), -.9, .9);
     this.style(st); if (this.st === 'back' && v > .25) fy = vy + Math.PI; else if (this.st === 'side' && v > .25) fy = vy + Math.PI / 2; else if (this.st === 'sideL' && v > .25) fy = vy - Math.PI / 2; const e = wrapA(fy - this.yaw), mr = lerp(7.4, 4.4, clamp(v / 7)) * dt; this.yaw = wrapA(this.yaw + clamp(e * (1 - Math.exp(-dt / .10)), -mr, mr));
-    if (this.st === 'std') { if (v > 2.9 || !A && w > 3.0) this.fl = 3.2; else if (v < .4) this.fl = 0; } let dp = v * dt / (this.stride(this.st) * this.k); const S = this.syn; if (S) { const T = S.t - t; if (T <= dt) this.syn = null; else { let d = S.ph - this.ph - v * T / (this.stride(this.st) * this.k); d -= Math.round(d); dp += clamp(d / T, -.8, .8) * dt; } } this.ph += Math.max(0, dp); // steps a little longer or shorter, so that the right foot arrives at the right moment
+    if (this.st === 'std') { if (v > 2.9 || !A && w > 3.0) this.fl = 3.2; else if (v < .4) this.fl = 0; } this.fs = this.fl > this.fs ? Math.min(this.fl, Math.max(this.fs, Math.min(v, this.fl)) + dt * 9) : Math.max(this.fl, this.fs - dt * 7); let dp = v * dt / (this.stride(this.st) * this.k); const S = this.syn; if (S) { const T = S.t - t; if (T <= dt) this.syn = null; else { let d = S.ph - this.ph - v * T / (this.stride(this.st) * this.k); d -= Math.round(d); dp += clamp(d / T, -.8, .8) * dt; } } this.ph += Math.max(0, dp); // steps a little longer or shorter, so that the right foot arrives at the right moment
   }
-  stride(st) { return SOLO[st] ? clip(SOLO[st][0]).s : strideAt(Math.max(.05, this.v), 'std', this.fl); }
+  stride(st) { return SOLO[st] ? clip(SOLO[st][0]).s : strideAt(Math.max(.05, this.v), 'std', this.fs); }
   strideOf(v) { return strideAt(Math.max(.05, v), 'std', v > 2.4 ? 3.2 : 0) * this.k; }
   steps(st, fl, o) { const S = SOLO[st]; if (S) { const c = clip(S[0]); sample(c, this.ph * c.dur, o, !!S[1]); return o; } return gait(Math.max(.05, this.v), this.ph, 'std', o, fl); }
   rest(n) { if (n === this.idle || this.iw < 1) return; this.idle0 = this.idle; this.idle = n; this.iw = 0; }
   pose() {
     const o = this.O, wi = 1 - ss(.10, .55, this.v), q = this.one, x = this.x, z = this.z, yaw = this.yaw, wq = q ? q.out ? 1 - s5(0, 1, (this.t - q.out) / q.fo) : s5(0, 1, (this.t - q.t0) / q.fi) : 0;
     if (wq < .999) {
-      if (wi < .999) { this.steps(this.st, this.fl, o); if (this.fw < .999 && this.old) { this.steps(this.old, this.ofl, this.C); blend(o, this.C, o, ss(0, 1, this.fw)); } }
+      if (wi < .999) { this.steps(this.st, this.fs, o); if (this.fw < .999 && this.old) { this.steps(this.old, this.ofl, this.C); blend(o, this.C, o, ss(0, 1, this.fw)); } }
       if (wi > .001) { const D = this.D, s = this.seed * .31; let c = clip(this.idle); sample(c, this.t + s, D); if (this.iw < .999) { c = clip(this.idle0); sample(c, this.t + s, this.C); blend(D, this.C, D, ss(0, 1, this.iw)); } blend(o, o, D, wi); if (wi >= .999) blend(o, D, D, 0); }
       put(o, x, z, yaw, this.k); const al = hyp(this.ax, this.az), fw = this.st === 'std' ? .020 * Math.max(0, this.v - 3) : 0; const lx = this.ax / 9.8 * .55 + Math.sin(yaw) * fw + this.bx, lz = this.az / 9.8 * .55 + Math.cos(yaw) * fw + this.bz, l = hyp(lx, lz); if ((al > .05 || hyp(this.bx, this.bz) > .01) && l > .003) { const m = Math.min(l, .36); qaxis(yq, 0, lz / l, 0, -lx / l, m); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); } o.plant = 1;
     }
@@ -102,7 +104,7 @@ export class Live {
   kickoff(sd) {
     this.clear(); const s = sd ? 1 : -1; this.poss = sd; this.bp = [52.5, RB, 34]; this.bv = [0, 0, 0]; this.path = still(this.bp.slice()); this.mind.reset(sd); const T = this.L.T2;
     for (const r of this.all()) { const q = T[r.sd][r.i], u = Math.min(51, 6 + (r.sd ? PW - q.bx : q.bx) * .84); let x = r.sd ? PW - u : u, z = q.by; if (r.sd !== sd) { const dx = x - 52.5, dz = z - 34, d = hyp(dx, dz) || 1; if (d < 9.6) { x = 52.5 + dx / d * 9.8; z = 34 + dz / d * 9.8; } } r.set(x, z, Math.atan2(52.5 - x, 34 - z)); }
-    const m = this.on(sd).filter(r => r.role !== 'GK').sort((a, b) => (a.role === 'ATT' ? 0 : 20) - (b.role === 'ATT' ? 0 : 20) + hyp(a.x - 52.5, a.z - 34) - hyp(b.x - 52.5, b.z - 34)); if (!m[0]) return; m[0].set(52.5 - s * .30, 34.34, s > 0 ? Math.PI * .62 : -Math.PI * .62); this.own(m[0]); this.rest(m[0], .55); this.start = 1; this.snap(); this.think = .1;
+    const m = this.on(sd).filter(r => r.role !== 'GK').sort((a, b) => (a.role === 'ATT' ? 0 : 20) - (b.role === 'ATT' ? 0 : 20) + hyp(a.x - 52.5, a.z - 34) - hyp(b.x - 52.5, b.z - 34)); if (!m[0]) return; m[0].set(52.5 - s * .30, 34.34, s > 0 ? Math.PI * .62 : -Math.PI * .62); this.own(m[0]); this.rest(m[0], .55); this.start = 1; this.snap(); this.think = .1; for (const r of this.all()) { r.plan = [r.x, r.z, this.t + .3 + (r.seed % 83) / 83 * 1.3]; r.calm = this.t + 3 + (r.seed % 7) * .3; }
   }
   // the keeper has it in his hands
   keeper(g) { this.settle(g.sd, null, [g.sd ? PW - 7 : 7, 34 + clamp((g.z - 34) * .4, -3, 3)]); g.set(this.bp[0], this.bp[2], g.sd ? -Math.PI / 2 : Math.PI / 2); this.hold(g, 1.0); this.snap(); }

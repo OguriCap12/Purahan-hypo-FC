@@ -16,7 +16,7 @@ export class Mind {
   style(L) { this.L = L; [L.A, L.B].forEach((X, sd) => { const t = { ...TX0, ...(X && X.tx || {}) }; this.S[sd] = { ...t, bus: t.ment <= -2, low: t.ment <= -2 || t.ment < 0 && t.line < 0, long: t.pass + t.build, H: clamp(37 + 8 * t.line + 4 * t.ment + 3 * t.press, 20, 53), hunt: t.press > 0 ? 100 : t.press < 0 || t.ment < 0 && t.line < 0 ? 47 : 68 }; }); this.r = rng((L.r && L.r.seed || 1) ^ Math.imul((L.now | 0) + 1, 2654435761)); }
   on(sd) { return this.v.on(sd); }
   slot(r) { return this.v.L.T2[r.sd][r.i]; }
-  reset(sd) { for (const o of this.O) o.on = 0; this.pr = [null, null]; this.rob = null; this.poss = sd; this.turn = -9; this.last = null; this.v.poss = sd; for (const r of this.v.all()) { r.burst = 0; r.combo = null; r.cool = 0; r.lead = 0; } this.shape(); }
+  reset(sd) { for (const o of this.O) o.on = 0; this.pr = [null, null]; this.rob = null; this.poss = sd; this.turn = -9; this.last = null; this.v.poss = sd; for (const r of this.v.all()) { r.burst = 0; r.plan = null; r.combo = null; r.cool = 0; r.lead = 0; } this.shape(); }
 
   // ================================================================ what the match engine wants next
   // e: its next moment, left: seconds until then. The play is steered so that it leads there; ripe: the moment has come
@@ -224,7 +224,10 @@ export class Mind {
       }
       // nobody takes the place of a team-mate
       const R = F.filter(free), gap = att ? 7 : 4.4; for (let n = 0; n < 2; n++) for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j]; if (a === P || b === P) continue; const dx = b.tx - a.tx, dz = b.tz - a.tz, d = hyp(dx, dz) || .01; if (d < gap) { const s = (gap - d) / d * .5; a.tx -= dx * s; a.tz -= dz * s; b.tx += dx * s; b.tz += dz * s; } } if (att && v.car) for (const a of R) { const dx = a.tx - v.car.x, dz = a.tz - v.car.z, d = hyp(dx, dz) || .01; if (d < 6.5) { a.tx += dx / d * (6.5 - d); a.tz += dz / d * (6.5 - d); } }
-      for (const r of M) if (free(r)) { r.tx = clamp(r.tx, 1, PW - 1); r.tz = clamp(r.tz, 1.4, PH - 1.4); const d = hyp(r.tx - r.x, r.tz - r.z), away = db(r) > 34 ? .8 : 1; let vm = r.wv || (d < 2.6 ? 1.5 : d < 6 ? 3.2 : d < 13 ? 5.0 : 6.8) * away; if (r.role !== 'GK' && fresh < 3.6 && d > 4) vm = Math.max(vm, att && S.trans ? 7.6 : 6.6); vm = Math.min(vm, r.top); r.vm = r.vm > vm ? lerp(r.vm, vm, .35) : vm; }
+      for (const r of M) if (free(r)) { r.tx = clamp(r.tx, 1, PW - 1); r.tz = clamp(r.tz, 1.4, PH - 1.4);
+        // a new situation reaches everybody at his own moment: the nearest first, the others after a look round
+        const q = r.plan || (r.plan = [r.tx, r.tz, 0]); if (r !== P && r !== C && !(r.burst > t) && r.role !== 'GK' && hyp(r.tx - q[0], r.tz - q[1]) > 1.6) { if (!q[2]) q[2] = t + .05 + (.30 + .012 * Math.min(30, db(r))) * (noise(t * 3.1, r.seed) * .5 + .5); if (q[2] > t) { r.tx = q[0]; r.tz = q[1]; } } if (!(q[2] > t)) { q[0] = r.tx; q[1] = r.tz; q[2] = 0; }
+        const d = hyp(r.tx - r.x, r.tz - r.z), away = db(r) > 34 ? .8 : 1; let vm = r.wv || (d < 2.6 ? 1.5 : d < 6 ? 3.2 : d < 13 ? 5.0 : 6.8) * away; if (r.role !== 'GK' && fresh < 3.6 && d > 4) vm = Math.max(vm, att && S.trans ? 7.6 : 6.6); vm = Math.min(vm * (.88 + (r.seed % 89) / 89 * .24), r.top); if (r.calm > t) vm = Math.min(vm, 1.7 + (r.seed % 61) / 61 * 2); r.vm = r.vm > vm ? lerp(r.vm, vm, .35) : vm; }
     }
     for (const r of v.off) { if (r.role === 'ref') { const s = ps ? 1 : -1; r.tx = clamp(bx + s * 9 + fbm(t * .2, 7) * 3, 10, 95); r.tz = clamp(bz + (bz > 34 ? -8 : 8), 8, 60); const d = hyp(r.tx - r.x, r.tz - r.z); r.vm = d < 4 ? 1.6 : d < 10 ? 3.6 : 6.2; r.slack = 2.2; } else if (r.role === 'la' || r.role === 'lb') { const A = r.role === 'la', u = this.on(A ? 1 : 0).map(q => A ? q.x : PW - q.x).sort((a, b) => b - a), x = clamp(Math.max(u[1] || 70, A ? bx : PW - bx), 53, 104); r.tx = A ? x : PW - x; r.tz = A ? 69.0 : -1.0; r.vm = Math.abs(r.tx - r.x) > 3 ? 5.6 : 1.9; r.slack = .5; r.face = A ? Math.PI : 0; } }
   }
