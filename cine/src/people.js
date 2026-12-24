@@ -150,7 +150,7 @@ function identity(S, sp) {
 // inside the mouth it gets dark quickly: shade by depth, the lower row and the tongue more than the upper row
 function inMouth(S, p, low) { const N = p.N.slice(), n = N.length / 4; let z1 = -9; for (let i = 0; i < n; i++) z1 = Math.max(z1, p.P[i * 3 + 2]); for (let i = 0; i < n; i++) { const d = clamp((p.P[i * 3 + 2] - z1 + .030) / .028); N[i * 4 + 3] = 127 * d * d * (3 - 2 * d) * (low ? low[i] ? .80 : 1 : .60); } return N; }
 const bindMove = (S, n, D, P) => { const a = S.m.get(n + '.a'), b = S.m.get(n + '.b'), c = a.length / 3; for (let i = 0; i < c; i++) { const w0 = b[i * 2] / 16000, w1 = b[i * 2 + 1] / 16000, w2 = 1 - w0 - w1; for (let k = 0; k < 3; k++) P[i * 3 + k] += D[a[i * 3] * 3 + k] * w0 + D[a[i * 3 + 1] * 3 + k] * w1 + D[a[i * 3 + 2] * 3 + k] * w2; } return P; };
-const tex = (m, st) => st && m.htex && m.htex[st] || st; // several styles share one picture of strands
+const tex = (m, st) => grown(st) ? '' : st && m.htex && m.htex[st] || st; // several styles share one picture of strands
 // glue several pieces into one mesh so a player costs few draw calls
 function merge(list) {
   let nv = 0, ni = 0; for (const p of list) { nv += p.P.length / 3; ni += p.I.length; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), A = new Uint8Array(nv), U = new Uint16Array(nv * 2), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), M = new Float32Array(nv), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, q = 0;
