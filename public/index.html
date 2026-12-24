@@ -1504,7 +1504,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=9e2497ab0c';
+CINE.url='./cine/cine.js?v=60a23e8491';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
