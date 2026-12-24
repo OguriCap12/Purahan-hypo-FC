@@ -1,5 +1,5 @@
 // Turns a blended pose into a living body: planted feet, arms that reach, eyes that look, fingers, cloth and hair that swing.
-import { qmul, qmulInvA, qrot, qirot, qnorm, qaxis, qnlerp, qswing, clamp, lerp, fbm, D2R, ss } from './math.js';
+import { qmul, qmulInvA, qrot, qirot, qnorm, qaxis, qnlerp, qswing, clamp, lerp, wrapA, fbm, D2R, ss } from './math.js';
 export const PAR = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
 export const B = { pelvis: 0, spine1: 1, spine2: 2, chest: 3, neck: 4, head: 5, clavL: 6, armL: 7, foreL: 8, handL: 9, clavR: 10, armR: 11, foreR: 12, handR: 13, thighL: 14, calfL: 15, footL: 16, toeL: 17, thighR: 18, calfR: 19, footR: 20, toeR: 21 };
 const KID = PAR.map((_, b) => { const o = []; for (let i = b; i < 22; i++) { let p = i; while (p > b) p = PAR[p]; if (p === b) o.push(i); } return o; });
@@ -7,6 +7,40 @@ export const SOLE = .021;                                                       
 // finger shapes: [thumb,index,middle,ring,pinky] x [knuckle,middle,tip] in degrees, then sideways spread
 export const FING = { rest: [[8, 8, 8], [14, 20, 12], [18, 24, 14], [22, 28, 16], [26, 30, 18], 0], open: [[-6, 0, 0], [2, 4, 2], [2, 4, 2], [3, 5, 3], [5, 6, 4], 5], spread: [[-18, -4, 0], [-4, 2, 2], [-4, 2, 2], [-3, 3, 2], [-2, 4, 3], 11], fist: [[34, 34, 30], [74, 88, 52], [78, 92, 54], [80, 94, 54], [80, 92, 52], 0], point: [[30, 40, 30], [2, 4, 2], [74, 90, 50], [78, 92, 52], [78, 90, 50], 0], flat: [[4, 6, 4], [3, 3, 2], [3, 3, 2], [3, 3, 2], [4, 4, 2], 0], cup: [[10, 14, 10], [24, 26, 16], [26, 28, 16], [28, 30, 18], [30, 32, 18], 1], grip: [[26, 24, 20], [46, 52, 30], [48, 54, 30], [50, 56, 30], [52, 56, 30], 2], pinch: [[24, 30, 22], [48, 52, 26], [40, 60, 40], [52, 70, 44], [60, 72, 44], 0], ball: [[-4, 10, 8], [12, 22, 14], [12, 24, 14], [14, 24, 16], [18, 26, 16], 9], w3: [[36, 46, 30], [4, 6, 4], [4, 6, 4], [6, 8, 4], [70, 84, 48], 4], four: [[34, 48, 34], [2, 4, 2], [2, 4, 2], [2, 4, 2], [3, 5, 2], 6] };
 const v = new Float32Array(12), q = new Float32Array(16);
+// ---- follow-through. The hips do what the story says; chest, arms and hands answer later, overshoot and settle, and the legs give when he brakes.
+// One state per 1/60 s, stepped from the start of the story and kept: the same moment always looks the same, whichever frames were drawn before it.
+// state: 0,1 place 2,3 speed 4,5 push (m/s2) 6 heading 7,8 heading of the chest (two stages) 9,10 of the arms 11-14 tilt of the chest 15-18 of the arms 19-22 of forearms and hands 23,24 knees give 25,26 arms out 27,28 heading of the hands 29 how far he will have turned in .16 s
+const NF = 30, HF = 1 / 60;
+function flowStep(o, i, r, dyaw, w, h) {
+  let vx = (r.x - o[i]) / h, vz = (r.z - o[i + 1]) / h; o[i] = r.x; o[i + 1] = r.z; if (vx * vx + vz * vz > 200) { vx = o[i + 2]; vz = o[i + 3]; } // a cut, not a movement
+  const k1 = 1 - Math.exp(-h / .034), k2 = 1 - Math.exp(-h / .030), fx = o[i + 2] + (vx - o[i + 2]) * k1, fz = o[i + 3] + (vz - o[i + 3]) * k1; let ax = (fx - o[i + 2]) / h * w, az = (fz - o[i + 3]) / h * w; const l = Math.hypot(ax, az); if (l > 9) { ax *= 9 / l; az *= 9 / l; } o[i + 2] = fx; o[i + 3] = fz; ax = o[i + 4] += (ax - o[i + 4]) * k2; az = o[i + 5] += (az - o[i + 5]) * k2;
+  const y = o[i + 6] += dyaw * w, kc = 1 - Math.exp(-h / .036); o[i + 7] += (y - o[i + 7]) * kc; o[i + 8] += (o[i + 7] - o[i + 8]) * kc; const sp = (p, u, om, z) => { o[p + 1] += (om * om * (u - o[p]) - 2 * z * om * o[p + 1]) * h; o[p] += o[p + 1] * h; }; sp(i + 9, o[i + 8], 15, .60); sp(i + 27, o[i + 9], 17, .5);
+  const lx = ax * .058, lz = az * .058, tl = (p, x, z, om, ze) => { o[p + 2] += (om * om * (x - o[p]) - 2 * ze * om * o[p + 2]) * h; o[p + 3] += (om * om * (z - o[p + 1]) - 2 * ze * om * o[p + 3]) * h; o[p] += o[p + 2] * h; o[p + 1] += o[p + 3] * h; }; tl(i + 11, lx, lz, 15.5, .58); tl(i + 15, o[i + 11], o[i + 12], 13, .46); tl(i + 19, o[i + 15], o[i + 16], 15, .42);
+  const v = Math.hypot(fx, fz), a = Math.hypot(ax, az), al = v > .35 ? (ax * fx + az * fz) / v : a, sd = Math.sqrt(Math.max(0, a * a - al * al)), br = clamp(-al / 6.2), dr = clamp(al / 5.2) * (1 - .6 * ss(2, 6, v)), la = clamp(sd / 8.5) * ss(1, 3, v); sp(i + 23, .070 * br + .052 * dr + .045 * la, 17, .62); sp(i + 25, .85 * br + .25 * dr + .55 * la, 11, .50);
+}
+export class Flow {
+  constructor() { this.n = 0; this.i0 = 0; this.S = new Float32Array(NF * 240); this.o = new Float32Array(NF); this.live = null; }
+  // a story: any moment, in any order
+  at(tr, t) {
+    const i0 = Math.floor(clamp(tr.seg[0].t0, -1.5, 0) / HF), x = Math.max(t / HF, i0), i = Math.floor(x); if (!this.n) { this.i0 = i0; const r = tr.rootAt(this.i0 * HF), r2 = tr.rootAt((this.i0 + 1) * HF); this.S.fill(0, 0, NF); this.S[0] = r.x; this.S[1] = r.z; this.S[2] = (r2.x - r.x) / HF; this.S[3] = (r2.z - r.z) / HF; this.y = r.yaw; this.n = 1; }
+    while (this.i0 + this.n < i + 12) { const k = this.n; if ((k + 1) * NF > this.S.length) { const S = new Float32Array(this.S.length * 2); S.set(this.S); this.S = S; } const r = tr.rootAt((this.i0 + k) * HF); this.S.copyWithin(k * NF, (k - 1) * NF, k * NF); flowStep(this.S, k * NF, r, clamp(wrapA(r.yaw - this.y), -.25, .25), 1 - .7 * (r.rec || 0), HF); this.y = r.yaw; this.n++; }
+    const f = x - i, a = (i - this.i0) * NF, S = this.S, o = this.o; for (let k = 0; k < NF; k++) o[k] = S[a + k] + (S[a + NF + k] - S[a + k]) * f; o[29] = S[a + 9 * NF + 6] + (S[a + 10 * NF + 6] - S[a + 9 * NF + 6]) * f - o[6]; return o;
+  }
+  // ordinary play: time only runs forward
+  run(r, t) {
+    const o = this.o, L = this.live; if (!L || t < L.t || t - L.t > .25 || Math.hypot(r.x - L.x, r.z - L.z) > 2) { o.fill(0); o[0] = r.x; o[1] = r.z; o[2] = Math.sin(r.yaw) * (r.v || 0); o[3] = Math.cos(r.yaw) * (r.v || 0); this.live = { t, x: r.x, z: r.z, yaw: r.yaw }; return o; }
+    const dt = t - L.t; if (dt <= 0) return o; const n = Math.ceil(dt / .0175), h = dt / n, d = clamp(wrapA(r.yaw - L.yaw), -.5, .5) / n, w = 1 - .7 * (r.rec || 0), p = { x: 0, z: 0 }; for (let k = 1; k <= n; k++) { p.x = lerp(L.x, r.x, k / n); p.z = lerp(L.z, r.z, k / n); flowStep(o, 0, p, d, w, h); } L.t = t; L.x = r.x; L.z = r.z; L.yaw = r.yaw; o[29] += (clamp(d / h * w * .14, -.8, .8) - o[29]) * (1 - Math.exp(-dt / .06)); return o;
+  }
+}
+const RV = new Float32Array(66), tv = [0, 0], FOL = [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]; // small extra turns, one per bone, world axes
+const rv = (b, x, y, z) => { RV[b * 3] = x; RV[b * 3 + 1] = y; RV[b * 3 + 2] = z; }, cap = (x, m) => x / Math.sqrt(1 + (x / m) * (x / m)), tip = (x, z, m) => { const l = Math.hypot(x, z), k = l > 1e-6 ? cap(l, m) / l : 0; tv[0] = z * k; tv[1] = -x * k; };
+// chest, head, arms and hands out of the flow. yaw: which way he faces
+function follow(F, yaw, free) { // free: nothing to look at, so the head turns to where he is going before the body does
+  const cy = cap(F[8] - F[6], .62), hd = cap(F[29], .7) * free, ay = cap(F[9] - F[8], .55), hy = cap(F[27] - F[9], .6), out = F[25] * .62, s = Math.sin(yaw), c = Math.cos(yaw);
+  tip(F[11] - F[4] * .058, F[12] - F[5] * .058, .24); const cx = tv[0] * .85, cz = tv[1] * .85; rv(1, cx * .35, cy * .30, cz * .35); rv(2, cx * .35, cy * .32, cz * .35); rv(3, cx * .30, cy * .38, cz * .30); rv(4, -cx * .45, -cy * .5 + hd * .4, -cz * .45); rv(5, -cx * .45, -cy * .5 + hd * .6, -cz * .45);
+  tip(F[15] - F[11], F[16] - F[12], .55); const ax = tv[0] * 1.5, az = tv[1] * 1.5; rv(7, ax + s * out, ay, az + c * out); rv(11, ax - s * out, ay, az - c * out);
+  tip(F[19] - F[15], F[20] - F[16], .6); const fx = tv[0] * 1.5, fz = tv[1] * 1.5; rv(8, fx - s * out * .3, ay * .5 + hy * .5, fz - c * out * .3); rv(12, fx + s * out * .3, ay * .5 + hy * .5, fz + c * out * .3); rv(9, fx * .9, hy * .7, fz * .9); rv(13, fx * .9, hy * .7, fz * .9);
+}
 export class Body {
   constructor(per) {
     const S = this.S = per.S, H = S.head, s = this.k = per.scale; this.per = per; this.Q = new Float32Array(88); this.G = new Float32Array(63 * 4); this.P = new Float32Array(63 * 3); this.L = new Float32Array(22);
@@ -54,7 +88,7 @@ export class Body {
   // ---- everything for one frame. pose: {x,y,z,q,c:[left,right],plant}
   pose(p, t, A) {
     const { Q, P } = this, dt = clamp(t - this.last, 0, .1), jump = this.fresh || t < this.last - 1e-4 || t - this.last > .25; this.last = t; this.dt = dt; this.jump = jump; this.fresh = false;
-    Q.set(p.q.subarray(0, 4), 0); for (let b = 1; b < 22; b++) qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
+    Q.set(p.q.subarray(0, 4), 0); const F = A && A.flow; if (F) follow(F, A.yaw || 0, 1 - this.look.w); for (let b = 1; b < 22; b++) { qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); if (F && FOL[b]) { const x = RV[b * 3] / 2, y = RV[b * 3 + 1] / 2, z = RV[b * 3 + 2] / 2; q[0] = x; q[1] = y; q[2] = z; q[3] = Math.sqrt(Math.max(.2, 1 - x * x - y * y - z * z)); qmul(q, 4, q, 0, Q, b * 4); qnorm(q, 4); Q.set(q.subarray(4, 8), b * 4); } } this.give = F ? F[23] * (p.plant == null ? 1 : p.plant) : 0; P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
     if (A && A.before) A.before(this, t);
     this.breathe(t, A ? A.breath || .5 : .5); this.gaze(t, dt, jump, A); this.feet(p, dt, jump);
     if (A && A.hands) A.hands(this, t, dt); if (A && A.after) A.after(this, t);
@@ -63,9 +97,10 @@ export class Body {
   gaze(t, dt, jump, A) {
     const L = this.look, tg = A && A.look, w = tg ? A.lookW == null ? 1 : A.lookW : 0; let y = 0, p = 0; const { Q, P } = this;
     if (tg) { const hx = P[15], hy = P[16] + .09 * this.k, hz = P[17]; qirot(v, 0, Q, 12, tg[0] - hx, tg[1] - hy, tg[2] - hz); y = Math.atan2(v[0], v[2]); p = Math.atan2(v[1], Math.hypot(v[0], v[2])); if (Math.abs(y) > 2.2) y = Math.sign(L.y || y) * 1.2; }
-    const kf = jump ? 1 : 1 - Math.exp(-dt / (A && A.lookT || .13)), ke = jump ? 1 : 1 - Math.exp(-dt / .035); L.w += (w - L.w) * (jump ? 1 : 1 - Math.exp(-dt / .18)); L.y += (y - L.y) * kf; L.p += (p - L.p) * kf; L.ty = y; L.tp = p;
+    if (!jump && L.d) { qirot(v, 0, Q, 12, L.d[0], L.d[1], L.d[2]); L.y = clamp(Math.atan2(v[0], v[2]), -1.5, 1.5); L.p = Math.atan2(v[1], Math.hypot(v[0], v[2])); }
+    const kf = jump ? 1 : 1 - Math.exp(-dt / (A && A.lookT || .13)), ke = jump ? 1 : 1 - Math.exp(-dt / .035); L.w += (w - L.w) * (jump ? 1 : 1 - Math.exp(-dt / .18)); L.y += (y - L.y) * kf; L.p += (p - L.p) * kf; L.ty = y; L.tp = p; { const c = Math.cos(L.p), d = L.d || (L.d = [0, 0, 0]); qrot(v, 0, Q, 12, Math.sin(L.y) * c, Math.sin(L.p), Math.cos(L.y) * c); d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; qrot(v, 0, Q, 12, 0, 0, 1); L.ce = Math.asin(clamp(v[1], -1, 1)); }
     if (L.w > .004) {
-      const hy = clamp(L.y, -1.35, 1.35) * .84, hp = clamp(L.p, -.95, .8) * .82, over = Math.max(0, Math.abs(L.y) - .6) * Math.sign(L.y) * .42 * L.w; if (Math.abs(over) > .002) { this.turnLocal(2, 0, 1, 0, clamp(over, -.5, .5) * .5); this.turnLocal(3, 0, 1, 0, clamp(over, -.5, .5) * .5); }
+      const hy = clamp(L.y, -1.35, 1.35) * .84, hp = clamp(Math.max(clamp(L.p, -.95, .95) * .82, -.56 - L.ce), -.95, .92), over = Math.max(0, Math.abs(L.y) - .6) * Math.sign(L.y) * .42 * L.w; if (Math.abs(over) > .002) { this.turnLocal(2, 0, 1, 0, clamp(over, -.5, .5) * .5); this.turnLocal(3, 0, 1, 0, clamp(over, -.5, .5) * .5); }
       // neck takes 40 %, head the rest; keep a little of the recorded tilt so it never looks mechanical
       const yy = hy - clamp(over, -.5, .5); qaxis(q, 0, 0, 1, 0, yy); qaxis(q, 4, 1, 0, 0, -hp); qmul(q, 8, q, 0, q, 4); const o = this.o4 || (this.o4 = new Float32Array(8)); qmul(o, 0, Q, 12, q, 8); qmulInvA(q, 0, Q, 20, o, 0); q[8] = q[9] = q[10] = 0; q[11] = 1; qnlerp(q, 12, q, 8, q, 0, L.w * .92); const hq = this.hq || (this.hq = new Float32Array(4)); qmul(hq, 0, Q, 20, q, 12); qnlerp(q, 0, Q, 16, hq, 0, L.w * .42); Q.set(q.subarray(0, 4), 16); Q.set(hq, 20); this.sub(4); Q.set(hq, 20); this.sub(5); }
     // eyes jump ahead of the head and make small darting moves
@@ -84,7 +119,7 @@ export class Body {
       let ty = P[f * 3 + 1] + F.up; if (low < 0) ty -= low; else if (w > .05 && low < .06) ty -= low * w * .9; const t = T[s]; t[0] = P[f * 3] + F.dx; t[1] = ty; t[2] = P[f * 3 + 2] + F.dz;
       const q0 = s ? 18 : 14, L = (this.L[q0 + 1] + this.L[q0 + 2]) * .9985, dh = Math.hypot(t[0] - P[q0 * 3], t[2] - P[q0 * 3 + 2]), mxh = t[1] + Math.sqrt(Math.max(.01, L * L - dh * dh)); if (w > .3) drop = Math.max(drop, (P[q0 * 3 + 1] - mxh) * w);
     }
-    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop, 0, .11) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); if (this.sink > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= this.sink;
+    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop, 0, .11) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); const low = this.sink + (this.give || 0); if (Math.abs(low) > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= low;
     for (let s = 0; s < 2; s++) { const f = s ? 20 : 16, t = T[s]; if (Math.abs(t[0] - P[f * 3]) + Math.abs(t[1] - P[f * 3 + 1]) + Math.abs(t[2] - P[f * 3 + 2]) > 1e-4) { q.set(Q.subarray(f * 4, f * 4 + 8), 8); this.leg(s, t[0], t[1], t[2]); Q.set(q.subarray(8, 16), f * 4); this.sub(f); Q.set(q.subarray(12, 16), (f + 1) * 4); this.sub(f + 1); } }
   }
   fingers(side, name, w = 1) { const s = typeof name === 'string' ? FING[name] : name, c = this.curl[side]; for (let f = 0; f < 5; f++) for (let k = 0; k < 3; k++) { const i = f * 3 + k; c[i] += (s[f][k] - c[i]) * w; } c[15] += (s[5] - c[15]) * w; }
