@@ -135,7 +135,7 @@ select option{background:var(--panel);color:var(--ink)}
 .club-b{display:flex;align-items:center;gap:10px;width:100%;min-height:68px;padding:8px 44px 8px 0;border:0;background:none;text-align:start}
 .club-b>.ic{flex:none;margin-left:-2px;transition:transform .2s var(--ease)}.club-b[aria-expanded=true]>.ic{transform:rotate(180deg)}
 .club-b:focus-visible{outline-color:currentColor;outline-offset:-5px}
-.club-k .kit{width:40px}
+.club-k .kit{width:42px;filter:drop-shadow(0 2px 3px rgba(4,8,14,.45))}
 .club-n{display:grid;gap:3px}
 .club .th{font:800 clamp(22px,6.3vw,27px)/1 var(--num)}
 .club .sub{color:inherit;font:500 13px/1.2 var(--txt)}@media (max-width:899px){.club .sub span{display:none}}
@@ -189,6 +189,8 @@ select option{background:var(--panel);color:var(--ink)}
 .hero-f div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}
 .hero-f dt{color:var(--st-mute);font-size:13px;line-height:1.1}
 .hero-f dd{margin:0;font:800 29px/1 var(--num)}.hero-f dd.g90{color:var(--st-gold)}
+/* the small stage: champions, and the manager's own page */
+.acc .hero-t p{margin:6px 0 0;color:inherit}.hero.s{height:264px}.hero.s .hero-k{width:236px;right:-18px;top:34px}.hero.s .hero-t{bottom:16px}.hero.s h2 b{font-size:clamp(32px,10.4vw,44px)}.hero.s h2 span{font-size:23px}
 .go2{margin-top:16px}.go2 p{margin-top:8px;color:var(--mute);font-size:14px;text-align:center}
 .hs{margin-top:32px}
 .hs-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
@@ -494,8 +496,6 @@ h3+.sw-r{border-top:0}
 .ltab th:first-child,.ltab td:first-child{text-align:start;padding-left:0}
 .ltab .tc{display:flex;align-items:center;gap:9px}.ltab .tc i{width:12px;font-style:normal;color:var(--mute)}.ltab td:last-child b{font-weight:800;font-size:20px}
 .ltab tr.me td:first-child{box-shadow:inset 3px 0 0 var(--acc);padding-left:9px}
-.champ{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin-inline:calc(var(--gut)*-1);padding:18px var(--gut);background:linear-gradient(102deg,var(--fk) 9px,color-mix(in srgb,var(--fk) 18%,var(--panel)) 10px)}
-.champ .kit{width:76px;margin-left:10px}.champ b{display:block;font:800 32px/1 var(--num)}.champ span{color:var(--mute);font-size:14px}.champ .ic{width:36px;height:36px;color:var(--gold);stroke-width:1.5}
 .comp{margin-top:16px}.comp>.sub{margin-bottom:4px}
 .lgv{margin-inline:calc(var(--gut)*-1);padding-inline:calc(var(--gut) - 12px)}
 .lgs{margin-top:18px}.lgs h3{font-size:24px;margin-bottom:4px}
@@ -538,7 +538,7 @@ h3+.sw-r{border-top:0}
 @media (min-width:1200px){body.dockopen{padding-right:344px}#chatdock .dk-pan{width:330px}}
 
 /* ---------- 9. manager (account) ---------- */
-.acc{display:grid;gap:28px;max-width:980px;padding-top:20px}
+.acc{display:grid;gap:28px;max-width:980px}.acc>.panel:first-child{padding-top:20px}.acc .hero{margin-top:0}
 .acc .panel{padding:0;background:none;border-radius:0}.acc .panel+.panel{padding-top:28px;border-top:1px solid var(--line)}
 .acc h2{font-size:32px;margin-bottom:6px}.acc h3.ah{margin:26px 0 4px;font-size:22px}
 .acc p{max-width:60ch;margin:4px 0;color:var(--mute)}.acc p b{color:var(--ink)}
@@ -547,13 +547,14 @@ h3+.sw-r{border-top:0}
 .acc form .pbtn{margin-top:2px}
 .acc .msg{margin-top:12px}.acc .msg.err{color:var(--bad)}.acc .msg.ok{color:var(--good)}
 .myclubs{margin-top:6px}
-.myclubs li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:64px;padding:8px 0;border-top:1px solid var(--line)}
-.myclubs li>b{flex:1 1 9em;font:700 20px/1.1 var(--num)}.myclubs li>span:not(.tag){flex:1 1 9em}.myclubs li>span b{color:var(--ink);font:700 19px/1.1 var(--num)}
-.myclubs li small{display:block;color:var(--mute);font-size:13px}.myclubs li.rv{color:var(--mute)}
-.myclubs a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.myclubs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:72px;padding:6px 0;border-top:1px solid var(--line)}
+.myclubs .kit{width:40px}.myclubs b{display:block;color:var(--ink);font:700 20px/1.1 var(--num)}.myclubs.adm li{grid-template-columns:minmax(0,1fr) auto}
+.myclubs small{display:block;margin-top:2px;color:var(--mute);font-size:13px}.myclubs li.rv b{color:var(--mute)}
+.myclubs a{display:inline-flex;align-items:center;min-height:32px;font-weight:700;font-size:14px}
 .acc .join{margin-top:12px;max-width:440px;display:flex}
 .acc .code-in{flex:1 1 120px;height:50px;text-transform:uppercase;letter-spacing:.12em;font:800 22px/1 var(--num);text-align:center}.acc .code-in::placeholder{letter-spacing:0;text-transform:none;font:500 16px/1 var(--txt)}
-@media (min-width:900px){.acc{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px}.acc .panel+.panel{padding:0 0 0 56px;border-top:0;border-left:1px solid var(--line)}.acc .panel:nth-child(3){grid-column:1/-1;padding:28px 0 0;border-left:0;border-top:1px solid var(--line)}
+@media (min-width:900px){.hero.s{height:320px}.hero.s .hero-k{width:320px;right:6%;top:36px}.hero.s .hero-t{left:36px;bottom:28px}.hero.s h2 b{font-size:64px}.hero.s h2 span{font-size:32px}
+  .acc{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px}.acc .panel+.panel{padding:0 0 0 56px;border-top:0;border-left:1px solid var(--line)}.acc .panel~.panel~.panel{grid-column:1/-1;padding:28px 0 0;border-left:0;border-top:1px solid var(--line)}
   .play{max-width:820px;margin-inline:auto}}
 
 /* ---------- 10. dialogs, short messages, footer ---------- */

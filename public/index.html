@@ -465,8 +465,8 @@ const kit=(id,gk)=>{const t=clubT(id),k=gk?teamGk(t):teamKit(t);return CLOTH.ok?
 const back=(id,gk,name,no)=>{const t=tintK(gk?teamGk(clubT(id)):teamKit(clubT(id))),w=String(name).toUpperCase();return CLOTH.ok?`<canvas class="back" width="620" height="523" data-bk="${esc([id,gk?1:0,no,name].join('|'))}"></canvas>`
   :`<svg class="back" viewBox="0 0 240 240" style="${t.vars}" aria-hidden="true"><use href="#back"/><text class="bn" x="120" y="66" text-anchor="middle" font-size="${Math.min(27,262/w.length).toFixed(1)}" fill="${t.on}">${esc(w)}</text><text class="bd" x="120" y="166" text-anchor="middle" fill="${t.on}">${no}</text></svg>`};
 const hang=cv=>{const [id,g,no,...n]=cv.dataset.bk.split('|'),k=g==='1'?teamGk(clubT(id)):teamKit(clubT(id)),W=Math.min(620,Math.max(240,Math.round((cv.clientWidth||190)*Math.min(2.500,devicePixelRatio||1)))),key=cv.dataset.bk+W+k.s;let b=CLOTH.big.get(key);if(!b){b=shirtCv(k,g==='1',W,n.join('|'),no);if(CLOTH.big.size>40)CLOTH.big.delete(CLOTH.big.keys().next().value);CLOTH.big.set(key,b)}cv.width=b.width;cv.height=b.height;cv.getContext('2d').drawImage(b,0,0)};
-const near=window.IntersectionObserver?new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){near.unobserve(e.target);hang(e.target)}},{rootMargin:'300px 420px'}):null;
-const dress=box=>box.querySelectorAll('canvas.back').forEach(c=>{if(c._on)return;c._on=1;near?near.observe(c):hang(c)});
+const seen=o=>window.IntersectionObserver?new IntersectionObserver((E,me)=>{for(const e of E)if(e.isIntersecting){me.unobserve(e.target);hang(e.target)}},o):{observe:hang},near=seen({rootMargin:'300px'}),nearCar=seen({root:$('car'),rootMargin:'0px 700px'});
+const dress=box=>box.querySelectorAll('canvas.back').forEach(c=>{if(c._on)return;c._on=1;(box.id==='car'?nearCar:near).observe(c)});
 {const im=new Image();im.onload=async()=>{try{await Promise.race([document.fonts.load('800 90px "Barlow Condensed"','HYPO 0123456789'),new Promise(r=>setTimeout(r,1200))])}catch(e){}
   try{const mk=f=>{const c=document.createElement('canvas');c.width=620;c.height=523;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);if(f){const d=x.getImageData(0,0,620,523);for(let i=0;i<d.data.length;i+=4){const v=f(d.data[i]);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0)}return c};
     CLOTH.cut=mk();CLOTH.mul=mk(v=>255*Math.min(1,v/186)**1.55);CLOTH.hi=mk(v=>Math.max(0,(v-186)/69)**1.2*118);CLOTH.ok=1;if(!cur)return;document.querySelectorAll('#teams button').forEach(b=>{b.firstElementChild.outerHTML=kit(b.dataset.id)});render();drawHome();if(!$('v-stats').hidden)drawCards();if(window.__ON)drawPlay();if(!$('v-account').hidden)drawAccount()}catch(e){console.warn('shirts stay drawn',e)}};im.src='ui/shirt.webp'}
@@ -553,15 +553,16 @@ function tap(k){if(!sel)sel=k;else if(sel===k)sel=null;else{swap(sel,k);sel=null
 // ---- sheets from below: team setup, and the picker for one player. One at a time; the pitch above them stays in use
 const wideUI=matchMedia('(min-width:900px)');let pane='',swTab='';
 const lift=(el,y)=>{if(wideUI.matches||!el)return;const top=innerHeight-el.offsetHeight,d=y-top;if(d>0)scrollBy({top:d,behavior:RM()?'auto':'smooth'})};
+const toTok=k=>{const t=document.querySelector(`.tok[data-k="${k}"]`);if(t)t.focus({preventScroll:true})};
 const setPane=p=>{if(p&&wideUI.matches){const e=document.querySelector(`.pane[data-p="${p}"]`);if(e)e.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});return}
   if(p&&sel){sel=null;render()}pane=p;const e=$('setup');e.classList.toggle('open',!!p);if(!p)return;e.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.dataset.p===p));e.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.pane===p));e.querySelector('.st-b').scrollTop=0;
   const on=e.querySelector('.pane.on .minis [aria-pressed=true]');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2;lift(e,Math.min(pitch.getBoundingClientRect().bottom,innerHeight*.98))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b){setPane(pane===b.dataset.pane&&!b.closest('#setup')?'':b.dataset.pane);return}
-  if(e.target.closest('#st-x'))setPane('');else if(e.target.closest('.sw-x')){sel=null;render()}else if((pane||sel)&&(e.target===pitch||e.target===$('turf'))){setPane('');if(sel){sel=null;render()}}
-  const r=e.target.closest('#swap [data-to]');if(r&&sel){swap(sel,r.dataset.to);sel=null;render();return}
+  if(e.target.closest('#st-x'))setPane('');else if(e.target.closest('.sw-x')){const k=sel;sel=null;render();if(!e.detail)toTok(k)}else if((pane||sel)&&(e.target===pitch||e.target===$('turf'))){setPane('');if(sel){sel=null;render()}}
+  const r=e.target.closest('#swap [data-to]');if(r&&sel){const k=sel;swap(sel,r.dataset.to);sel=null;render();if(!e.detail)toTok(k);return}
   const q=e.target.closest('#swap [data-swt]');if(q){swTab=q.dataset.swt;drawSwap()}
   const c=e.target.closest('#swap [data-cap]');if(c){st.cap=+c.dataset.cap;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel){const k=sel;sel=null;render();const t=document.querySelector(`.tok[data-k="${k}"]`);if(t)t.focus({preventScroll:true})}else if(pane)setPane('')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel){const k=sel;sel=null;render();toTok(k)}else if(pane)setPane('')});
 // pull a sheet down by its head to put it away
 {let g=null;const head='.sheet .grip,.sheet .st-h,.sheet .sw-h';document.addEventListener('touchstart',e=>{const h=!wideUI.matches&&e.target.closest&&e.target.closest(head);g=h?{s:h.closest('.sheet'),y:e.touches[0].clientY,d:0}:null},{passive:true});
   document.addEventListener('touchmove',e=>{if(!g)return;g.d=Math.max(0,e.touches[0].clientY-g.y);g.s.style.transition='none';g.s.style.transform=`translateY(${g.d}px)`},{passive:true});
@@ -582,7 +583,7 @@ function drawSwap(){const el=$('swap');if(!sel){el.classList.remove('open');swKe
   put(el,`<div class="grip" aria-hidden="true"></div><div class="sw-h">${pid==null?'<svg class="kit" viewBox="0 0 48 44" aria-hidden="true"><use href="#kit-o"/></svg>':kit(TM.id,pos==='GK'||(!xi&&PRO[pid][0]==='GK'))}<div><h2>${pid==null?'Empty place':full(pid)}</h2><p>${xi?FULL[pos]+(pid==null?'':d?`, out of position, ${OVR[pid]-r} less`:pid===CAP?', captain':''):'On the bench, '+own(pid)}</p></div><span class="r${d?' off':top90(r)}">${r}</span><button type="button" class="sw-x" aria-label="Close">${ic('x')}</button></div>${tabs}<div class="sw-b">${body}</div>`);
   el.setAttribute('aria-label',pid==null?'Fill this place':'Swap '+S[pid][0]);
   if(fresh){el.classList.add('open');const b=el.querySelector('.sw-b');if(b)b.scrollTop=0;const t=document.querySelector(`.tok[data-k="${k}"]`);if(t&&xi)lift(el,t.getBoundingClientRect().bottom+10)}}
-document.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t&&e.detail===0){tap(t.dataset.k);if(sel){const x=document.querySelector('#swap .sw-r,#swap .sw-x');if(x)x.focus({preventScroll:true})}}});
+document.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t&&e.detail===0){tap(t.dataset.k);if(sel){const x=document.querySelector('#swap .sw-r')||document.querySelector('#swap .sw-x');if(x)x.focus({preventScroll:true})}}});
 document.addEventListener('touchstart',e=>{if(e.target.closest('.tok'))e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(!drag)return;e.preventDefault();const t=e.touches[0];if(t)mv(t.clientX,t.clientY,34)},{passive:false});
 const under=(x,y)=>{const el=document.elementFromPoint(x,y);const t=el&&el.closest('.tok');return t&&t!==drag.t?t:null};
@@ -1765,6 +1766,7 @@ const nextUp=()=>{const l=LBY(),f=l&&myFx(),o=f&&f.b?(f.a===meId()?f.b:f.a):null
   if(l.status==='OPEN')return ['Open your lobby','#play',`${activeM().length} of ${l.max} clubs are in. The code is ${l.code}.`];
   if(l.status==='COMPLETED')return ['See the results','#play',FMT[l.format]+' finished.'];
   return ['STARTING','IN_MATCH'].includes(l.status)?['Go to the match','#play',v||'A match is on.']:f&&f.st==='pending'?['Get ready','#play',v]:['Open your lobby','#play','The other clubs are getting ready.']};
+const stage=(id,name,no,word,line,sub)=>`<section class="hero s" style="--acc:${tintOf(id).acc}"><div class="hero-k">${back(id,false,name,no)}</div><div class="hero-t"><h2><b>${escA(word)}</b>${line?`<span>${escA(line)}</span>`:''}</h2>${sub?`<p>${sub}</p>`:''}</div></section>`;
 let wantCard=null;
 const drawHome=()=>{if($('v-home').hidden||!cur)return;const t=clubT(cur),p=profile(cur),nos=shirtNos(t),no=q=>nos[q[7]||q[0]]||'',cap=t.players[p.cap]||t.players[0],i=t.name.indexOf(' '),[lab,href,say]=nextUp(),best=t.players.map((q,k)=>[q,k]).sort((a,b)=>b[0][1]-a[0][1]).slice(0,3);
   if(put($('hm'),`<section class="hero"><div class="hero-k">${cap?back(cur,cap[2]==='GK',cap[0],no(cap)):kit(cur)}</div>
@@ -1829,6 +1831,7 @@ const applyLock=()=>{const v=$('v-lineup');if(!v)return;const L=lockedNow();v.in
   if(!v.dataset.lk){v.dataset.lk=1;for(const ev of ['pointerdown','pointerup','mousedown','touchstart','click','dblclick','keydown','dragstart'])v.addEventListener(ev,e=>{if(lockedNow()){e.preventDefault();e.stopImmediatePropagation()}},{capture:true,passive:false})}};
 const cloudStatus=()=>{applyLock();const el=$('cloudst');if(!el)return;const id=cur;let t='';
   if(!id||document.body.dataset.v!=='lineup'){el.hidden=true;return}
+  if(CLOUD.off){el.textContent='Not connected. Your changes stay on this device.';el.hidden=false;return}
   if(!CLOUD.cfg||!CLOUD.ready){el.textContent='Checking who manages this club…';el.hidden=false;return}
   if(CLOUD.me&&CLOUD.me.club===id)t=CLOUD.st==='saving'?'Saving…':CLOUD.st==='err'?'<b>Not saved online yet.</b> It is safe on this device and goes up with your next change.':'<b>Your club.</b> Every change is saved online.';
   else if(CLOUD.acct&&CLOUD.acct.clubs.includes(id))t='You manage this club too. <a href="#account">Switch to it</a>';
@@ -1868,8 +1871,8 @@ function drawAccount(){const box=$('acct');if(!box)return;paintNow();const at=CL
   const A=CLOUD.acct;
   if(!A){box.innerHTML=`<div class="panel"><h2>Log in</h2><p>One account for all your phones and computers. Your clubs come with you.</p>${userForm('f-login','Log in',false)}${msg}</div>
     <div class="panel"><h2>New here?</h2><p>Pick a username and a password. No email needed. Then type your club’s Manager Access Code once. Ask Atharv for it.</p>${userForm('f-signup','Create account',true)}${by('f-signup')}</div>`;return}
-  const me=CLOUD.me&&CLOUD.me.club,clubs=A.clubs.map(id=>`<li>${kit(id)}<b>${escA(clubName(id))}</b>${id===me?'<span class="tag rdy">Managing here</span>':`<button class="pbtn sm" data-mclub="${escA(id)}">Manage on this device</button>`}<a href="#${escA(id)}">Line-up</a></li>`).join('');
-  box.innerHTML=`<div class="panel"><h2>${A.username?escA(A.username):'This device'}</h2>
+  const me=CLOUD.me&&CLOUD.me.club,clubs=A.clubs.map(id=>`<li>${kit(id)}<span><b>${escA(clubName(id))}</b><a href="#${escA(id)}">Line-up</a></span>${id===me?'<span class="tag rdy">Managing here</span>':`<button type="button" class="pbtn sm" data-mclub="${escA(id)}">Manage here</button>`}</li>`).join('');
+  box.innerHTML=`${me?stage(me,'Manager','',A.username||'Manager',clubName(me),'You run this club on this device.'):''}<div class="panel">${me?'<h2 class="vh">Your account</h2>':`<h2>${A.username?escA(A.username):'This device'}</h2>`}
       ${A.username?'<p>You are logged in. Your clubs work on every device where you log in.</p>'
         :`<p>This device was verified with a club code but has no username yet. Choose one to log in on your other devices without the code.</p>${userForm('f-signup','Save username and password',true)}${by('f-signup')}`}
       ${clubs?`<h3 class="ah">Your clubs</h3><ul class="myclubs">${clubs}</ul>`:'<p><b>Type your club’s Manager Access Code below.</b> You only do this once.</p>'}
@@ -1880,7 +1883,7 @@ function drawAccount(){const box=$('acct');if(!box)return;paintNow();const at=CL
       :`<p>Create a match and send the code to a friend, or join with the code you got.</p><button class="pbtn pri big wide" id="ac-create">Create a match</button><form id="ac-join" class="join"><input class="inp code-in" name="c" maxlength="8" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters"><button class="pbtn">Join</button></form>`}
       <details class="fold addc"${clubs&&!by('f-code')?'':' open'}><summary><b>${clubs?'Add another club':'Add your club'}</b></summary><form id="f-code"><label>Club<select name="c" required>${clubOpts(A.clubs.concat(A.removed),CLOUD.pick||cur)}</select></label><label>Manager Access Code<input class="inp" name="k" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HYPO-XXXX-XXXX-XXXX-XXXX" required></label><button class="pbtn wide" ${CLOUD.busy?'disabled':''}>Verify club</button></form>${by('f-code')}</details></div>
     ${A.admin?admHTML():''}`;
-  if(A.admin&&!CLOUD.adm)admLoad()}
+  dress(box);if(A.admin&&!CLOUD.adm)admLoad()}
 window.drawAccount=drawAccount;
 // administrator: which accounts manage which clubs; remove or restore an account's access
 const admHTML=()=>{const L=CLOUD.adm;if(!L)return '<div class="panel"><h2>Administrator</h2><p>Loading…</p></div>';
@@ -2202,10 +2205,10 @@ function drawPlay(){
     else if(key==='live')top=`<h2 class="pt">${l.status==='STARTING'?'Kick-off in a few seconds':'Match on now'}</h2>${ON.s.matches.map(m=>{const q=MF(m),mine=m.home===me||m.away===me;return `${fix(q.a,q.b)}<button type="button" class="pbtn big wide ${mine||ON.s.matches.length===1?'pri':''}" data-watch="${escA(m.id)}">${mine?'Go to your match':'Watch'}</button>`}).join('')}`;
     else if(key==='done'){const ch=champion(),f1=l.fixtures[0],m1=ON.s.matches.find(m=>m.home===f1.a&&m.away===f1.b),q=m1&&l.format==='single'?MF(m1):null,w=f1&&f1.w;
       top=l.format==='single'?`<h2 class="pt">Full time</h2>${f1&&f1.b?fix(q?q.a:{id:f1.a},q?q.b:{id:f1.b},f1.st==='done'?scoreOf(f1):'<b>v</b>','sc'):''}<p class="lead">${f1.st!=='done'&&w?escA(clubName(w))+' win without playing.':w===me?'You won. Well played.':w?escA(clubName(w))+' win.':'A draw.'}</p>`
-        :`<h2 class="pt">${l.format==='league'?'League winners':'Cup winners'}</h2>${ch?`<div class="champ" style="--fk:${escA(kitOf(ch))}">${kit(ch)}<div><b>${escA(clubName(ch))}</b><span>Manager ${escA(mgrOf(ch))}</span></div>${ic('cup')}</div>`:''}`;
+        :`<h2 class="pt">${l.format==='league'?'League winners':'Cup winners'}</h2>${ch?stage(ch,'Champions',1,clubName(ch).split(' ')[0],clubName(ch).split(' ').slice(1).join(' '),'Manager '+escA(mgrOf(ch))):''}`;
       if(l.format==='single')comp='';top+=`<div class="prow two">${l.host===me?'<button type="button" class="pbtn pri big" id="pl-again">Play again</button>':''}<button type="button" class="pbtn ${l.host===me?'':'pri '}big" id="pl-done">Done</button></div>`}
     else top=`<h2 class="pt">This lobby is closed</h2><button type="button" class="pbtn pri big wide" id="pl-done">Back to Play</button>`;
-    put($('pl-sum'),`${top}${comp?`<section class="comp"><p class="sub">${roundTxt(l)}, lobby ${escA(l.code)}</p>${comp}</section>`:''}${key==='done'||key==='closed'?'':'<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>'}`);
+    if(put($('pl-sum'),`${top}${comp?`<section class="comp"><p class="sub">${roundTxt(l)}, lobby ${escA(l.code)}</p>${comp}</section>`:''}${key==='done'||key==='closed'?'':'<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>'}`))dress($('pl-sum'));
     put($('pl-msg'),msgHTML(1));drawChat('pl')}
 }
 function drawRoom(conn){
