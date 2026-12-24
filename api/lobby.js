@@ -316,7 +316,7 @@ async function upkeep(E, base, s) {
 // A manager who has been gone for 30 seconds (or who left) hands the club to the AI. The database checks the 30 seconds
 // itself. The AI then makes a few sensible decisions at fixed points (half time, 60', 70', 80'), recorded in the match
 // timeline exactly like a manager's own changes, so every device and the server's result see the same match.
-export const AIKEYS = [['ht', 45], ['m60', 60], ['m70', 70], ['m80', 80]];
+export const AIKEYS = [['m20', 20], ['ht', 45], ['m60', 60], ['m70', 70], ['m80', 80]];
 export async function aiUpkeep(E, base, s) {
   for (const mt of s.matches) {
     if (mt.status !== 'LIVE') continue;
@@ -343,35 +343,32 @@ export async function aiUpkeep(E, base, s) {
   }
   return s;
 }
-// what the AI does: chase a game it is losing, protect a lead late on, push for a winner in a level game at 80',
-// and use its substitutions on the weakest player still on the pitch (only if the engine can really make that change)
+// The AI weighs its choices with the match engine's own rates, against the way the other manager plays right now:
+// behind it looks for chances of its own, in front late on for few against it. Returns {tx, xi} => how good that is.
+export function aiWeigh(E, mt, r, PA, PB, side, diff, minute) {
+  const V = PA.ev >= 2 && PB.ev >= 2 ? 2 : 1, P = [PA, PB], now = k => { const x = (mt.tl[k] || []).filter(c => c[0] <= minute).pop(); return E.txFix(x ? x[1] : P[k].tx); };
+  const o = 1 - side, m = Math.min(90, minute + 8), foe = E.teamM(E.stateAt(PA === P[o] ? PA : PB, r, o, minute).xi, m), theirs = now(o), late = minute > 58, wa = diff < 0 ? 1.25 : diff > 0 && late ? .6 : 1, wd = diff < 0 ? late ? .45 : .8 : diff > 0 && late ? 1.3 : 1;
+  const mine = now(side), S = E.stateAt(P[side], r, side, minute);
+  return { mine, S, worth: ({ tx = mine, xi = S.xi }) => { const M = E.teamM(xi, m), p = E.possOf(M, foe, tx, theirs); return wa * E.rateOf(M, foe, tx, theirs, m, p, V) - wd * E.rateOf(foe, M, theirs, tx, m, 1 - p, V); } };
+}
+// what the AI does: answer the other side's plan with the score in mind, or, when its own plan still fits,
+// use its substitutions on the weakest player still on the pitch (only if the engine can really make that change)
 export function aiDecide(E, mt, side, key, cur, minute) {
   const { r, PA, PB } = runMatch(E, mt), g = [0, 0];
   for (const e of r.ev) if (e.g && e.m <= cur) g[e.side]++;
-  const diff = g[side] - g[1 - side], P = side ? PB : PA, tlx = mt.tl[side] || [], tx0 = E.txFix(tlx.length ? tlx[tlx.length - 1][1] : P.tx), tx = { ...tx0 };
-  if (key === 'ht') { if (diff <= -2) tx.ment += 1; }
-  else if (diff < 0) { tx.ment += 1; tx.tempo += 1; tx.press += 1; }
-  else if (diff > 0 && key !== 'm60') { tx.ment -= 1; tx.line -= 1; }
-  else if (diff === 0 && key === 'm80') tx.ment += 1;
-  const nt = E.txFix(tx);
-  if (JSON.stringify(nt) !== JSON.stringify(tx0) && (key === 'ht' || key !== 'm60' || diff < 0)) return { kind: 'tx', entry: nt };
-  if (key === 'ht' || (mt.subs[side] || []).length >= 3) return null;
-  const gone = new Set(), used = new Set((mt.subs[side] || []).map(x => x[2]));
-  for (const e of r.ev) {
-    if (e.side !== side || e.m > cur) continue;
-    if (e.k === 'sub') { gone.add(e.pi); if (e.sub) used.add(e.sub.pid); }
-    if (e.k === 'red' || (e.k === 'card' && e.two)) gone.add(e.pi);
-  }
+  const { mine, S, worth } = aiWeigh(E, mt, r, PA, PB, side, g[side] - g[1 - side], minute), w0 = worth({});
+  const plan = Object.values(E.TXP).map(t => E.txFix(t)).map(tx => ({ tx, w: worth({ tx }) })).sort((a, b) => b.w - a.w)[0];
+  if (plan.w > w0 + .012 && JSON.stringify(plan.tx) !== JSON.stringify(mine)) return { kind: 'tx', entry: plan.tx };
+  if (key === 'm20' || key === 'ht' || S.subs >= 3 || (mt.subs[side] || []).length >= 3) return null;
   const cands = [];
-  P.xi.forEach((p, i) => {
-    if (gone.has(i) || p.role === 'GK' || p.name === 'Empty') return;
-    for (const b of P.bench) { if (b.gk || used.has(b.pid)) continue; cands.push([b.mk(p.pos).e - p.e - (diff < 0 && p.role === 'ATT' ? -1 : 0), i, b.pid]); }
+  S.xi.forEach((p, i) => {
+    if (p.off || p.role === 'GK' || p.name === 'Empty') return;
+    for (const b of S.bench) if (!b.gk) { const xi = S.xi.slice(); xi[i] = { ...b.mk(p.pos), since: minute }; cands.push([worth({ xi }), i, b.pid]); }
   });
   cands.sort((a, b) => b[0] - a[0]);
-  const count = rr => rr.ev.filter(x => x.k === 'sub' && x.side === side && x.m === minute).length;
-  const base0 = count(r);
-  for (const [gain, i, pid] of cands.slice(0, 8)) {
-    if (gain < -4) break;
+  const count = rr => rr.ev.filter(x => x.k === 'sub' && x.side === side && x.m === minute).length, base0 = count(r);
+  for (const [w, i, pid] of cands.slice(0, 8)) {
+    if (w < w0 + .0005) break;   // fresh legs must be worth more than what the tired man still gives
     const subs = JSON.parse(JSON.stringify(mt.subs)); subs[side].push([minute, i, pid]);
     if (count(runMatch(E, mt, subs).r) === base0 + 1) return { kind: 'sub', entry: [i, pid] };
   }
