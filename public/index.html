@@ -2239,7 +2239,7 @@ const mpStart=mt=>{const A=tOf(mt.home),B=tOf(mt.away);if(!A||!B)return;
   const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,mt);
   cancelAnimationFrame(raf);live=null;CINE.hide();
   const me=meId(),side=mt.home===me?0:mt.away===me?1:-1;
-  ON.live={id:mt.id,mt:JSON.parse(JSON.stringify(mt)),PA,PB,side,done:false};ON.sel=ON.tgt=ON.draftF=ON.q=null;ON.mpMsg='';
+  ON.live={id:mt.id,mt:JSON.parse(JSON.stringify(mt)),PA,PB,side,done:false};ON.sel=ON.tgt=ON.draftF=ON.q=ON.sentTx=null;ON.mpMsg='';
   if(ON.cpLater&&window.cloudPush0){ON.cpLater=0;try{window.cloudPush0()}catch(e){}}
   document.body.classList.add('mpmode');['mph','mpctl','mpfeed'].forEach(i=>$(i).hidden=false);$('feed').hidden=true;
   applyKits(A,B);$('na').textContent=A.name;$('nb').textContent=B.name;$('feed').innerHTML='';$('mpfeed').innerHTML='';$('lg').innerHTML='';$('mst').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';$('rep').innerHTML='';$('cap').textContent='';
@@ -2373,17 +2373,20 @@ const nowMin=L=>L.now/L.msMin,signed=x=>{const n=Math.round(x*100);return n?(n>0
 const effOf=(L,sd,v,from)=>{const m=Math.min(90,Math.floor(nowMin(L))+3),V=L.A.ev>=2&&L.B.ev>=2?2:1,tx=L.tx||[L.A.tx,L.B.tx],XI=[0,1].map(k=>L.T2[k].map(q=>({...q.p,off:q.off}))),B=teamM(XI[1-sd],m),b=tx[1-sd],
   f=(xi,a)=>{const A=teamM(xi,m),p=possOf(A,B,a,b);return [rateOf(A,B,a,b,m,p,V),rateOf(B,A,b,a,m,1-p,V)]},u=f(XI[sd],from||tx[sd]),w=f(v.xi||XI[sd],v.tx||from||tx[sd]);return [w[0]/u[0]-1,w[1]/u[1]-1]};
 const effHTML=([a,b])=>`<small><i class="${a>.004?'g':a<-.004?'b':''}">You ${signed(a)}</i><i class="${b<-.004?'g':b>.004?'b':''}">Them ${signed(b)}</i></small>`;
-const ordersOf=o=>{const t=o.mt.tl[o.side],P=o.side?o.PB:o.PA;return txFix(t.length?t[t.length-1][1]:P.tx)};
+// the newest orders: tapped but not sent yet, on their way, or the last ones the server has
+const ordersOf=o=>{const w=(ON.q&&ON.q.tx)||ON.sentTx;if(w)return txFix(w);const t=o.mt.tl[o.side],P=o.side?o.PB:o.PA;return txFix(t.length?t[t.length-1][1]:P.tx)};
 const lateFor=(o,L)=>nowMin(L)>=o.mt.end_min-3;
+const putKeep=(el,html,row)=>{const r=el.querySelector(row),x=r?r.scrollLeft:0;put(el,html);const q=el.querySelector(row);if(q&&x&&q!==r)q.scrollLeft=x};
 const drawShout=(o,L)=>{const el=$('shout');el.hidden=!L;if(!L)return;const c=ordersOf(o),late=lateFor(o,L),pend=o.mt.tl[o.side].filter(x=>x[0]>Math.floor(nowMin(L))).pop();
-  put(el,`<button type="button" class="sho-t" data-sho aria-label="Orders to your team">${TVG.icon('tac')}</button><div class="sho-r" role="group" aria-label="Calls to your team">${SHOUT.map(([n,k],i)=>{const on=Object.entries(k).every(([a,b])=>c[a]===b),t={...c};for(const a in k)t[a]=on?0:k[a];
-    return `<button type="button" data-shout="${i}" aria-pressed="${on}" ${late?'disabled':''}><b>${n}</b>${on?`<small><i>${pend?`From ${pend[0]}'`:'On now'}</i><i>Tap to stop</i></small>`:effHTML(effOf(L,o.side,{tx:t},c))}</button>`}).join('')}</div><p class="sho-m" role="status">${escA(late?'It is too late for changes in this match.':ON.mpMsg||'Tap a call: your players follow it about 3 match minutes later.')}</p>`)};
+  putKeep(el,`<button type="button" class="sho-t" data-sho aria-label="Orders to your team">${TVG.icon('tac')}</button><div class="sho-r" role="group" aria-label="Calls to your team">${SHOUT.map(([n,k],i)=>{const on=Object.entries(k).every(([a,b])=>c[a]===b),t={...c};for(const a in k)t[a]=on?0:k[a];
+    return `<button type="button" data-shout="${i}" aria-pressed="${on}" ${late?'disabled':''}><b>${n}</b>${on?`<small><i>${pend?`From ${pend[0]}'`:'On now'}</i><i>Tap to stop</i></small>`:effHTML(effOf(L,o.side,{tx:t},c))}</button>`}).join('')}</div><p class="sho-m" role="status">${escA(late?'It is too late for changes in this match.':ON.mpMsg||'Tap a call: your players follow it about 3 match minutes later.')}</p>`,'.sho-r')};
 // shots of both sides before and since your last order: what it really did so far
 const sinceHTML=(L,sd)=>{const seen=L.r.ev.filter(e=>e.m*L.msMin<=L.now),t=seen.filter(e=>e.side===sd&&(e.k==='tac'||e.k==='sub')).pop();if(!t||nowMin(L)-t.m<6)return '';
   const n=(s,a,b)=>seen.filter(e=>e.side===s&&e.m>=a&&e.m<b&&(e.g||['save','post','miss','fk','pen'].includes(e.k)||(e.k==='corner'&&e.res!=='clear'))).length;
   return `<p class="sub">Since your last change (${t.m}'): shots ${n(sd,t.m,999)}–${n(1-sd,t.m,999)}. Before it: ${n(sd,0,t.m)}–${n(1-sd,0,t.m)}.</p>`};
 const slotsOf=(P,f)=>relax(F[f].slots.map(q=>shift(q,T[P.tt]||T[0])));
-function drawMpCtl(){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
+function drawMpCtl(now){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
+  if(!now&&document.activeElement&&document.activeElement.id==='mp-f'&&L&&!o.done){drawShout(o,L);return}   // the list of formations is open: it must not be replaced under his finger
   {const c=ctrlHTML(o);put($('mpctrl'),c);const mine=(o.mt.ctrl||[])[o.side];if(o.side<0||o.done||mine||!L||!L.mp){drawShout(o,null);put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can give orders.</p>':'');return}}
   drawShout(o,L);
   const mt=o.mt,sd=o.side,P=sd?o.PB:o.PA,m=Math.floor(nowMin(L)),late=lateFor(o,L),c=ordersOf(o),S=stateAt(P,L.r,sd,m+1),pend=mt.subs[sd].filter(x=>x[0]>m),left=Math.max(0,3-S.subs-pend.length),nos=shirtNos(P.t),no=p=>nos[p.name]||'',Q=L.T2[sd];
@@ -2393,7 +2396,7 @@ function drawMpCtl(){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=liv
   else if(p&&b){xi[ON.sel]={...b.mk(p.pos),since:m+3};act=`<button type="button" class="pbtn pri wide" id="mp-sub" ${late||!left||(p.role==='GK')!==!!b.gk?'disabled':''}>${!left?'No substitutions left':(p.role==='GK')!==!!b.gk?'A goalkeeper can only change with a goalkeeper':`Bring on ${escA(b.name)} for ${escA(p.name)}`}</button><p class="eff">${effHTML(effOf(L,sd,{xi}))}</p>`}
   const seg=(k,lab,opts,v,off)=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-${k}="${i+off}" aria-pressed="${v===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`;
   const nf=ON.draftF!=null&&ON.draftF!==S.fi?ON.draftF:null,sl=nf!=null&&slotsOf(P,nf);
-  put(el,`<section class="ord"><h2>Your team <small>${left} of 3 changes left</small></h2>${sinceHTML(L,sd)}
+  putKeep(el,`<section class="ord"><h2>Your team <small>${left} of 3 changes left</small></h2>${sinceHTML(L,sd)}
     <div class="lup own"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16"/></svg><ol>${S.xi.map((x,i)=>{if(x.name==='Empty'||x.off)return '';const k=Q[i],out=pend.some(y=>y[1]===i),l=leg(x);
       return `<li class="s${sd}" style="left:${(8+(sd?PH-k.by:k.by)/PH*84).toFixed(1)}%;top:${(88-Math.min(1,((sd?PW-k.bx:k.bx)-4)/51)*78).toFixed(1)}%"><button type="button" data-man="${i}" aria-pressed="${ON.sel===i||!!(t&&t.i===i)}" ${out?'disabled':''} aria-label="${escA(`${x.name}, ${x.pos}, rating ${Math.round(x.e)}, legs ${l} percent`)}"><b class="${x.role==='GK'?'gk':''}">${no(x)}</b><span>${escA(x.name)}</span><em class="leg" style="--l:${l}%;--h:${Math.round(l*1.25)}"></em></button></li>`}).join('')}</ol></div>
     <div class="bn" role="group" aria-label="Substitutes">${bench.map(x=>`<button type="button" data-bn="${x.pid}" aria-pressed="${!!(t&&t.b===x.pid)}" ${left&&!late?'':'disabled'}><b>${escA(x.name)}</b><small>${x.gk?'Goalkeeper':p?`${p.pos} ${Math.round(x.mk(p.pos).e)}`:escA(P.t.players[x.pid][2]+' '+P.t.players[x.pid][1])}</small></button>`).join('')||'<p class="sub">Nobody left on the bench.</p>'}</div>
@@ -2402,14 +2405,14 @@ function drawMpCtl(){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=liv
     ${p?`<h3>${escA(p.name)} <small>${p.pos}, rating ${Math.round(p.e)}, legs ${leg(p)}%</small></h3>${act?'':'<p class="sub">Tap a team-mate to swap places with him, or a substitute to bring him on.</p>'}${p.role==='GK'?'':`<div class="ri" role="group" aria-label="Instruction">${PIK[3][2].map((x,i)=>`<button type="button" data-ri="${i}" aria-pressed="${(p.ri||0)===i}" ${late?'disabled':''}>${i?x:'None'}</button>`).join('')}</div><div class="txp">${PIK.slice(0,3).map(([k,lab,opts])=>seg('pk'+k,lab,opts,p[k]||0,-1)).join('')}</div>`}`:''}</div></section>
     <section class="ord"><h2>Formation</h2><div class="hostc"><label><select id="mp-f" aria-label="Formation">${F.map((f,i)=>`<option value="${i}" ${i===(nf!=null?nf:S.fi)?'selected':''}>${escA(f.n)}${i===S.fi?' (now)':''}</option>`).join('')}</select></label></div>
       ${nf!=null?`<button type="button" class="pbtn pri wide" id="mp-fb" ${late?'disabled':''}>Switch to ${escA(F[nf].n)}</button><p class="eff">${effHTML(effOf(L,sd,{xi:S.xi.map((x,j)=>x.re&&!x.off?as(x,sl[j].p):x)}))}</p>`:'<p class="sub">Your players keep their order in the new shape. Anyone out of position loses some rating.</p>'}</section>
-    <section class="ord"><h2>All team instructions</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${c[k]===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`).join('')}</div></section>`)}
+    <section class="ord"><h2>All team instructions</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${c[k]===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`).join('')}</div></section>`,'.bn')}
 // every order goes to the server at once. Taps made while one is on its way go together right after it
-const order=o=>{const L=ON.live;if(!L||!live||lateFor(L,live))return;const q=ON.q=ON.q||{};if(o.tx)q.tx={...(q.tx||ordersOf(L)),...o.tx};if(o.f!=null)q.f=o.f;if(o.pi)q.pi={...q.pi,...o.pi};if(o.sw)q.sw=[...(q.sw||[]),...o.sw];if(o.sub)(q.subs=q.subs||[]).push(o.sub);if(!ON.busy)sendOrders()};
-const sendOrders=async()=>{const o=ON.live,q=ON.q;ON.q=null;if(!o||!q)return;ON.busy=true;ON.mpMsg='Sending…';drawMpCtl();let j=null;
+const order=o=>{const L=ON.live;if(!L||!live||lateFor(L,live))return;const q=ON.q=ON.q||{};if(o.tx)q.tx={...ordersOf(L),...o.tx};if(o.f!=null)q.f=o.f;if(o.pi)q.pi={...q.pi,...o.pi};if(o.sw)q.sw=[...(q.sw||[]),...o.sw];if(o.sub)(q.subs=q.subs||[]).push(o.sub);if(!ON.busy)sendOrders()};
+const sendOrders=async()=>{const o=ON.live,q=ON.q;ON.q=null;if(!o||!q)return;ON.busy=true;ON.sentTx=q.tx||null;ON.mpMsg='Sending…';drawMpCtl();let j=null;
   const {subs,...x}=q,bodies=[...(Object.keys(x).length?[{kind:'tx',entry:x.tx||ordersOf(o),...(x.f!=null?{f:x.f}:{}),...(x.pi?{pi:x.pi}:{}),...(x.sw?{sw:x.sw}:{})}]:[]),...(subs||[]).map(entry=>({kind:'sub',entry}))];
   for(const b of bodies){const t0=Date.now();j=await lapi('change',{match:o.id,...b});if(!j.ok)break;syncClock(j.now,t0,Date.now());applyState(j)}
-  ON.busy=false;const mt=ON.live&&ON.live.mt,a=mt&&(bodies.some(b=>b.kind==='tx')?mt.tl:mt.subs)[o.side],e=a&&a[a.length-1];
-  ON.mpMsg=j.ok?(e?`Your players follow it from ${e[0]}'.`:'Done.'):j.error||'That did not work';if(ON.q)sendOrders();else drawMpCtl()};
+  ON.busy=false;ON.sentTx=null;const mt=ON.live&&ON.live.mt,a=mt&&(bodies.some(b=>b.kind==='tx')?mt.tl:mt.subs)[o.side],e=a&&a[a.length-1];
+  ON.mpMsg=j.ok?(e?bodies.some(b=>b.kind==='tx')?`Your players follow it from ${e[0]}'.`:`The substitution is made at ${e[0]}'.`:'Done.'):j.error||'That did not work';if(ON.q)sendOrders();else drawMpCtl()};
 document.addEventListener('click',e=>{const b=e.target.closest('#shout button,#mpctl button'),o=ON.live;if(!b||!o||!live)return;const d=b.dataset,P=o.side?o.PB:o.PA,at=()=>stateAt(P,live.r,o.side,Math.floor(nowMin(live))+1).xi[ON.sel],pi=(k,v)=>{const p=at();if(!p)return;const x={d:p.d||0,sh:p.sh||0,tk:p.tk||0,ri:p.ri||0,[k]:v};order({pi:{[p.pid]:[x.d,x.sh,x.tk,x.ri]}})};
   if('sho' in d)b.closest('.cvw').classList.toggle('sh');
   else if(d.shout){const [,k]=SHOUT[+d.shout],on=b.getAttribute('aria-pressed')==='true';order({tx:Object.fromEntries(Object.entries(k).map(([a,v])=>[a,on?0:v]))})}
@@ -2421,7 +2424,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#shout button,#m
   else if(b.id==='mp-swap'&&ON.tgt){order({sw:[[ON.sel,ON.tgt.i]]});ON.sel=ON.tgt=null;drawMpCtl()}
   else if(b.id==='mp-sub'&&ON.tgt){order({sub:[ON.sel,ON.tgt.b]});ON.sel=ON.tgt=null;drawMpCtl()}
   else if(b.id==='mp-fb'&&ON.draftF!=null){order({f:ON.draftF});ON.draftF=null;drawMpCtl()}});
-document.addEventListener('change',e=>{if(e.target.id==='mp-f'){ON.draftF=+e.target.value;drawMpCtl()}});
+document.addEventListener('change',e=>{if(e.target.id==='mp-f'){ON.draftF=+e.target.value;e.target.blur();drawMpCtl(true)}});
 
 addEventListener('hashchange',route);route();
 }
