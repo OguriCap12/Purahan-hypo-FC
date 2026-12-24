@@ -78,7 +78,8 @@ function filmStrike(sh, o) {
 // what a strike looks like, whoever hits it: wind i, freeze i+1, flight i+2, arrival i+3
 function fxStrike(sh, a, st, o) {
   const { tS, P, dir, hit, i } = o; stage3(sh, a, st, [i, i + 1], { at: tS - .12, k: o.sk || 1 }); legArc(sh, a, !o.left, tS, st); auraOn(sh, a, o.a0 == null ? tS - 1.5 : o.a0, tS + .55, st, s => .55 + .45 * ss(tS - 1.5, tS - .6, s), { fi: .22 }); eyes(sh, a, o.a0 == null ? tS - 1.35 : o.a0, tS + .2, st);
-  sh.eff(-9, tS + .02, (X, _, s, q, r) => { if (q === sh.shots[i]) { const t = r - q.r0; V.charge(X, t, q.dur + .02, { x: P[0], y: .14, z: P[1], pal: st.pal, acc: st.acc, k: .85, up: 1 }); X.max('line', .28 * ss(.3, .9, t / q.dur), { lineC: st.li || (st.li = col(st.pal, 4)) }); } });
+  sh.eff(-9, tS + .02, (X, _, s, q, r) => { if (q === sh.shots[i]) { const t = r - q.r0; V.vortex(X, -1, clamp(t / q.dur), { x: P[0], z: P[1], pal: st.pal, acc: st.acc, k: o.k || 1 }); V.charge(X, t, q.dur + .02, { x: P[0], y: .14, z: P[1], pal: st.pal, acc: st.acc, k: .85, up: 1 }); X.max('line', .28 * ss(.3, .9, t / q.dur), { lineC: st.li || (st.li = col(st.pal, 4)) }); } });
+  sh.eff(tS, tS + 2, (X, _, s, q, r) => { if (q !== sh.shots[i]) V.vortex(X, clock(q, r, s, tS), 1, { x: P[0], z: P[1], pal: st.pal, acc: st.acc, k: o.k || 1 }); });
   impact(sh, tS, () => [P[0], .20, P[1]], st, { k: o.k || 1.15, ground: 1.0, bias: .10, only: q => q !== sh.shots[i], dir: [Math.sin(dir), .25, Math.cos(dir)], cone: .25 }); inkAt(sh, i + 1, strikeReal(sh, i + 1, tS), () => [P[0], .30, P[1]], st, [[-.02, .055, 0], [.035, .05, 1]]); flight(sh, st, tS, hit, { k: o.k || 1.15 }); sh.eff(tS, hit, (X, _, s, q) => { if (q === sh.shots[i + 2]) X.max('dim', .80); });
   const q2 = sh.shots[i]; sh.over(q2.r0 + .06, q2.r1 + .02, (u, r) => u.move && u.move(st.move, a.name, st.pal, clamp((r - q2.r0 - .06) / .22), clamp((q2.r1 - r) / .12))); sh.cue(tS - .40, 'rise'); sh.cue(tS, 'kick'); sh.cue(tS, 'boom'); sh.cue(tS + .06, 'fly');
 }
@@ -117,6 +118,7 @@ const tinge = (sh, i, tS, st, k = .30, T = .26) => sh.eff(tS - .02, tS + 2, (X, 
 function lightStrike(sh, a, st, { tS, P, dir, hit, i, left, a0 }) {
   const w = [i.eyes, i.wind], t0 = a0 == null ? tS - 1.4 : a0; sh.eff(-9, 99, (X, _, s, q) => { const n = sh.shots.indexOf(q); if (w.includes(n)) { const k = n === i.wind ? ss(tS + .5, tS + .1, s) : 1; X.max('dim', .95 * k); X.max('edge', .8 * k, { edgeC: st.rim || (st.rim = col(st.pal, 3)) }); if (n === i.wind) { const r = a.tr.rootAt(tS - .2); V.air(X, s - tS + 1.2, { x: r.x, z: r.z, pal: st.pal, acc: st.acc, air: st.air, k: 1 }); } } else if (n === i.fly) X.max('dim', .72); });
   legArc(sh, a, !left, tS, st); auraOn(sh, a, t0, tS + .75, st, s => .55 + .45 * ss(tS - 1.2, tS - .5, s), { fi: .25, fo: .4 }); eyes(sh, a, t0 + .1, tS + .12, st);
+  { const v = { x: P[0], z: P[1], pal: st.pal, acc: st.acc, k: .8 }; sh.eff(tS - .47, tS, (X, t) => V.vortex(X, -1, clamp(t / .4), v)); sh.eff(tS, tS + 1.7, (X, _, s, q, r) => V.vortex(X, clock(q, r, s, tS), 1, v)); }
   sh.eff(tS - .45, tS, (X, t) => V.charge(X, t, .45, { x: P[0], y: .14, z: P[1], pal: st.pal, acc: st.acc, k: .7, up: 1 })); impact(sh, tS, () => [P[0], .20, P[1]], st, { k: .85, ground: .9, bias: .10, dir: [Math.sin(dir), .25, Math.cos(dir)], cone: .25, dim: .8, blur: .6 }); tinge(sh, i.wind, tS, st); flight(sh, st, tS, hit, { k: 1.1 });
   sh.cue(tS - .42, 'rise', null, tS); sh.cue(tS, 'kick'); sh.cue(tS, 'boom'); sh.cue(tS + .06, 'fly');
 }
