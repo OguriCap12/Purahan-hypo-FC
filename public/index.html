@@ -1459,7 +1459,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=c9d4b9ef9a';
+CINE.url='./cine/cine.js?v=41eaaec7bf';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -2227,7 +2227,7 @@ const mpSceneOf=(L,it)=>{const t=it.type;if(t==='ceremony')return {type:'ceremon
   if(t==='knock')return {type:'knock',side:e.side,name:e.pn};
   if(t==='fk'||t==='pen'||t==='corner'){const tk=t==='corner'&&e.ti>=0?X[e.ti]:null;return {type:t,spot:[72+R()*17,14+R()*40],side:e.side,name:nm,taker:tk?tk.p.name:'',res:e.res}}
   // the goal was just shown, so the celebration starts straight from the scorer (no second replay of the goal)
-  if(t==='celebrate'||t==='celebrateSp')return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':'play',taunt:e.tn||0};
+  if(t==='celebrate'||t==='celebrateSp'){const G=L.r.ev.slice(0,it.ei).filter(x=>x.g);return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':'play',taunt:e.tn||0,ms:L.r.seed,gn:G.length,pg:G.filter(x=>x.side===e.side&&x.pi===e.pi).length}};
   if(t==='drama'){const sd=it.side,X=sd?L.B:L.A,O=sd?L.A:L.B,v=it.kind==='rout'?['head','kick','shout'][Math.floor(R()*3)]:it.kind==='reds'?'argue':'late';
     return {type:'drama',side:sd,name:'',kind:it.kind,margin:it.margin,min:e.m,variant:v,mgr:X.t.mgr||'',mgr2:O.t.mgr||''}}
   return {type:'shot',side:e.side,name:nm,res:e.g?'goal':e.k}};
