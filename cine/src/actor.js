@@ -1,10 +1,12 @@
 // An actor = a person + a body + a story. Gestures, faces and glances are laid over the recorded movement.
 import * as THREE from 'three';
 import { Body, Flow, B, SOLE } from './body.js';
-import { Track, newPose } from './anim.js';
+import { Track, Legs, NOW } from './anim.js';
 import { EXPR } from './people.js';
 import { clamp, lerp, ss, s5, win, fbm, noise, hash, D2R } from './math.js';
 const EI = Object.fromEntries(EXPR.map((e, i) => [e, i]));
+// how hard he speeds up (+) or brakes (-) along his way, m/s2
+const push = (F, v) => { const l = Math.hypot(F[2], F[3]); return l > .25 ? (F[4] * F[2] + F[5] * F[3]) / l : v > .05 ? Math.hypot(F[4], F[5]) : 0; };
 export class Actor {
   constructor(per) { this.per = per; this.body = new Body(per); this.flow = new Flow(); this.k = this.body.legK; this.tr = new Track(this.k); this.name = per.sp.name; this.looks = []; this.faces = []; this.acts = []; this.fin = []; this.talks = []; this.seed = hash(this.name || 'x') % 97; this.effort = .4; this.hold = null; this.vis = null; this.items = []; this.lift = null; }
   reset() { this.tr = new Track(this.k); this.flow = new Flow(); this.looks.length = this.faces.length = this.acts.length = this.fin.length = this.talks.length = this.items.length = 0; this.vis = null; this.lift = null; this.effort = .4; this.body.fresh = true; this.body.springs = null; this.per.ex.fill(0); return this; }
@@ -18,11 +20,11 @@ export class Actor {
   headAt() { const P = this.body.P; return [P[15], P[16] + .07, P[17]]; }
   chestAt() { const P = this.body.P; return [P[9], P[10], P[11]]; }
   update(t) {
-    const b = this.body, p = this.tr.at(t); p.y = b.hip(p.y); if (this.lift) p.y += this.lift(t);
+    const b = this.body, R = this.tr.rootAt(t), live = !this.tr.seg.length, fl = live ? this.flow.run(R, t) : this.flow.at(this.tr, t); if (live) { NOW.legs = this.legs || (this.legs = new Legs()); NOW.dt = t - this.legs.t; NOW.t = t; NOW.a = push(fl, R.v); } const p = this.tr.at(t); NOW.legs = null; p.y = b.hip(p.y); if (this.lift) p.y += this.lift(t);
     let L = null; for (const l of this.looks) if (l.t0 <= t) L = l; let tg = null; if (L && L.to) { const q = typeof L.to === 'function' ? L.to(t) : L.to; tg = q && q.body ? q.headAt() : q; } let lT = L ? L.T : .13; if (tg && this.tr.seg.length) { const g = this.tr.seg[this.tr.segAt(t)], H = g.hit && g.hit(), u = H ? t - H.t : 0; if (H && u > .015 && u < 1.5 && L.t0 < H.t) { tg = [H.x + H.dx * 24 * u, .4 + Math.min(1.5, 7 * u), H.z + H.dz * 24 * u]; lT = .05; } } // eyes on the ball until the boot has met it, then the head comes up and follows it
     this.lk = tg; const w = L ? L.w : 0;
     let F = null; for (const f of this.fin) if (f.t0 <= t) F = f; const dt = Math.max(0, Math.min(.1, t - b.last)), kf = b.fresh || t < b.last ? 1 : 1 - Math.exp(-dt / (F ? F.T : .09)); b.fingers(0, F ? F.l : 'rest', kf); b.fingers(1, F ? F.r : 'rest', kf);
-    const R = this.tr.rootAt(t), fl = this.tr.seg.length ? this.flow.at(this.tr, t) : this.flow.run(R, t); this.fw = kf; b.pose(p, t, { flow: fl, yaw: R.yaw, look: tg, lookW: w, lookT: lT, breath: this.effort, hands: () => { for (const a of this.acts) { if (t < a.t0 || t > a.t1 + a.fo) continue; const g = s5(a.t0, a.t0 + a.fi, t) * (1 - s5(a.t1, a.t1 + a.fo, t)); if (g > .001) a.f(this, b, t - a.t0, g, a.o, t); } } }); this.expr(t); b.finish(t); for (const i of this.items) i(this, t);
+    this.fw = kf; b.pose(p, t, { flow: fl, yaw: R.yaw, look: tg, lookW: w, lookT: lT, breath: this.effort, hands: () => { for (const a of this.acts) { if (t < a.t0 || t > a.t1 + a.fo) continue; const g = s5(a.t0, a.t0 + a.fi, t) * (1 - s5(a.t1, a.t1 + a.fo, t)); if (g > .001) a.f(this, b, t - a.t0, g, a.o, t); } } }); this.expr(t); b.finish(t); for (const i of this.items) i(this, t);
   }
   expr(t) {
     const e = this.per.ex; e.fill(0); for (const f of this.faces) { if (t < f.t0 || t > f.t1 + f.fo) continue; const w = ss(f.t0, f.t0 + f.fi, t) * (1 - ss(f.t1, f.t1 + f.fo, t)); for (const k in f.w) e[EI[k]] += f.w[k] * w; }
