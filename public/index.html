@@ -326,6 +326,7 @@ ol .n{font-weight:600;text-align:end}
 .readybar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .readybar .pbtn.big{flex:1 1 220px}
 .readybar p{margin:0;flex:1 1 220px;color:#cfe0d4;font-size:14px}
+.cd{font-variant-numeric:tabular-nums;white-space:nowrap}.gobar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.gobar .pbtn{flex:1 1 220px}.gobar p{margin:0;flex:1 1 220px}
 .rgrid{display:grid;gap:16px}
 @media(min-width:1100px){.rgrid{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.rside{position:sticky;top:12px}}
 .rside{display:grid;gap:14px}
@@ -2028,7 +2029,11 @@ const FMT={single:'Single match',knockout:'Knockout',league:'Mini league'};
 const roundFx=()=>{const l=LBY();return l?l.fixtures.filter(f=>f.r===l.round):[]};
 const myFx=()=>roundFx().find(f=>f.a===meId()||f.b===meId());
 const roundsTotal=()=>{const l=LBY();return l?Math.max(0,...l.fixtures.map(f=>f.r)):0};
-const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h;return true}return false};
+const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h;if(h.includes('data-cd'))cdTick();return true}return false};
+// a countdown on the page ticks by itself (data-cd: the server's time when it ends), so nothing is redrawn under a thumb
+const cdOf=at=>`<b class="cd" role="timer" aria-live="off" data-cd="${at}"></b>`;
+function cdTick(){for(const e of document.querySelectorAll('[data-cd]')){const n=Math.max(0,Math.ceil((+e.dataset.cd-serverNow())/1000)),t=n>=60?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n+' s';if(e.textContent!==t)e.textContent=t}}
+setInterval(()=>{if(!document.hidden)cdTick()},250);
 const isActiveLobby=()=>{const l=LBY();return !!l&&!['COMPLETED','CANCELLED'].includes(l.status)};
 // ---- polling: every 2 s while in a lobby (also tells the server this device is still connected) ----
 const pollMs=()=>!CLOUD.me?0:isActiveLobby()?2000:(location.hash==='#play'?15000:(ON.view?15000:30000));   // away from a lobby: now and then, to hear about invitations
@@ -2068,6 +2073,8 @@ const rtSync=()=>{const l=LBY(),t=isActiveLobby()&&CLOUD.cfg&&/^https:/.test(CLO
 const applyState=j=>{
   if('other_device' in j)ON.otherDev=!!j.other_device;
   if(!j.lobby){ON.s=null;ON.inv=j.invites||[];rtClose();drawDock();navBadge();return}
+  {const mm=j.members.find(m=>m.club===meId());if(mm&&!mm.active&&!['COMPLETED','CANCELLED'].includes(j.lobby.status)){ON.s=null;ON.view=null;rtClose();ON.err=false;
+    ON.msg=mm.status==='REMOVED'?'The host took your club out of the lobby.':mm.status==='LEFT'?`You are no longer in lobby ${j.lobby.code}. You can join again with this code.`:'';drawDock();navBadge();return}}
   ON.inv=[];ON.s=j;ON.view=j.lobby.id;rtSync();
   const l=j.lobby,me=meId();
   // the tactical room: the first time in (per lobby and round), this device takes the preparation saved on the server
@@ -2081,13 +2088,17 @@ const applyState=j=>{
 // ---- the round flows on by itself ----
 // * a club with no match this round (a bye) is taken to watch the live match when the round kicks off
 // * when a round is over and the next one is being prepared, everyone is taken back to set up their team
-// * each manager has a preparation timer (2 minutes in round 1, 1 minute after); when it runs out, the team as it is now
-//   is made READY for them (once per round; they can still take READY back and change things)
-// * when every manager with a match is ready and connected, the round kicks off by itself after a 6 second countdown,
-//   started by the host, or by the first connected manager if the host is away (anyone may also press START MATCH)
-const AUTO={prep1:120,prep:60,count:6};
-const startsHere=l=>{const me=meId(),hm=mOf(l.host);if(hm&&hm.active&&!hm.ai&&hm.seen<=20)return l.host===me;
-  const c=activeM().filter(m=>!m.ai&&m.seen<=20).map(m=>m.club).sort();return c[0]===me};
+// * the server keeps one countdown per round (ON.s.flow, see db/013): it is the same on every phone and survives a reload.
+//   When it runs out the round kicks off, whoever is here: a manager who is not READY plays with the team as it is, the
+//   AI looks after a club whose manager is away. Anybody in the lobby can press START to go sooner.
+const flow=()=>(ON.s&&ON.s.flow)||{},nmS=c=>escA(shortClub(clubName(c))),namesOf=a=>a.map(nmS).join(a.length>2?', ':' and ');
+// what happens next and when, in one or two sentences
+const goLine=()=>{const f=flow(),me=meId();if(!f.at)return '';const wait=(f.here||[]).filter(c=>c!==me),gone=f.gone||[],mine=(f.here||[]).includes(me),one=gone.length===1,cd=cdOf(f.at);
+  return (f.by&&f.by!==me&&f.here&&f.here.length?nmS(f.by)+' wants to start. ':'')+(gone.length?`${namesOf(gone)} ${one?'is':'are'} away and ${one?'plays':'play'} with their last lineup. The AI looks after them until they are back. `:'')
+    +(mine?`Kick-off in ${cd}. If you are not READY by then, your team plays as it is.`:wait.length?`Waiting for ${namesOf(wait)}. Kick-off in ${cd}, ready or not.`:gone.length?`Kick-off in ${cd}.`:`Everybody is ready. Kick-off in ${cd}.`)};
+// START, the same for everybody in the lobby: kick off now, or make the countdown shorter when somebody here is not READY yet
+const goBtn=(big='')=>{const f=flow(),mine=(f.here||[]).includes(meId());return f.can?`<button type="button" class="pbtn go ${big}" id="r-start" ${ON.busy?'disabled':''}>START NOW</button>`
+  :f.cut&&!mine?`<button type="button" class="pbtn ${big}" id="r-start" ${ON.busy?'disabled':''}>Start in ${f.cut>=60?'1 minute':f.cut+' seconds'}</button>`:''};
 const onlineAuto=j=>{const l=j.lobby,me=meId();if(!l||!me)return;const rk=l.id+'|'+l.round,now=Date.now();
   // kick-off: a club on a bye watches the live match
   if(['STARTING','IN_MATCH'].includes(l.status)&&!j.matches.some(m=>(m.home===me||m.away===me)&&m.status==='LIVE')){
@@ -2096,17 +2107,9 @@ const onlineAuto=j=>{const l=j.lobby,me=meId();if(!l||!me)return;const rk=l.id+'
   if(['PREPARING','READY_CHECK','COMPLETED'].includes(l.status)&&location.hash==='#match'&&ON.backFor!==rk+'|'+l.status){
     const fin=!ON.live||ON.live.done||(live&&live.mp&&live.mpEnd&&(Date.now()+(ON.skew||0)-live.mp.start)>=live.mpEnd)||(ON.live.mt&&ON.live.mt.round!=null&&ON.live.mt.round!==l.round);
     if(fin){ON.backFor=rk+'|'+l.status;setTimeout(()=>{if(location.hash==='#match'){location.hash='#play';ON.msg=l.status==='COMPLETED'?'The competition is over. Final standings below.':`Round ${l.round}: set up your team for the next match.`;ON.err=false;drawPlay()}},2500)}}
-  // preparation timer and automatic READY
-  const f=l.fixtures.find(x=>x.r===l.round&&(x.a===me||x.b===me)&&x.st==='pending'&&x.b),mm=mOf(me);
-  if(['PREPARING','READY_CHECK'].includes(l.status)&&f&&mm){if(ON.arKey!==rk){ON.arKey=rk;ON.arAt=now+(l.round<=1?AUTO.prep1:AUTO.prep)*1000;ON.arDone=false}
-    if(!ON.arDone&&mm.status!=='READY'&&now>=ON.arAt&&!ON.busy&&location.hash==='#play'&&!readyErr()){ON.arDone=true;clearTimeout(ON.prepT);ON.prepT=null;CINE.init();lact('ready',{data:JSON.parse(JSON.stringify(st))},()=>{ON.wasReady=false;ON.msg='Time is up: your team was made READY as it is.';ON.err=false})}
-    if(mm.status==='READY')ON.arDone=true}
-  // automatic kick-off when everyone is ready
-  if(l.status==='READY_CHECK'){const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),allOn=req.every(c=>{const m=mOf(c);return m&&m.active&&m.status==='READY'&&(m.ai||m.seen<=20)});
-    if(allOn){if(ON.ksKey!==rk){ON.ksKey=rk;ON.ksAt=now+AUTO.count*1000}
-      if(now>=ON.ksAt&&!ON.busy&&ON.ksDone!==rk&&(startsHere(l)||now>=ON.ksAt+8000)){ON.ksDone=rk;lact('start')}}
-    else ON.ksKey=null}
-  else ON.ksKey=null};
+  // the server's countdown; this phone looks again the moment it runs out, and sends a last change to the team just before
+  const at=j.flow&&j.flow.at?j.flow.at-ON.off:0;ON.arAt=ON.ksAt=at;ON.arDone=!at;ON.ksKey=at&&l.status==='READY_CHECK'?rk:null;
+  clearTimeout(ON.goT);clearTimeout(ON.lastT);if(at>now){ON.goT=setTimeout(ponPoll,at-now+100);ON.lastT=setTimeout(()=>{if(ON.prepT)sendPrep()},Math.max(0,at-now-1200))}};
 // seconds left on a timer (for the screens)
 const secsTo=t=>Math.max(0,Math.ceil((t-Date.now())/1000));
 const lact=async(action,extra={},after)=>{if(ON.busy)return;ON.busy=true;ON.msg='';drawPlay();
@@ -2134,7 +2137,7 @@ const editorHome=()=>{const v=$('v-lineup');if(v.parentNode!==homeOfEditor){home
 const chatBox=key=>'';   // the chat lives in the dock (right side on big screens, a button on phones)
 const chatBox0=key=>`<div class="panel chat"><h2>Chat</h2><ol id="${key}-chat" aria-live="polite"></ol><form class="chatf"><input type="text" name="t" maxlength="300" placeholder="Message the other managers" aria-label="Chat message" autocomplete="off"><button class="pbtn sm pri">Send</button></form></div>`;
 const drawChat=key=>{const ol=$(key+'-chat');if(!ol||!ON.s)return;const near=ol.scrollHeight-ol.scrollTop-ol.clientHeight<40;
-  if(put(ol,ON.s.chat.length?ON.s.chat.map(c=>{const sys=/^\((left the lobby|removed by the host|left the match.*|lost connection.*|the AI manages.*|is back in charge)\)$/.test(c.body);return `<li class="${sys?'sys':c.club===meId()?'mine':''}"><small>${new Date(c.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${sys?'':`<b class="who" style="color:${escA(kitOf(c.club))}" title="${escA(clubName(c.club))}">${escA(c.club===meId()?'You':shortOf(c.club))}</b>`}<span class="tx">${sys?escA(clubName(c.club)+' '+c.body.slice(1,-1)):escA(c.body)}</span></li>`}).join(''):'<li class="sys">No messages yet.</li>')&&near)ol.scrollTop=ol.scrollHeight};
+  if(put(ol,ON.s.chat.length?ON.s.chat.map(c=>{const sys=/^\((left the lobby|removed by the host|left the match.*|lost connection.*|the AI manages.*|is back in charge|is the host until.*|is back as the host)\)$/.test(c.body);return `<li class="${sys?'sys':c.club===meId()?'mine':''}"><small>${new Date(c.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>${sys?'':`<b class="who" style="color:${escA(kitOf(c.club))}" title="${escA(clubName(c.club))}">${escA(c.club===meId()?'You':shortOf(c.club))}</b>`}<span class="tx">${sys?escA(clubName(c.club)+' '+c.body.slice(1,-1)):escA(c.body)}</span></li>`}).join(''):'<li class="sys">No messages yet.</li>')&&near)ol.scrollTop=ol.scrollHeight};
 const DOCK={open:false,seen:-1,collapsed:(()=>{try{return localStorage.getItem('hypo-chat-hidden')==='1'}catch(e){return false}})()};
 const wideDock=()=>matchMedia('(min-width:1200px)').matches;
 const dockCtx=()=>{const l=LBY();if(!l)return '';return location.hash==='#match'||['STARTING','IN_MATCH'].includes(l.status)?'Match':['PREPARING','READY_CHECK'].includes(l.status)?'Preparation':'Lobby'};
@@ -2220,6 +2223,12 @@ const lgStatsHTML=()=>{const l=LBY();if(!l||l.format==='single'||!doneLeague(l).
   ${last.length?`<div class="potm"><h4>Player of the Match</h4>${last.map(m=>`<p><b class="rt" style="background:${rtCol(m.potm.rt)}">${m.potm.rt.toFixed(1)}</b><span>${escA(m.potm.n)} <small>${escA(shortClub(clubName(m.potm.t)))} · R${m.round} ${escA(shortClub(clubName(m.home)))} v ${escA(shortClub(clubName(m.away)))}</small></span></p>`).join('')}</div>`:''}
   <p class="lgnote">${key==='rt'?'Average of match ratings (6.5 start, points for goals, assists, saves, clean sheets; minus for cards, fouls and goals conceded). Needs half the club’s matches. ':key==='cs'?'Keepers who played 60 minutes or more without conceding. ':key==='cards'?'Yellow 1, red 3. ':''}“=” means shared place. From ${S.used} ${S.used===1?'match':'matches'}${S.bad?`; ${S.bad} older ${S.bad===1?'match':'matches'} can’t be replayed with the current player ratings, so ${S.bad===1?'it is':'they are'} not counted`:''}.</p></div>`};
 const champion=()=>{const l=LBY();if(!l||l.status!=='COMPLETED')return null;if(l.format==='league')return (tableOf()[0]||{}).id;const last=l.fixtures.filter(f=>f.r===roundsTotal());if(last.length===1)return last[0].w||(!last[0].b?last[0].a:null);return null};
+// who runs the lobby and what starting does right now
+const hostLine=()=>{const l=LBY(),f=flow(),me=meId(),H=nmS(l.host);
+  if(f.at)return `<p><b>${f.by===me?'You want':nmS(f.by)+' wants'} to start.</b> The preparation begins in ${cdOf(f.at)}${l.host===me?'':`, unless ${H} says wait`}.</p>`;
+  if(f.host_away)return `<p>${H} is not here right now, so everybody can start and choose the format.${f.host_to&&f.host_to!==l.host?` In ${cdOf(f.host_at)} ${f.host_to===me?'you become':nmS(f.host_to)+' becomes'} the host until ${H} is back.`:''}</p>`;
+  if(l.host0)return `<p>${l.host===me?'You are':H+' is'} the host until ${nmS(l.host0)} is back.</p>`;
+  return l.host===me?'':`<p>${H} is the host. Everybody can start: ${H} then has 15 seconds to say wait.</p>`};
 function drawPlay(){
   const v=location.hash==='#play';if(!v){editorHome();return}
   const box=$('play'),room=$('room'),me=meId(),l=LBY();
@@ -2235,7 +2244,7 @@ function drawPlay(){
     if(!box.firstChild)box.innerHTML=`<div class="hero"><h2>Play a friend online</h2><p>You manage <b>${escA(clubName(me))}</b>. Create a match and share the code, or join a friend’s lobby with theirs.</p>
       <div class="prow"><button class="pbtn pri big" id="pl-create">CREATE MATCH</button></div>
       <form class="prow" id="pl-join"><input type="text" class="code-in" name="c" maxlength="8" placeholder="CODE" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escA(ON.pendJoin)}"><button class="pbtn go big">JOIN MATCH</button></form></div><div id="pl-msg"></div>
-      <div class="panel"><h2>How it works</h2><ol style="grid-template-columns:1fr;gap:0"><li>1. The host creates a match and shares the code or invite link.</li><li>2. Friends join with their own club (each logged in with their club code).</li><li>3. The host starts preparation: everyone sets formation, XI, subs, roles, set pieces and tactics for their own club only.</li><li>4. Everyone presses READY. The host starts the match and all of you watch the same live match, making changes as it plays.</li></ol></div>`;
+      <div class="panel"><h2>How it works</h2><ol style="grid-template-columns:1fr;gap:0"><li>1. The host creates a match and shares the code or invite link.</li><li>2. Friends join with their own club (each logged in with their club code).</li><li>3. Start the preparation: everyone sets formation, XI, subs, roles, set pieces and tactics for their own club only.</li><li>4. Press READY. The match starts when everyone is ready, or when the clock runs out. Nobody waits for somebody who is away, and in a league the next match comes by itself.</li></ol></div>`;
     if(!$('pl-invin')){const d=document.createElement('div');d.id='pl-invin';box.insertBefore(d,box.firstChild.nextSibling)}
     put($('pl-invin'),(ON.inv||[]).length?`<div class="panel inv"><h2>Invitations</h2>${ON.inv.map(i=>`<div class="prow"><span><b>${escA(i.by_name||i.by)}</b> invited you to a match</span><button class="pbtn sm pri" data-joincode="${escA(i.code)}">Join</button></div>`).join('')}</div>`:'');
     $('pl-create').disabled=ON.busy;put($('pl-msg'),msgHTML());return}
@@ -2243,20 +2252,17 @@ function drawPlay(){
   const odev=ON.otherDev?`<p class="connbar odev" role="status">Your club is open on another device, so this one can only watch. <button class="pbtn sm" id="od-claim">Use this device</button></p>`:'';
   const conn=odev+(ON.fails?'<p class="connbar" role="status">Connection lost. Reconnecting… Your place in the lobby is kept.</p>':`<p class="net" style="margin:0"><i></i>Connected${RT.ok?' · live updates':''}</p>`);
   if(key==='lobby'){
-    const host=l.host===me,act2=activeM(),n=act2.length,canPrep=n>=2&&(l.format!=='single'||n===2);
+    const host=l.host===me,act2=activeM(),n=act2.length,canPrep=n>=2,fl=flow(),boss=host||fl.host_away;
     if(!box.firstChild)box.innerHTML=`<div id="pl-conn"></div><div class="panel" id="pl-lob"></div><div class="panel" id="pl-ctl"></div><div class="panel" id="pl-invbox"></div><div id="pl-msg"></div>${chatBox('pl')}`;
     {const inl=new Set(act2.map(m=>m.club)),opts=(CLOUD.clubs||[]).filter(c=>!inl.has(c.id));put($('pl-invbox'),opts.length?`<h2>Invite a friend</h2><p class="sub">They see the invitation next time they open HYPO FC, even if they are not online now.</p><form class="prow" id="pl-inv"><select name="c" aria-label="Club to invite">${opts.map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm pri" ${ON.busy?'disabled':''}>Send invitation</button></form>
-      ${host&&l.status==='OPEN'&&n<l.max?`<h2 style="margin-top:14px">No friend online?</h2><p class="sub">Play against the AI: it manages another club with that club's saved lineup and tactics, and makes its own changes during the match.</p><form class="prow" id="pl-ai"><select name="c" aria-label="Club for the AI">${opts.filter(c=>{const t=TEAMS.find(x=>x.id===c.id);return t&&t.players.length>=11}).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm" ${ON.busy?'disabled':''}>Add AI opponent</button></form>`:''}`:'')}
+      ${boss&&l.status==='OPEN'&&n<l.max?`<h2 style="margin-top:14px">No friend online?</h2><p class="sub">Play against the AI: it manages another club with that club's saved lineup and tactics, and makes its own changes during the match.</p><form class="prow" id="pl-ai"><select name="c" aria-label="Club for the AI">${opts.filter(c=>{const t=TEAMS.find(x=>x.id===c.id);return t&&t.players.length>=11}).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('')}</select><button class="pbtn sm" ${ON.busy?'disabled':''}>Add AI opponent</button></form>`:''}`:'')}
     put($('pl-conn'),conn);
     put($('pl-lob'),`${head}<p class="sub">Host: <b>${escA(clubName(l.host))}</b> · ${n} of ${l.max} clubs · ${FMT[l.format]}</p><ul class="mems">${act2.map(m=>{const [c,t]=netOf(m);return `<li>${badge(m.club)}<span class="who"><b>${escA(m.name)}</b><small>${m.ai?'Managed by the AI':'Manager '+escA(m.manager||'')}</small></span><span class="prow" style="gap:6px;justify-content:end">${m.club===l.host?'<span class="tag host">Host</span>':''}${m.club===me?'<span class="tag you">You</span>':''}${m.ai?'<span class="tag">AI</span>':`<span class="net ${c}"><i></i>${t}</span>`}${host&&m.club!==me?`<button class="pbtn sm ghost" data-rm="${escA(m.club)}">Remove</button>`:''}</span></li>`}).join('')}</ul>`);
-    if(host){const sig=`${l.max}|${l.format}|${n}|${ON.busy}`;const c=$('pl-ctl');if(c._sig!==sig&&!c.contains(document.activeElement)){c._sig=sig;c.innerHTML=`<h2>Host controls</h2><div class="hostc"><label>Clubs allowed<select id="pl-max">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k===l.max?'selected':''} ${k<n?'disabled':''}>${k}</option>`).join('')}</select></label>
+    if(boss){const sig=`${l.max}|${l.format}|${n}|${ON.busy}|${l.host}|${l.host0}|${fl.at}|${fl.host_at}|${fl.host_to}`;const c=$('pl-ctl');if(c._sig!==sig&&!c.contains(document.activeElement)){c._sig=sig;c._h=null;c.innerHTML=`<h2>${host?'Host controls':'The host is away'}</h2>${hostLine()}<div class="hostc"><label>Clubs allowed<select id="pl-max">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k===l.max?'selected':''} ${k<n?'disabled':''}>${k}</option>`).join('')}</select></label>
       <label>Format<select id="pl-fmt">${Object.entries(FMT).map(([k,t])=>`<option value="${k}" ${k===l.format?'selected':''}>${t}</option>`).join('')}</select></label></div>
       <p class="sub">${l.format==='single'?'A single match needs exactly two clubs.':l.format==='knockout'?'Winners go through, level matches go to penalties. With an odd number of clubs one gets a bye.':'Everyone plays everyone once. With an odd number of clubs one rests each round.'}</p>
-      <div class="prow"><button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button><button class="pbtn ghost" id="pl-close">Close lobby</button></div>${canPrep?'':`<p class="sub">${n<2?'Waiting for a friend to join with the code above.':'Pick knockout or mini league for more than two clubs.'}</p>`}`}}
-    else{const hm=mOf(l.host),away=!hm||!hm.active||(!hm.ai&&hm.seen>20);
-      // the host is away: any other manager can start the preparation (the server checks the 20 seconds too)
-      put($('pl-ctl'),away?`<h2>The host is away</h2><p>${escA(clubName(l.host))} has not been connected for a while, so you can start the preparation for everyone.</p><div class="prow"><button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button><button class="pbtn ghost" id="pl-leave">Leave lobby</button></div>${canPrep?'':`<p class="sub">${n<2?'Waiting for a friend to join with the code above.':'The host must pick knockout or mini league for more than two clubs.'}</p>`}`
-        :`<h2>Waiting for the host</h2><p>${escA(clubName(l.host))} will start the preparation. Then you set up your own club for the match. If the host goes away, you can start it yourself.</p><button class="pbtn ghost" id="pl-leave">Leave lobby</button>`)}
+      <div class="prow"><button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button>${fl.at?'<button class="pbtn" id="pl-wait">Wait</button>':''}${host?'<button class="pbtn ghost" id="pl-close">Close lobby</button>':'<button class="pbtn ghost" id="pl-leave">Leave lobby</button>'}</div>${canPrep?'':'<p class="sub">Waiting for a friend to join with the code above.</p>'}`;cdTick()}}
+    else{$('pl-ctl')._sig='';put($('pl-ctl'),`<h2>Ready to play?</h2>${hostLine()}<div class="prow">${fl.at?(fl.by===me?'<button class="pbtn" id="pl-wait">Wait</button>':''):`<button class="pbtn pri big" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>START PREPARATION</button>`}<button class="pbtn ghost" id="pl-leave">Leave lobby</button></div>${canPrep?'':'<p class="sub">Waiting for a friend to join with the code above.</p>'}`)}
     put($('pl-msg'),msgHTML());drawChat('pl');return}
   if(key==='room'){drawRoom(conn);return}
   if(key==='bye'||key==='live'||key==='done'||key==='closed'){
@@ -2264,11 +2270,10 @@ function drawPlay(){
     put($('pl-conn'),conn);
     let top='';
     if(key==='bye'){
-      // the host still starts the round when their own club has the bye (the server only lets the host start)
-      const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),rd=c=>{const m=mOf(c);return m&&m.status==='READY'},nR=req.filter(rd).length,allOn=req.every(c=>{const m=mOf(c);return m&&m.active&&(m.ai||m.seen<=20)}),host=l.host===me;
+      const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),rd=c=>{const m=mOf(c);return m&&m.status==='READY'},nR=req.filter(rd).length;
       top=`<h2>${escA(clubName(me))} has no match this round</h2><p>The other clubs are preparing. Their match starts by itself when they are ready, and you watch it here.</p>${roundFx().filter(f=>f.b&&f.st==='pending').map(f=>`<div class="rdyrow"><span class="cn h"><b>${escA(shortClub(clubName(f.a)))}</b>${badge(f.a).replace('class="badge','class="badge sm')}<span class="tag ${rd(f.a)?'rdy':'nrdy'}">${rd(f.a)?'Ready':'Not ready'}</span></span><span style="text-align:center;opacity:.6">v</span><span class="cn">${badge(f.b).replace('class="badge','class="badge sm')}<b>${escA(shortClub(clubName(f.b)))}</b><span class="tag ${rd(f.b)?'rdy':'nrdy'}">${rd(f.b)?'Ready':'Not ready'}</span></span></div>`).join('')}
-        <div class="prow" style="align-items:center;gap:10px;margin-top:10px"><span class="cnt"><b>${nR}</b> of <b>${req.length}</b> managers ready${l.status==='READY_CHECK'&&allOn&&ON.ksKey?` · <b>kick-off in ${secsTo(ON.ksAt)}s</b>`:''}</span><button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button></div>
-        <p class="sub">${l.status!=='READY_CHECK'?'The round kicks off by itself once every manager with a match is READY (their timers make them ready if they forget). You will be taken to watch it.':!allOn?'Waiting for every manager to be connected.':'Everyone is ready.'}</p>`}
+        <div class="gobar">${goBtn('big')}<p>${goLine()}</p></div>
+        <p class="sub"><b>${nR}</b> of <b>${req.length}</b> managers ready. You will be taken to watch the match.</p>`}
     else if(key==='live')top=`<h2>${l.status==='STARTING'?'Kick-off in a few seconds':'Match in progress'}</h2><div class="prow">${ON.s.matches.map(m=>`<button class="pbtn ${m.home===me||m.away===me?'pri':''}" data-watch="${escA(m.id)}">${m.home===me||m.away===me?'Go to your match':'Watch'}: ${escA(clubName(m.home))} v ${escA(clubName(m.away))}</button>`).join('')}</div>`;
     else if(key==='done'){const ch=champion();top=`<h2>${l.format==='single'?'Full time':'Finished'}</h2>${ch&&l.format!=='single'?`<p class="champ">🏆 ${escA(clubName(ch))}</p>`:''}<div class="prow">${l.host===me?'<button class="pbtn pri" id="pl-again">Play again</button>':''}<button class="pbtn ghost" id="pl-done">Done</button></div>`}
     else top=`<h2>This lobby is closed</h2><div class="prow"><button class="pbtn ghost" id="pl-done">Back</button></div>`;
@@ -2278,17 +2283,15 @@ function drawPlay(){
 function drawRoom(conn){
   const l=LBY(),me=meId(),f=myFx(),opp=f.a===me?f.b:f.a,mm=mOf(me),om=mOf(opp),host=l.host===me;
   const req=roundFx().filter(x=>x.st==='pending').flatMap(x=>[x.a,x.b]),nReady=req.filter(c=>{const m=mOf(c);return m&&m.status==='READY'}).length;
-  const allOn=req.every(c=>{const m=mOf(c);return m&&m.active&&m.seen<=20});
   const rdy=c=>{const m=mOf(c);return m&&m.status==='READY'};
   const cl=(c,r)=>`<div class="cl${r?' r':''}">${badge(c,1)}<div><b>${escA(clubName(c))}</b><small>Manager ${escA(mgrOf(c))}${c===me?' · you':''}</small><span><span class="tag ${rdy(c)?'rdy':'nrdy'}">${rdy(c)?'Ready':'Not ready'}</span> <span class="net ${netOf(mOf(c)||{seen:99})[0]}"><i></i>${netOf(mOf(c)||{seen:99})[1]}</span></span></div></div>`;
   const rh=$('rhead');
   if(!rh.firstChild)rh.innerHTML=`<div id="r-top"></div><div class="vs" id="r-vs"></div><div class="rstat" id="r-stat"></div><div class="readybar stick" id="r-ready"></div><div id="r-msg"></div>`;
   put($('r-top'),`${conn}<div class="rt"><b>PRE-MATCH TACTICAL ROOM</b><small>Lobby ${escA(l.code)} · ${FMT[l.format]}${roundsTotal()>1?` · Round ${l.round} of ${roundsTotal()}`:''}</small></div>`);
   put($('r-vs'),`${cl(f.a)}<span>v</span>${cl(f.b,1)}`);
-  const kick=l.status==='READY_CHECK'&&allOn&&ON.ksKey;
-  put($('r-stat'),`<span class="cnt"><b>${req.length}</b> managers · <b>${nReady}</b> ready · <b>${req.length-nReady}</b> not ready${kick?` · <b>kick-off in ${secsTo(ON.ksAt)}s</b>`:''}</span><button class="pbtn go" id="r-start" ${l.status==='READY_CHECK'&&allOn&&!ON.busy?'':'disabled'}>START MATCH</button>`);
-  put($('r-ready'),mm&&mm.status==='READY'?`<button class="pbtn go big" id="r-unready" aria-pressed="true">✓ READY</button><p>Your lineup and tactics are locked in. Tap to make more changes (you then press READY again).</p>`
-    :`<button class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">READY${!ON.arDone&&ON.arAt?` <small style="font-weight:600;opacity:.85">· auto in ${secsTo(ON.arAt)}s</small>`:''}</button><p>${ON.wasReady?'You changed your setup after pressing READY, so press it again to confirm. ':''}Set your formation, XI, substitutes, roles, set pieces and tactics below, then press READY.${!ON.arDone&&ON.arAt?' When the timer runs out your team is made READY as it is.':''}</p>`);
+  put($('r-stat'),`<span class="cnt"><b>${req.length}</b> managers · <b>${nReady}</b> ready · <b>${req.length-nReady}</b> not ready</span>`);
+  put($('r-ready'),mm&&mm.status==='READY'?`${goBtn('big')}<button class="pbtn ${flow().can?'ghost':'go big'}" id="r-unready" aria-pressed="true">✓ READY</button><p>${goLine()} Tap READY again to change your team.</p>`
+    :`<button class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">READY</button><p>${ON.wasReady?'You changed your team after pressing READY, so press it again. ':''}${goLine()}</p>`);
   put($('r-msg'),msgHTML());
   const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<button class="pbtn ghost" id="pl-leave">Leave lobby</button>`;
   const ot=tOf(opp);
@@ -2324,7 +2327,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   else if(id==='pl-done'){ON.view=null;ON.s=null;ON.msg='';drawPlay()}
   else if(id==='r-go'){const er=readyErr();if(er){toast(er,1);return}clearTimeout(ON.prepT);ON.prepT=null;lact('ready',{data:JSON.parse(JSON.stringify(st))},()=>{ON.wasReady=false})}
   else if(id==='r-unready')lact('unready',{},()=>{ON.wasReady=false});
-  else if(id==='r-start')lact('start');
+  else if(id==='r-start')lact('start',{round:LBY().round});
+  else if(id==='pl-wait')lact('hold');
   else if(b.dataset.watch){ON.watchId=b.dataset.watch;if(location.hash!=='#match')location.hash='#match';else mpEnsure()}
   else if(id==='mp-back'){location.hash='#play'}
   else if(id==='mp-tx'){mpChange('tx')}

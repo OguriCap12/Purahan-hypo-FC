@@ -10,7 +10,9 @@ const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of pla
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
-const ACTIONS = new Set(['addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
+const PREP1_S = +process.env.LOBBY_PREP1_S || 180;    // round 1 kicks off after three minutes at the latest, ready or not
+const PREP_S = +process.env.LOBBY_PREP_S || 60;       // every later round one minute after the round before it
+const ACTIONS = new Set(['hold', 'addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -158,7 +160,7 @@ export default async function handler(req, res) {
       if (!s.ok || !s.lobby) return res.status(200).json({ ok: false, error: s.error || 'Not in a lobby' });
       return res.status(200).json({ ok: true, lobby: s.lobby.id, matches: await rpc({ lobby: s.lobby.id }, 'lobby_history') });
     }
-    if (action === 'create' || action === 'leave' || action === 'unready' || action === 'close' || action === 'rematch')
+    if (action === 'hold' || action === 'create' || action === 'leave' || action === 'unready' || action === 'close' || action === 'rematch')
       return send(await rpc({ ...base, action, lobby: str(b.lobby, 40) ? b.lobby : undefined }));
     if (action === 'join') {
       if (!str(b.lobby_code, 12)) return send({ ok: false, error: 'Type the lobby code' });
@@ -169,13 +171,9 @@ export default async function handler(req, res) {
       // an AI-managed opponent: the club's lineup saved online (checked like any manager's), or its default lineup
       const target = String(b.target || ''), t = E.TEAMS.find(x => x.id === target);
       if (!t || t.players.length < 11) return send({ ok: false, error: 'Pick a club for the AI' });
-      let saved = null;
-      try { const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/club_setups?select=club_id,data&club_id=eq.${target}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY } });
-        const rows = await r.json(); const row = Array.isArray(rows) && rows.find(x => x.club_id === target); saved = row && row.data; } catch { saved = null; }
-      let c = saved ? cleanSetup(E, target, saved) : { error: 'none' };
-      if (c.error) { const n = t.players.length, f = t.fm || 0; c = cleanSetup(E, target, { f, t: 0, xi: E.fitXI(t.players.map(p => p[2]), 11, f), bench: [...Array(n - 11).keys()].map(i => i + 11) }); }
-      if (c.error) return send({ ok: false, error: 'That club cannot play right now' });
-      return send(await rpc({ ...base, action, target, data: c.setup }));
+      const setup = await savedSetup(E, target);
+      if (!setup) return send({ ok: false, error: 'That club cannot play right now' });
+      return send(await rpc({ ...base, action, target, data: setup }));
     }
     if (action === 'invite') return send(await rpc({ ...base, action, target: /^[a-z0-9-]{2,24}$/.test(String(b.target || '')) ? b.target : '' }));
     if (action === 'chat') {
@@ -193,22 +191,13 @@ export default async function handler(req, res) {
       const s = await rpc({ ...base, action: 'state' });
       if (!s.ok) return send(s);
       if (!s.lobby) return send({ ok: false, error: 'You are not in a lobby' });
-      if (s.lobby.status !== 'OPEN') return send(s);
-      const clubs = s.members.filter(m => m.active).map(m => m.club);
-      if (clubs.length < 2) return send({ ok: false, error: 'You need at least one more club to play' });
-      if (s.lobby.format === 'single' && clubs.length !== 2) return send({ ok: false, error: 'A single match is for exactly two clubs. Choose knockout or mini league for more' });
-      return send(await rpc({ ...base, action, clubs, fixtures: drawFixtures(s.lobby.format, clubs) }));
+      return send(await prepare(E, base, s));
     }
     if (action === 'start') {
       const s = await rpc({ ...base, action: 'state' });
       if (!s.ok) return send(s);
       if (!s.lobby) return send({ ok: false, error: 'You are not in a lobby' });
-      if (s.lobby.status === 'STARTING' || s.lobby.status === 'IN_MATCH') return send(s);
-      const matches = s.lobby.fixtures.filter(f => f.r === s.lobby.round && f.st === 'pending').map(f => {
-        const seed = crypto.randomInt(0, 2 ** 32);
-        return { a: f.a, b: f.b, seed, end_min: 91 + Math.floor(E.mulberry32(seed)() * 5) };   // the engine's first draw is the added time
-      });
-      return send(await rpc({ ...base, action, matches, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS, cut_pct: CUT_PCT }));
+      return send(await start(E, base, s, Number.isInteger(b.round) ? b.round : s.lobby.round));
     }
     if (action === 'change') {
       const s = await rpc({ ...base, action: 'state' });
@@ -266,7 +255,42 @@ export default async function handler(req, res) {
   }
 }
 
-// results once the final whistle has gone, then the next round (or the end)
+// a club's lineup saved online, checked like any manager's; without a usable one the club's default lineup
+async function savedSetup(E, club) {
+  const t = E.TEAMS.find(x => x.id === club);
+  if (!t || t.players.length < 11) return null;
+  let saved = null;
+  try { const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/club_setups?select=club_id,data&club_id=eq.${club}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY } });
+    const rows = await r.json(); const row = Array.isArray(rows) && rows.find(x => x.club_id === club); saved = row && row.data; } catch { saved = null; }
+  let c = saved ? cleanSetup(E, club, saved) : { error: 'none' };
+  if (c.error) { const n = t.players.length, f = t.fm || 0; c = cleanSetup(E, club, { f, t: 0, xi: E.fitXI(t.players.map(p => p[2]), 11, f), bench: [...Array(n - 11).keys()].map(i => i + 11) }); }
+  return c.error ? null : c.setup;
+}
+
+// The preparation and the kick-off, for a manager who presses the button and for the countdown alike. Who may do it, and
+// whether it is time, is decided by the database alone (lobby_act): this only adds what needs the match engine.
+async function prepare(E, base, s) {
+  const L = s.lobby;
+  if (L.status !== 'OPEN') return s;
+  const clubs = s.members.filter(m => m.active).map(m => m.club);
+  if (clubs.length < 2) return { ok: false, error: 'You need at least one more club to play' };
+  return rpc({ ...base, action: 'prepare', clubs, prep_s: PREP1_S, fixtures: drawFixtures(L.format === 'single' && clubs.length > 2 ? 'league' : L.format, clubs) });
+}
+async function start(E, base, s, round) {
+  const L = s.lobby;
+  if (!['PREPARING', 'READY_CHECK'].includes(L.status) || round !== L.round) return s;   // somebody was quicker
+  const due = L.fixtures.filter(f => f.r === L.round && f.st === 'pending');
+  const matches = due.map(f => {
+    const seed = crypto.randomInt(0, 2 ** 32);
+    return { a: f.a, b: f.b, seed, end_min: 91 + Math.floor(E.mulberry32(seed)() * 5) };   // the engine's first draw is the added time
+  });
+  // a manager who never opened the tactical room has no lineup in this lobby yet: their club's own saved one plays
+  const fill = {};
+  for (const c of due.flatMap(f => [f.a, f.b])) if (!(s.members.find(m => m.club === c) || {}).prepared) fill[c] = await savedSetup(E, c);
+  return rpc({ ...base, action: 'start', round, matches, fill, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS, cut_pct: CUT_PCT });
+}
+
+// results once the final whistle has gone, then the next round (or the end); and whatever a countdown that has run out starts
 async function upkeep(E, base, s) {
   const L = s.lobby;
   const due = s.matches.filter(m => m.status === 'LIVE' && s.now >= wallEnd(E, m));
@@ -274,7 +298,11 @@ async function upkeep(E, base, s) {
   const l2 = s.lobby;
   if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0
       && !l2.fixtures.some(f => f.r === l2.round && (f.st === 'pending' || f.st === 'live')))
-    { s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, next: nextRound(l2) }); await notify(l2.id); }
+    { s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, prep_s: PREP_S, next: nextRound(l2) }); await notify(l2.id); }
+  if (s.ok && s.lobby && s.flow && s.flow.at && s.now >= s.flow.at && ['OPEN', 'PREPARING', 'READY_CHECK'].includes(s.lobby.status)) {
+    const j = await (s.lobby.status === 'OPEN' ? prepare(E, base, s) : start(E, base, s, s.lobby.round));
+    if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); } else console.error('lobby countdown', j.error);
+  }
   if (s.ok && s.lobby && s.lobby.status === 'IN_MATCH') s = await aiUpkeep(E, base, s);
   return s;
 }
