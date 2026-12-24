@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { engine } from './_engine.js';
 import { authOf, sameOrigin } from './_auth.js';
 
-const MS_MIN = +process.env.LOBBY_MS_MIN || 1500;     // one match minute of play lasts 1.5 seconds; the clock stops for every cutscene
+const MS_MIN = +process.env.LOBBY_MS_MIN || 2000;     // one match minute of play lasts 2 seconds, so moves can build up and managers can react; the clock stops for every cutscene
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
