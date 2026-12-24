@@ -152,7 +152,7 @@ export default async function handler(req, res) {
     if (action === 'state') {
       let s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
       if (s.ok && s.lobby) s = await upkeep(E, base, s);
-      return res.status(200).json(s);
+      return res.status(200).json({ ...s, engine: E.id });
     }
     // finished matches of this lobby (all rounds), for the league's player stats; only for a club in the lobby
     if (action === 'history') {

@@ -1934,7 +1934,10 @@ const rtSync=()=>{const l=LBY(),t=isActiveLobby()&&CLOUD.cfg&&/^https:/.test(CLO
       RT.hb=setInterval(()=>{try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++RT.ref)}))}catch(e){}},25000)};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event==='phx_reply'&&m.topic==='realtime:'+t&&m.payload&&m.payload.status==='ok')RT.ok=true;if(m.event==='broadcast')ponPoll()};
     ws.onclose=()=>{clearInterval(RT.hb);RT.ok=false;if(RT.ws===ws){RT.ws=null;RT.topic='';setTimeout(rtSync,4000)}}}catch(e){RT.ws=null;RT.topic=''}};
-const applyState=j=>{
+// the server says which match engine it runs. A page opened before an update loads again (once, never during a match), so every phone plays the same match
+const ENGINE=(()=>{const t='//<'+'engine>',s=[...document.scripts].map(x=>x.textContent).find(x=>x.includes('\n'+t))||'',re=new RegExp(t+'[^\\n]*\\n([\\s\\S]*?)\\n//</engine>','g');let h=0,m;while(m=re.exec(s))for(let i=0;i<m[1].length;i++)h=Math.imul(h,31)+m[1].charCodeAt(i)|0;return h>>>0})();
+const freshPage=j=>{if(!j.engine||j.engine===ENGINE||live||location.hash==='#match')return;try{if(sessionStorage.getItem('engine-load')===String(j.engine))return;sessionStorage.setItem('engine-load',j.engine)}catch(e){return}location.reload()};
+const applyState=j=>{freshPage(j);
   if('other_device' in j)ON.otherDev=!!j.other_device;
   if(!j.lobby){ON.s=null;ON.inv=j.invites||[];rtClose();drawDock();navBadge();return}
   {const mm=j.members.find(m=>m.club===meId());if(mm&&!mm.active&&!['COMPLETED','CANCELLED'].includes(j.lobby.status)){ON.s=null;ON.view=null;rtClose();ON.err=false;
