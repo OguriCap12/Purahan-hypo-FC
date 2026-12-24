@@ -145,7 +145,7 @@
 <div class="rep" id="rep"></div>
 <details class="fold gset" id="gset"><summary><b>Match settings</b><small>Picture, sound and voices</small></summary><div class="gs">
 <label class="gq">Picture quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
-<label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short highlights, about 2 minutes</option><option value="normal">Normal, about 5 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
+<label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short highlights, about 3 minutes</option><option value="normal">Normal, about 5 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
 <label class="gq">Sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
 <label class="gq">Commentary <select id="vox"><option value="on">On</option><option value="off">Off</option></select></label>
 <label class="gq gr">Crowd <input type="range" id="vcr" min="0" max="1" step=".05"></label><label class="gq gr">Kicks and effects <input type="range" id="vfx" min="0" max="1" step=".05"></label><label class="gq gr">Voices <input type="range" id="vvo" min="0" max="1" step=".05"></label><div id="mlv"></div></div></details>
@@ -897,7 +897,7 @@ const cutTo=(L,f)=>{L.wp={t:0,f}};
 // two of three saves and posts stay in the running picture, the third gets the full scene; online the shared plan decides
 // 3D: the players play by themselves (cine/src/mind.js). The page tells them which moment of the match engine comes next, and takes over once the play has led there.
 // SLACK: how many seconds the clock may wait for that football; if it cannot get there in time, the picture cuts to the start of the move, as in a highlights show
-const SLACK={quick:1.6,normal:5,long:9};
+const SLACK={quick:1.4,normal:4.5,long:9};
 const brainOf=L=>{const lv=L.v3&&CINE.E&&CINE.E.lv;return lv&&lv.ready&&lv.mind?lv:null};
 const planned=(L,e)=>!!(L.P&&L.P.some(p=>p.items.some(x=>x.ei===L.r.ev.indexOf(e))));
 const play3=(L,lv,ts,over)=>{
@@ -908,7 +908,7 @@ const play3=(L,lv,ts,over)=>{
   else if(w==='go'&&!(L.mp&&(e.sp||planned(L,e)))){if(e.sp){upTo(L,e);setPiece(L,e,ts)}else playEvent(L,e)}};
 // A match has some fifty events. How many of each kind are played out in the picture depends on the chosen length; the others are reported:
 // they still count in the statistics, the feed and the commentary at their own minute. Goals, penalties, free kicks, red cards and stretchers are always shown.
-const SHOWN={quick:{shot:4,miss:0,off:0,corner:1,foul:1,card:1,sub:0,inj:0},normal:{shot:7,miss:3,off:1,corner:3,foul:2,card:2,sub:2,inj:1}};
+const SHOWN={quick:{shot:3,miss:0,off:0,corner:1,foul:0,card:1,sub:0,inj:0},normal:{shot:6,miss:2,off:1,corner:2,foul:1,card:2,sub:1,inj:1}};
 // away from the internet every moment is shown in the order of the match engine. upNext: the next one that is played out
 const upNext=L=>L.evs.find(e=>!L.done.has(e)&&!(L.told&&L.told.has(e)));
 // moments that are only reported keep their place in that order: they wait for the one being played out (L.cur)
@@ -1467,7 +1467,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=85b7e8dc23';
+CINE.url='./cine/cine.js?v=429e527af4';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
