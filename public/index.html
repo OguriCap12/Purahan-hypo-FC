@@ -15,7 +15,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="match.css"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -119,138 +119,38 @@
 </div>
 </div>
 <div id="v-match" class="view" hidden>
-<style>
-.mh .th{margin-bottom:4px}
-.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0}
-.pick select{width:100%;min-height:48px;font:700 17px "Barlow Condensed",sans-serif;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
-.fx{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:-2px 0 14px}
-.fx h3{margin:0;font:800 20px "Barlow Condensed",sans-serif}.fx .nx{margin:2px 0 8px;color:var(--mut);font-size:14px}
-.fx ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}.fx li{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px}
-.fx li.cur{background:var(--acc);color:#fff;font-weight:700}.fx li.done{color:var(--mut)}.fx li b{white-space:nowrap}
-.fx button{margin-top:10px;width:100%;min-height:44px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:700 17px "Barlow Condensed",sans-serif;cursor:pointer}
-.pick select:disabled{opacity:1;color:var(--ink)}
-.pick b{font:800 22px "Barlow Condensed",sans-serif;color:var(--mut)}
-.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.tm .panel small{display:block;color:var(--mut);font-size:13px}
-.tm .panel b{font:800 26px/1.1 "Barlow Condensed",sans-serif}
-.tm .row{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
-.odds{margin:16px 0 6px;display:flex;height:40px;border-radius:10px;overflow:hidden;font:700 15px "Barlow Condensed",sans-serif;color:#fff}
-.odds span{display:grid;place-items:center;min-width:0;white-space:nowrap;overflow:hidden;transition:width .4s}
-.oa{background:var(--ka,var(--acc))}.od{background:#7d878e}.ob{background:var(--kb,#2d6fd6)}
-.ol{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;gap:8px}
-.gq{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;color:var(--mut)}.gq select{min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;padding:0 8px}
-.mbtn{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
-.mbtn button{flex:1 1 140px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
-.mbtn .pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.mbtn button:disabled{opacity:.5}
-.board{background:#0f1d15;color:#fff;border-radius:16px;padding:18px 14px;text-align:center}
-.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
-.score span{font:700 18px/1.15 "Barlow Condensed",sans-serif}
-.score b{font:800 clamp(44px,12vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
-.clock{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:6px;background:#22342a;font:700 16px "Barlow Condensed",sans-serif}
-.live{display:grid;gap:10px;margin-top:12px;text-align:start}
-@media(min-width:700px){.live{grid-template-columns:minmax(0,1fr) 230px}}
-.lg{background:#16271d;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;min-height:0}
-.lg h3{margin:0 0 4px;font:800 15px "Barlow Condensed",sans-serif;color:#9fb2a5}
-.lg ol{list-style:none;margin:0;padding:0;overflow-y:auto;height:170px;font-size:13px;line-height:1.3}
-@media(min-width:700px){.lg ol{height:auto;flex:1;max-height:300px}}
-.lg li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:6px;padding:4px 0 4px 6px;border-left:3px solid #3a5244;margin-bottom:3px}
-.lg li i{font-style:normal;color:#7f9486}
-.lg .k-goal{border-color:#3ddc84;color:#3ddc84;font-weight:700}.lg .k-shot{border-color:#ffd23f}.lg .k-save{border-color:#7fb0ff}.lg .k-miss{border-color:#ff8a5c}.lg .k-lose{border-color:#ff5a36}.lg .k-def{border-color:#b98cff}.lg .k-info{border-color:#fff}
-.mst{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px;font-size:13px;color:#b7c7bc}
-.mst b{color:#fff}
-.stt{flex:1 1 100%}.stt summary{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;cursor:pointer;list-style:none}.stt summary::-webkit-details-marker{display:none}
-.stt summary i{font-style:normal;color:#ffd23f;font-size:12px}.stt[open] summary i{opacity:.6}
-.stg{max-width:420px;margin:8px auto 0;border-top:1px solid rgba(255,255,255,.08)}.str{display:grid;grid-template-columns:4.5em 1fr 4.5em;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.str b{text-align:center}.str span{text-align:center}.sth b{color:#ffd23f;font-size:12px}
-#mpfeed li.now{background:rgba(255,210,63,.13);box-shadow:inset 3px 0 0 #ffd23f}
-.cv{display:block;width:100%;aspect-ratio:105/68;border-radius:10px;background:#2f8a4a}
-.cvw{position:relative;overflow:hidden;border-radius:10px}.cvw.fs{position:fixed;inset:0;z-index:9999;background:#000;border-radius:0}.cvw.fs .cv{width:100%;height:100%;aspect-ratio:auto;border-radius:0}.cvw.fs.rot{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:rotate(90deg) translateY(-100%);transform-origin:0 0}.fsb{position:absolute;right:4px;bottom:4px;z-index:3;width:44px;height:44px;padding:13px;border:0;border-radius:4px;background:none;color:#fff;cursor:pointer;filter:drop-shadow(0 0 3px rgba(4,8,16,.9))}.fsb svg{display:block;width:100%;height:100%}.cvw #cv{position:relative;z-index:1}.cv3{position:absolute;inset:0;z-index:0;background:#0a1120}
-#na{color:var(--kal,#ff8a5c)}#nb{color:var(--kbl,#7fb0ff)}
-.mcap{margin:8px 0 0;min-height:1.5em;font-weight:600;color:#cfe0d4}
-.feed{list-style:none;margin:12px 0 0;padding:0;text-align:start;max-height:320px;overflow-y:auto}
-.feed li{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:8px;padding:7px 4px;border-top:1px solid #22342a;font-size:15px}
-.feed li b{color:#ffd23f}
-.feed .g{color:#3ddc84;font-weight:700}
-.res{margin-top:12px;font-size:15px;color:var(--mut)}
-.res b{color:var(--ink)}
-</style>
-<div class="mph" id="mph" hidden></div>
 <div class="mh sponly"><h2 class="th">Hypo Match</h2><p class="sub">Play the Hypo League: the next fixture is a secret until kick-off. Every match is simulated from the players' ratings and positions, the formation, the tactics and tiredness: better finishing, defending and goalkeeping change what happens. A little luck inside each chance (a deflection, a keeper's reaction) keeps matches unpredictable, but the winner is never picked at random.</p></div>
-<p data-solo class="mx" id="mx" hidden>❓ Mystery fixture. The teams are revealed when you press Kick off.</p>
+<p data-solo class="mx" id="mx" hidden>Mystery fixture. The teams are revealed when you press Kick off.</p>
 <div data-solo class="pick" id="pk"><select id="ha" aria-label="Home team"></select><b>vs</b><select id="hb" aria-label="Away team"></select></div>
 <div data-solo class="fx" id="fx"></div>
 <div data-solo class="tm" id="tm"></div>
 <div data-solo class="odds" id="odds"></div>
 <div data-solo class="ol" id="ol"></div>
 <div data-solo class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
-<div class="board" aria-live="polite">
-  <div class="score"><span id="na"></span><b id="sc">0 – 0</b><span id="nb"></span></div>
+<div class="mc" id="mc" data-tab="ev">
+<div class="mph" id="mph" hidden></div>
+<div class="cvw"><canvas id="cv3" class="cv cv3" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Live match view"></canvas><button type="button" class="fsb" id="fsb" aria-label="Watch in full screen" aria-pressed="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<section class="msc" aria-label="Score">
+  <div class="score" aria-live="polite" aria-atomic="true"><span id="na"></span><div class="cut"><b id="sc">0 – 0</b></div><span id="nb"></span></div>
   <span class="clock" id="clk">Not started</span>
-  <div class="mst" id="mst"></div>
-  <div class="live">
-    <div><div class="cvw"><canvas id="cv3" class="cv cv3" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Live match view"></canvas><button type="button" class="fsb" id="fsb" aria-label="Watch in full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button></div>
-    <p class="mcap" id="cap">Press Kick off to start the match.</p></div>
-    <div class="lg"><h3>Live</h3><ol id="lg"></ol></div>
-  </div>
-  <ol class="feed" id="feed"></ol>
-  <ol class="feed" id="mpfeed" hidden></ol>
-</div>
-<details class="gset"><summary>Match settings</summary><div>
+  <p class="res" id="res"></p><div id="mdone"></div>
+</section>
+<details class="com"><summary><span id="cap">Press Kick off to start the match.</span></summary><ol id="lg" aria-label="Commentary"></ol></details>
+<div id="mpctrl"></div>
+<div class="mtabs" id="mtabs" role="tablist" aria-label="Match"><button type="button" role="tab" id="tb-ev" data-mt="ev" aria-controls="mt-ev" aria-selected="true"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M6 7h12M6 12h9M6 17h12M6 7h.01M6 12h.01M6 17h.01"/></svg><span>Events</span></button><button type="button" role="tab" id="tb-st" data-mt="st" aria-controls="mt-st" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg><span>Stats</span></button><button type="button" role="tab" id="tb-lu" data-mt="lu" aria-controls="mt-lu" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 3v3.5h6V3M9 21v-3.5h6V21M12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z"/></svg><span>Line-ups</span></button><button type="button" role="tab" id="tb-ta" data-mt="ta" aria-controls="mt-ta" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM15 3.8l5 5M20 3.8l-5 5M9 14c.8-3.4 2.8-5.3 5.8-5.9"/></svg><span>Orders</span></button></div>
+<section class="pn pn-ev" id="mt-ev" role="tabpanel" aria-labelledby="tb-ev"><ol class="feed" id="feed"></ol><ol class="feed" id="mpfeed" hidden></ol></section>
+<section class="pn pn-st" id="mt-st" role="tabpanel" aria-labelledby="tb-st"><div class="mst" id="mst"></div></section>
+<section class="pn pn-lu" id="mt-lu" role="tabpanel" aria-labelledby="tb-lu"></section>
+<section class="pn pn-ta" id="mt-ta" role="tabpanel" aria-labelledby="tb-ta"><div class="mpctl" id="mpctl" hidden></div></section>
+<div class="rep" id="rep"></div>
+<details class="fold gset" id="gset"><summary><b>Match settings</b><small>Picture, sound and voices</small></summary><div class="gs">
 <label class="gq">Picture quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
 <label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short highlights, about 2 minutes</option><option value="normal">Normal, about 5 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
 <label class="gq">Sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
 <label class="gq">Commentary <select id="vox"><option value="on">On</option><option value="off">Off</option></select></label>
-<label class="gq gr">Crowd <input type="range" id="vcr" min="0" max="1" step=".05"></label><label class="gq gr">Kicks and effects <input type="range" id="vfx" min="0" max="1" step=".05"></label><label class="gq gr">Voices <input type="range" id="vvo" min="0" max="1" step=".05"></label></div></details>
-<div class="mpctl" id="mpctl" hidden></div>
-<p class="res" id="res"></p>
+<label class="gq gr">Crowd <input type="range" id="vcr" min="0" max="1" step=".05"></label><label class="gq gr">Kicks and effects <input type="range" id="vfx" min="0" max="1" step=".05"></label><label class="gq gr">Voices <input type="range" id="vvo" min="0" max="1" step=".05"></label><div id="mlv"></div></div></details>
+</div>
 <section data-solo class="live-lb" id="livelb" aria-live="polite"></section>
-<div id="rep"></div>
-<style>
-[data-solo],.sponly{display:none!important}
-.mph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#0f1d15;color:#fff}
-.mph b{font:800 20px "Barlow Condensed",sans-serif}.mph small{color:#9fb2a5}
-.mpctl{margin-top:14px;display:grid;gap:12px}@media(min-width:900px){.mpctl{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}.mpctl>p{grid-column:1/-1}}
-.mpctl h2 small{font:600 14px Barlow,sans-serif}.mpctl select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;padding:0 8px}
-.mpctl .msg{margin:0;font-weight:600}.mpctl .msg.err{color:#d23b26}.mpctl .msg.ok{color:#1f8a4c}
-.live-lb{margin:14px 0 0;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-.live-lb:empty{display:none}.live-lb h3{margin:0 0 6px;font:800 20px "Barlow Condensed",sans-serif;display:flex;gap:8px;align-items:center}
-.live-lb .dot{width:9px;height:9px;border-radius:50%;background:#e0262a;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.live-lb .dot{animation:none}}
-.live-lb table{width:100%;border-collapse:collapse;font-size:14px}.live-lb th,.live-lb td{padding:5px 4px;text-align:center}.live-lb th:first-child,.live-lb td:first-child{text-align:left}
-.live-lb thead th{color:var(--mut);font-weight:600;font-size:12px}.live-lb tr.q td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
-.live-lb tr.lv td{font-weight:700}.live-lb .tag{font-size:10px;font-weight:800;background:var(--acc);color:#fff;border-radius:4px;padding:1px 4px;margin-left:4px}
-.live-lb .ga{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.live-lb .ga ol{margin:0;padding-left:18px;font-size:14px}.live-lb .ga h4{margin:0 0 4px;font-size:13px;color:var(--mut)}
-.tour h2{font-size:clamp(28px,6vw,40px);margin:28px 0 4px}
-.tour>p{margin:0 0 12px;color:var(--mut);font-size:14px}
-.lt{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
-.lt th,.lt td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
-.lt th:first-child,.lt td:first-child{text-align:start}
-.lt th{font:700 14px "Barlow Condensed",sans-serif;color:var(--mut)}
-.lbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
-.lb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.lb h4{margin:0 0 6px;font:800 19px "Barlow Condensed",sans-serif}
-.lb ol{list-style:none;margin:0;padding:0}
-.lb li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
-.lb li:first-child b{color:var(--acc)}
-.lb small{color:var(--mut)}
-.rh{font-size:clamp(26px,6vw,36px);margin:22px 0 4px}
-.motm{margin:0 0 6px;font-size:16px}.motm b{color:var(--acc)}
-.rs{margin:2px 0;color:var(--mut);font-size:14px}.rs b{color:var(--ink)}
-.rps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:10px}
-.rp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.rp h3{margin:0;font:800 22px "Barlow Condensed",sans-serif}
-.rk{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:14px;color:var(--mut)}.rk b{color:var(--ink)}
-.rl{list-style:none;margin:0;padding:0}
-.rl li{display:grid;grid-template-columns:2.8em minmax(0,1fr) 2.2em 2.6em;gap:6px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:15px}
-.rl li.key{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;font-weight:700}
-.rl .pp{font:800 14px "Barlow Condensed",sans-serif;color:var(--acc)}
-.rl small{display:block;font-weight:400;color:var(--mut);font-size:12px}
-.rl .po{text-align:center;color:var(--mut)}
-.rl .pr{text-align:center;font:800 16px "Barlow Condensed",sans-serif;border-radius:6px;padding:2px 0;color:#111}
-.rl .pr.hi{background:#3ddc84}.rl .pr.md{background:#ffd23f}.rl .pr.lo{background:#ff8a5c}
-#treset{margin-top:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
-</style>
 <section class="tour" hidden><h2>Tournament stats</h2><p>Every match you play here adds to these stats. When you are logged in they are saved to your HYPO account and load on every device where you log in; otherwise they stay in this browser.</p><div id="tour"></div><button id="treset">Reset tournament</button></section>
 </div>
 </div>
@@ -905,7 +805,9 @@ const drawMatch=()=>{
   if(!live){sizeCv();flat(()=>{drawPitch();[A,B].forEach((X,sd)=>X.xi.forEach((p,i)=>{const q=toPitch(X.slots[i],sd);cx.beginPath();cx.arc(q.x,q.y,1.9,0,7);cx.fillStyle=p.role==='GK'?GKK[sd].s:KIT[sd].s;cx.fill();cx.lineWidth=.35;cx.strokeStyle='#fff';cx.stroke()}))})}
   return [A,B];
 };
-const evHTML=e=>`<li><b>${e.m}'</b><span class="${e.g?'g':''}">${e.txt}</span></li>`;
+// one line of the match: minute, drawing, words; goals carry the score they made
+const evIcon=e=>e.g?'goal':e.k==='red'?'card':e.k==='tac'?'tac':['save','post','miss','corner','fk','pen','foul','card','sub','inj','off'].includes(e.k)?e.k:'info',evText=e=>String(e.txt||'').replace(/^GOAL!/,'Goal!').replace(/^RED CARD!/,'Red card!').replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';'),evMin=e=>(e.m>90?'90+'+(e.m-90):e.m)+"'";
+const evHTML=(e,sc,now)=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':e.k} s${e.side}${now?' now':''}"><b>${evMin(e)}</b><i>${TVG.icon(evIcon(e))}</i><span>${evText(e)}</span>${sc?`<em>${sc}</em>`:''}</li>`;
 const finish=(A,B,r)=>{$('clk').textContent='Full time';$('res').innerHTML=r.ga>r.gb?`<b>${A.t.name}</b> win ${r.ga}–${r.gb}.`:r.gb>r.ga?`<b>${B.t.name}</b> win ${r.gb}–${r.ga}.`:`It's a <b>${r.ga}–${r.gb} draw</b>.`;['kick'].forEach(i=>$(i).disabled=false)};
 // ---------- Live match view: 90 minutes in 45 seconds ----------
 const cv=$('cv'),cx=cv.getContext('2d'),PW=105,PH=68,LENGTHS={quick:45000,normal:120000,long:240000},lenOf=()=>{let v='normal';try{v=localStorage.getItem('match-length')||v}catch(e){}return LENGTHS[v]?v:'normal'},matchLen=()=>LENGTHS[lenOf()];
@@ -956,11 +858,11 @@ const curFx=()=>{const F=ensureFx();if(F.i<F.list.length)return F.list[F.i];
   if(F.final.res)return null;const f=[F.final.a,F.final.b];f.final=true;return f};
 const drawFx=()=>{const F=ensureFx(),c=curFx(),N=F.list.length,nm=id=>esc(tShort(id));
   const rows=F.list.map((f,i)=>`<li class="${i===F.i?'cur':i<F.i?'done':''}"><span>${i+1}. ${i<F.i||F.res[i]||(i===F.i&&(live||REVEAL))?nm(f[0])+' v '+nm(f[1]):'? v ?'}</span><b>${F.res[i]?F.res[i][0]+'–'+F.res[i][1]:i===F.i?(live||REVEAL?'Live':'Next'):''}</b></li>`).join('');
-  const fl=F.final,fr=fl&&fl.res,fline=fl?`<li class="${fr?'done':'cur'}"><span>🏆 Final: ${nm(fl.a)} v ${nm(fl.b)}</span><b>${fr?fr[0]+'–'+fr[1]+(fr[2]!=null?` (${fr[2]}–${fr[3]} pens)`:''):'Next'}</b></li>`:'';
-  if(c&&c.final){$('fx').innerHTML=`<h3>🏆 Hypo League Final</h3><p class="nx">${nm(c[0])} and ${nm(c[1])} finished top two on points. Win this and you are champions.</p><ol>${rows}${fline}</ol>`}
+  const fl=F.final,fr=fl&&fl.res,fline=fl?`<li class="${fr?'done':'cur'}"><span>Final: ${nm(fl.a)} v ${nm(fl.b)}</span><b>${fr?fr[0]+'–'+fr[1]+(fr[2]!=null?` (${fr[2]}–${fr[3]} pens)`:''):'Next'}</b></li>`:'';
+  if(c&&c.final){$('fx').innerHTML=`<h3>Hypo League Final</h3><p class="nx">${nm(c[0])} and ${nm(c[1])} finished top two on points. Win this and you are champions.</p><ol>${rows}${fline}</ol>`}
   else if(c){$('fx').innerHTML=`<h3>Hypo League · Match ${F.i+1} of ${N}</h3><p class="nx">Fixtures are drawn at random and stay secret until kick-off. Every team plays every other team once, then the top two on points meet in the Final.</p><ol>${rows}</ol>`}
   else{const ch=fr?fl.win:null;
-    $('fx').innerHTML=`<h3>🏆 ${ch?`Champions: ${nm(ch)}`:'Hypo League complete'}</h3><p class="nx">${ch?`${nm(ch)} won the Final.`:'Add another team with players to play a Final.'}</p><ol>${rows}${fline}</ol><button type="button" id="fxnew">Start a new tournament</button>`;
+    $('fx').innerHTML=`<h3>${ch?`Champions: ${nm(ch)}`:'Hypo League complete'}</h3><p class="nx">${ch?`${nm(ch)} won the Final.`:'Add another team with players to play a Final.'}</p><ol>${rows}${fline}</ol><button type="button" id="fxnew">Start a new tournament</button>`;
     $('fxnew').addEventListener('click',()=>{TOUR={teams:{},players:{}};ensureFx();saveTour();loadFx();drawTour()})}};
 // the match page always shows the next fixture; the team pickers just display it
 const loadFx=()=>{const c=curFx();if(c&&!live){MA=c[0];MB=c[1]}fillSel();$('ha').disabled=$('hb').disabled=true;drawMatch();drawFx();drawLive();$('kick').disabled=!!live||!c};
@@ -1079,10 +981,10 @@ const drawReport=L=>{
     return `<div class="rp"><h3>${esc(X.t.name)}</h3><p class="rs">${X.form} · ${esc(X.tac)} · Team OVR <b>${X.ovr}</b></p>
       <p class="rs">Passing style: <b>${PSTYLE(tac)}</b></p>
       <div class="rk"><span>Possession <b>${sd?100-Math.round(L.pt[0]/tp*100):Math.round(L.pt[0]/tp*100)}%</b></span><span>Shots <b>${L.sh[sd]}</b></span><span>On target <b>${L.ot[sd]}</b></span><span>Corners <b>${L.co[sd]}</b></span><span>Fouls <b>${L.fo[sd]}</b></span></div>
-      <ol class="rl">${rows.map(({q,rt,m})=>{const k=key.includes(q);const bits=[m.g&&`⚽${m.g>1?'×'+m.g:''}`,m.a&&`🅰${m.a>1?'×'+m.a:''}`,m.sv&&`${m.sv} save${m.sv>1?'s':''}`,m.tk&&`${m.tk} tackle${m.tk>1?'s':''}`,m.yc&&'🟨',m.rc&&'🟥',m.fl&&`${m.fl} foul${m.fl>1?'s':''}`].filter(Boolean).join(' ');
-        return `<li class="${k?'key':''}"><span class="pp">${q.p.pos}</span><span class="pn">${esc(q.p.name)}${k?' ★':''}<small>${bits}</small></span><span class="po">${Math.round(q.p.e)}</span><span class="pr ${rt>=7.5?'hi':rt>=6?'md':'lo'}">${rt.toFixed(1)}</span></li>`}).join('')}</ol></div>`}).join('');
+      <ol class="rl">${rows.map(({q,rt,m})=>{const k=key.includes(q);const bits=[m.g&&`${m.g} goal${m.g>1?'s':''}`,m.a&&`${m.a} assist${m.a>1?'s':''}`,m.sv&&`${m.sv} save${m.sv>1?'s':''}`,m.tk&&`${m.tk} tackle${m.tk>1?'s':''}`,m.yc&&'yellow card',m.rc&&'red card',m.fl&&`${m.fl} foul${m.fl>1?'s':''}`].filter(Boolean).join(', ');
+        return `<li class="${k?'key':''}"><span class="pp">${q.p.pos}</span><span class="pn">${esc(q.p.name)}${k?TVG.icon('star'):''}<small>${bits}</small></span><span class="po">${Math.round(q.p.e)}</span><span class="pr ${rt>=7.5?'hi':rt>=6?'md':'lo'}">${rt.toFixed(1)}</span></li>`}).join('')}</ol></div>`}).join('');
   const motm=all.sort((x,y)=>y.rt-x.rt)[0];
-  $('rep').innerHTML=`<h2 class="rh">Match report</h2>${motm?`<p class="motm">Player of the match: <b>${esc(motm.q.p.name)}</b> (${esc(motm.X.t.name)}) · rating <b>${motm.rt.toFixed(1)}</b> · OVR ${Math.round(motm.q.p.e)}</p>`:''}<p class="rs">★ marks each team's 3 key players. The first number is their OVR, the second is how well they played in this match, out of 10.</p><div class="rps">${html}</div>`;
+  $('rep').innerHTML=`<h2>Match report</h2>${motm?`<p class="motm">Player of the match: <b>${esc(motm.q.p.name)}</b> (${esc(motm.X.t.name)}) · rating <b>${motm.rt.toFixed(1)}</b> · OVR ${Math.round(motm.q.p.e)}</p>`:''}<p class="rs">A star marks each team's 3 key players. The first number is their OVR, the second is how well they played in this match, out of 10.</p><div class="rps">${html}</div>`;
 };
 const recordMatch=L=>{drawReport(L);
   const F=ensureFx(),isFinal=F.i>=F.list.length&&F.final&&!F.final.res&&F.final.a===L.A.t.id&&F.final.b===L.B.t.id;
@@ -1707,9 +1609,9 @@ const tick=ts=>{
   if(!L.act&&!L.st3&&!L.wp&&!(L.pause>0)&&!L.reset){const u=L.mp?L.evs.find(e=>e.sp&&!L.done.has(e)):upNext(L),sp=u&&u.sp&&mtOf(L)>=u.tm?u:null;if(sp){setPiece(L,sp,ts);if(L.scene){raf=requestAnimationFrame(tick);return}}}
   const dt=L.now-(L.lastT||0);L.lastT=L.now;if(!L.mp&&L.r.pm&&L.r.pm.length){const n=Math.max(1,Math.min(L.r.pm.length,Math.floor(min)+1));let a=0;for(let i=0;i<n;i++)a+=L.r.pm[i];L.pt=[a,n-a]}else if(dt>0&&dt<1000)L.pt[L.poss]+=dt;
   if(L.now-L.shape>7000&&!L.act){L.shape=L.now;const d=1-L.poss;say(Math.random()<.5?`${tname(d)} drop into a compact defensive block`:`${tname(d)} close the gaps and guard the pockets between the lines`,'def')}
-  if(!L.mp&&(L.n=(L.n||0)+1)%15===0){const tp=L.pt[0]+L.pt[1]||1;$('mst').innerHTML=`<span>Possession <b>${L.pt[0]+L.pt[1]>0?Math.round(L.pt[0]/tp*100)+'% – '+(100-Math.round(L.pt[0]/tp*100))+'%':'–'}</b></span><span>Shots <b>${L.sh[0]} – ${L.sh[1]}</b></span><span>On target <b>${L.ot[0]} – ${L.ot[1]}</b></span><span>Corners <b>${L.co[0]} – ${L.co[1]}</b></span><span>Fouls <b>${L.fo[0]} – ${L.fo[1]}</b></span>${L.T2.some(t=>t.some(q=>q.off))?`<span>Players <b>${L.T2[0].filter(q=>!q.off).length} v ${L.T2[1].filter(q=>!q.off).length}</b></span>`:''}`}
+  if(!L.mp&&(L.n=(L.n||0)+1)%15===0){const tp=L.pt[0]+L.pt[1]||1;const pa=L.pt[0]+L.pt[1]>0?Math.round(L.pt[0]/tp*100):50;put($('mst'),statRow('Possession, %',pa,100-pa)+statRow('Shots',L.sh[0],L.sh[1])+statRow('On target',L.ot[0],L.ot[1])+statRow('Corners',L.co[0],L.co[1])+statRow('Fouls',L.fo[0],L.fo[1]))}
   if(!L.mp)$('clk').textContent=clockOf(L,min);
-  if(!L.ht&&min>=45&&(L.mp||!left(45)&&!L.cur)){L.ht=true;$('feed').insertAdjacentHTML('afterbegin',`<li><b>HT</b><span>Half time: ${L.ga}–${L.gb}</span></li>`)}
+  if(!L.ht&&min>=45&&(L.mp||!left(45)&&!L.cur)){L.ht=true;$('feed').insertAdjacentHTML('afterbegin',`<li class="brk"><span>Half time ${L.ga} – ${L.gb}</span></li>`)}
   if(L.reset&&!L.act&&!(L.pause>0)){L.reset=false;const t=L.T2[L.poss];let bi=1;t.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,{x:PW/2,y:PH/2})<dist(t[bi],{x:PW/2,y:PH/2}))bi=i});L.hold=bi;L.ball={x:PW/2,y:PH/2};say('Kick off again','info');SND.go('restart')}
   if(L.act){const a=L.act,k=Math.min(1,(L.now-a.s)/a.dur);L.ball={x:a.from.x+(a.to.x-a.from.x)*k,y:a.from.y+(a.to.y-a.from.y)*k};if(k>=1){L.act=null;const pp=L.poss,ph=L.hold;a.after();L.last=L.now;if(a.kind==='pass')L.fresh=1;if(a.kind==='pass'){L.lp=(L.poss===pp&&L.hold!==ph)?{side:pp,i:ph}:null;if(L.lp){L.pc[pp]++;pst(pp,L.T2[pp][ph].p.name,'ps')}else if(L.poss!==pp)L.pf[pp]++}else if(L.poss!==pp)L.lp=null}}
   else if(L.st3){if(!L.v3||!CINE.E||!CINE.E.lv||!CINE.E.lv.busy||L.now-L.st3.t>12000){const d=L.st3.done;L.st3=null;d();L.fresh=0}}
@@ -1729,7 +1631,7 @@ const tick=ts=>{
   view(L,ts);
   if(L.wp){const w=L.wp;w.t=w.t||ts;const q=(ts-w.t)/FADE;if(q<1)CAPS.wipe(q,0);else{L.wp=null;CAPS.wipe(1,1);L.fadeIn=ts;w.f()}}
   else if(L.fadeIn&&ts-L.fadeIn<FADE)CAPS.wipe(1-(ts-L.fadeIn)/FADE,1);
-  if(!L.mp&&over&&L.ftS&&!L.act&&!L.st3&&!L.wp&&!L.next){L.r.ga=L.ga;L.r.gb=L.gb;recordMatch(L);$('feed').insertAdjacentHTML('afterbegin',`<li><b>FT</b><span>Full time: ${L.ga}–${L.gb}</span></li>`);say('Full time!');if(!L.ftCine)AUD.play('longwhistle');freeze();finish(L.A,L.B,L.r);if(L.pens){$('res').insertAdjacentHTML('beforeend',' '+L.pens);$('feed').insertAdjacentHTML('afterbegin',`<li><b>PEN</b><span>${L.pens}</span></li>`)}live=null;REVEAL=false;loadFx();return}
+  if(!L.mp&&over&&L.ftS&&!L.act&&!L.st3&&!L.wp&&!L.next){L.r.ga=L.ga;L.r.gb=L.gb;recordMatch(L);$('feed').insertAdjacentHTML('afterbegin',`<li class="brk"><span>Full time ${L.ga} – ${L.gb}</span></li>`);say('Full time!');if(!L.ftCine)AUD.play('longwhistle');freeze();finish(L.A,L.B,L.r);if(L.pens){$('res').insertAdjacentHTML('beforeend',' '+L.pens);$('feed').insertAdjacentHTML('afterbegin',`<li class="brk"><span>${L.pens}</span></li>`)}live=null;REVEAL=false;loadFx();return}
   raf=requestAnimationFrame(tick);
 };
 const startMatch=()=>{
@@ -1753,7 +1655,11 @@ $('fsb').addEventListener('click',e=>{e.stopPropagation();AUD.unlock();FS.on?FS.
 document.querySelector('.cvw').addEventListener('click',()=>{if(!live)return;if(live.mp){if(live.mpPi>=0){live.mpSkip=live.mpPi;SND.stop()}}else if(live.scene){live.skipReq=true;SND.stop()}});
 $('restart').addEventListener('click',startMatch);
 addEventListener('resize',()=>{if(FS.on)FS.fit();else if(live)sizeCv()});
-$('mst').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('stt'))ST_OPEN=e.target.open},true);
+// the match page's tabs
+const mtab=k=>{$('mc').dataset.tab=k;for(const b of $('mtabs').children){const on=b.dataset.mt===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1}};
+$('mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mtab(b.dataset.mt);const y=$('mtabs').previousElementSibling.getBoundingClientRect().bottom-document.querySelector('.cvw').getBoundingClientRect().bottom;if(y<-40)scrollBy({top:y})});
+$('mtabs').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const t=[...$('mtabs').children].filter(b=>b.offsetParent),b=t[(t.indexOf(document.activeElement)+d+t.length)%t.length];b.focus();mtab(b.dataset.mt)});
+$('mph').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='m-snd'){const q=$('snd');q.value=q.value==='off'?'on':'off';q.dispatchEvent(new Event('change'));drawMpHead()}else if(b.id==='m-set'){const g=$('gset');g.open=!g.open;if(g.open)g.scrollIntoView({block:'center'})}});
 $('ha').addEventListener('change',e=>{MA=e.target.value;if(MA===MB){MB=TEAMS.find(t=>t.id!==MA&&t.players.length>=11).id;fillSel()}drawMatch()});
 $('hb').addEventListener('change',e=>{MB=e.target.value;if(MA===MB){MA=TEAMS.find(t=>t.id!==MB&&t.players.length>=11).id;fillSel()}drawMatch()});
 $('teams').innerHTML=TEAMS.map(t=>`<button type="button" data-id="${t.id}" aria-pressed="false" aria-label="${t.name}">${kit(t.id)}<span>${t.name.split(' ')[0]}</span></button>`).join('');
@@ -2342,11 +2248,18 @@ const mpCatch=(L,ts)=>{const lim=L.now-(L.mp.ht?0:2500);let n=0;L.mpQuiet=true;
   for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e))continue;n++;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
   L.mpQuiet=false;if(n){L.act=null;L.next=null;L.pause=0}};
 const KEYK=e=>e.g||e.k==='card'||e.k==='red'||e.k==='sub'||e.k==='tac'||(e.k==='inj'&&(e.severe||e.sub))||(e.k==='pen'&&!e.g);
-let ST_OPEN=false;const shortClub=n=>n.replace(/ Hypothesis FC$| Hypo FC$/,'');
-// match statistics from the events the match engine produced (nothing estimated): a short line, and the full table on tap
-const statsHTML=(q,L)=>{const r=(k,lab)=>`<div class="str"><b>${q[0][k]}</b><span>${lab}</span><b>${q[1][k]}</b></div>`;
-  return `<details class="stt"${ST_OPEN?' open':''}><summary><span>Shots <b>${q[0].sh} – ${q[1].sh}</b></span><span>On target <b>${q[0].ot} – ${q[1].ot}</b></span><span>Fouls <b>${q[0].fo} – ${q[1].fo}</b></span><span>Yellow <b>${q[0].yc} – ${q[1].yc}</b></span><span>Red <b>${q[0].rc} – ${q[1].rc}</b></span><i>Full stats</i></summary>
-  <div class="stg"><div class="str sth"><b>${escA(shortClub(L.A.t.name))}</b><span></span><b>${escA(shortClub(L.B.t.name))}</b></div>${r('g','Goals')}${r('sh','Shots')}${r('ot','Shots on target')}${r('sv','Saves')}${r('co','Corners')}${r('fo','Fouls')}${r('yc','Yellow cards')}${r('rc','Red cards')}${r('pk','Penalties')}${r('sb','Substitutions')}</div></details>`};
+const shortClub=n=>n.replace(/ Hypothesis FC$| Hypo FC$/,'');
+// match statistics from the events the match engine produced (nothing estimated)
+const statRow=(lab,a,b)=>`<div class="str"><b>${a}</b><span>${lab}</span><b>${b}</b><i class="${a+b?'':'z'}" style="--a:${a};--b:${b}"></i></div>`;
+const statsHTML=q=>[['sh','Shots'],['ot','On target'],['sv','Saves'],['co','Corners'],['fo','Fouls'],['yc','Yellow cards'],['rc','Red cards'],['sb','Substitutions']].map(([k,t])=>statRow(t,q[0][k],q[1][k])).join('');
+// both teams on one pitch: who plays where right now, with goals, cards and changes so far
+const goalBy=(t,e)=>{const x=String(e.txt||'').replace(/^GOAL!\s*/,'');return t.players.map(p=>p[7]||p[0]).sort((a,b)=>b.length-a.length).find(n=>x.startsWith(n))||''};
+const lineHTML=(L,vis)=>{const X=[L.A,L.B],mk=[{},{}],out=[[],[]],add=(sd,n,k)=>{const o=mk[sd][n]||(mk[sd][n]={});o[k]=(o[k]||0)+1};
+  for(const e of vis){if(e.g)add(e.side,goalBy(X[e.side].t,e),'goal');else if(e.k==='card')add(e.side,e.pn,e.two?'red':'card');else if(e.k==='red')add(e.side,e.pn,'red');if((e.k==='sub'||e.k==='inj')&&e.sub){add(e.side,e.sub.name,'up');out[e.side].push(`${escA(e.pn)} ${evMin(e)}`)}}
+  const marks=(sd,n)=>{const o=mk[sd][n]||{};return ['goal','card','red','up'].filter(k=>o[k]).map(k=>`<i class="q-${k}">${TVG.icon(k==='red'?'card':k)}${o[k]>1?o[k]:''}</i>`).join('')},nos=X.map(x=>shirtNos(x.t));
+  const man=(q,sd)=>{if(q.p.name==='Empty')return '';const d=Math.min(1,((sd?PW-q.bx:q.bx)-4)/51),top=sd?5+d*40:91-d*40;return `<li class="s${sd}${q.off?' off':''}" style="left:${(9+q.by/PH*82).toFixed(1)}%;top:${top.toFixed(1)}%"><b class="${q.p.role==='GK'?'gk':''}">${nos[sd][q.p.name]||''}</b><span>${escA(q.p.name)}</span><em>${marks(sd,q.p.name)}</em></li>`};
+  const head=sd=>`<div class="lh s${sd}"><b>${escA(shortClub(X[sd].t.name))}</b><span>${escA(X[sd].form)}, ${escA(X[sd].tac)}</span></div>`,foot=sd=>{const on=new Set(L.T2[sd].map(q=>q.p.name)),b=(X[sd].bench||[]).filter(p=>!on.has(p.name)&&!out[sd].some(o=>o.startsWith(escA(p.name)+' '))).map(p=>escA(p.name));return `<div class="lf"><b>${escA(shortClub(X[sd].t.name))}</b><p>Bench: ${b.join(', ')||'nobody'}</p>${out[sd].length?`<p>Went off: ${out[sd].join(', ')}</p>`:''}</div>`};
+  return `${head(1)}<div class="lup"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16M25 2v5.500h18V2M25 103v-5.500h18v5.500"/></svg><ol>${L.T2[1].map(q=>man(q,1)).join('')}${L.T2[0].map(q=>man(q,0)).join('')}</ol></div>${head(0)}<div class="lfs">${foot(0)}${foot(1)}</div>`};
 const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
   const s=ga+' – '+gb;if($('sc').textContent!==s)$('sc').textContent=s;L.mpGoals=[ga,gb];
   const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Walk-out in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':L.mpPi===0&&L.now===0?'Walk-out':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";if($('clk').textContent!==c)$('clk').textContent=c;
@@ -2357,9 +2270,10 @@ const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L
     if(e.g||e.k==='save'||(['pen','fk','corner'].includes(e.k)&&e.res==='save'))t.ot++;
     if(e.k==='corner')t.co++;if(e.k==='foul')t.fo++;if(e.k==='card'){t.yc++;if(e.two)t.rc++}if(e.k==='red')t.rc++;
     if(e.g)t.g++;if(e.k==='pen')t.pk++;if(e.k==='sub'||(e.k==='inj'&&e.sub))t.sb++;if(e.k==='save'||(['pen','fk','corner'].includes(e.k)&&e.res==='save'))q[1-e.side].sv++}
-  put($('mst'),statsHTML(q,L));
+  put($('mst'),statsHTML(q));put($('mt-lu'),lineHTML(L,vis));
   const nowE=L.mpPi>=0&&L.mpNowEi!=null?L.r.ev[L.mpNowEi]:null;
-  $('mpfeed').innerHTML=vis.filter(e=>KEYK(e)||['foul','save','post','corner','fk'].includes(e.k)).reverse().map(e=>`<li class="${e===nowE?'now':''}"><b>${e.m}'</b><span class="${e.g?'g':''}">${escA(e.txt)}</span></li>`).join('');
+  {const g=[0,0],R=[];let brk=false;for(const e of vis){if(e.g)g[e.side]++;if(!brk&&e.m>45){brk=true;R.push('<li class="brk"><span>Half time</span></li>')}if(KEYK(e)||['foul','save','post','corner','fk'].includes(e.k))R.push(evHTML(e,e.g?g.join(' – '):'',e===nowE))}
+    put($('mpfeed'),R.reverse().join('')||'<li class="brk"><span>Goals, chances, cards and changes will show up here</span></li>')}
   L.mpQ=q;if(ON.live&&ON.live.side>=0)drawMpCtl()};
 // the last picture of every match: the pitch with the final score on it (never a faded or black frame)
 const ftBoard=(L,ts)=>{try{view(L,ts)}catch(e){flat(drawPitch)}const w=ftWin(L),A=L.A.t.name,B=L.B.t.name,g=L.mpGoals||[L.r.ga,L.r.gb];
@@ -2378,26 +2292,29 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,
   let txt=ga>gb?`<b>${escA(A.name)}</b> win ${ga}–${gb}.`:gb>ga?`<b>${escA(B.name)}</b> win ${gb}–${ga}.`:`It's a <b>${ga}–${gb} draw</b>.`;
   if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed,L.r);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
-  const q=L.mpQ||[{},{}],sc=sd=>L.r.ev.filter(e=>e.g&&e.side===sd).map(e=>`${escA((e.txt.match(/GOAL! (.+?) (scores|curls|heads)/)||[])[1]||'')} ${e.m}'`).join(', ');
-  $('rep').innerHTML=`<h2 class="rh">Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp"><h3>${escA(t.name)}</h3><p class="rs">${escA((sd?o.PB:o.PA).form)} · ${escA((sd?o.PB:o.PA).tac)}</p><p class="rs">Goals: <b>${sc(sd)||'none'}</b></p><div class="rk"><span>Shots <b>${q[sd].sh||0}</b></span><span>On target <b>${q[sd].ot||0}</b></span><span>Corners <b>${q[sd].co||0}</b></span><span>Fouls <b>${q[sd].fo||0}</b></span><span>Yellow <b>${q[sd].yc||0}</b></span><span>Red <b>${q[sd].rc||0}</b></span><span>Saves <b>${q[sd].sv||0}</b></span></div></div>`).join('')}</div>`;
+  const told=sd=>L.r.ev.filter(e=>e.side===sd&&(e.g||e.k==='card'||e.k==='red')).map(e=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':'card'}"><i>${TVG.icon(e.g?'goal':'card')}</i><span>${escA(e.g?goalBy(sd?B:A,e):e.pn)}</span><b>${evMin(e)}</b></li>`).join('');
+  $('rep').innerHTML=`<h2>Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp s${sd}"><h3>${escA(t.name)}</h3><p class="sub">${escA((sd?o.PB:o.PA).form)}, ${escA((sd?o.PB:o.PA).tac)}</p><ol>${told(sd)||'<li class="no">No goals, no cards</li>'}</ol></div>`).join('')}</div>`;
   drawMpHead();drawMpCtl();ponPoll()};
-function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(),mt=o.mt,w=serverNow()-mt.start_at;
-  put(el,`<div><b>Online match</b> <small>${l?'Lobby '+escA(l.code)+' · '+FMT[l.format]+(roundsTotal()>1?' · Round '+mt.round:''):''}${o.side<0?' · you are watching':''}</small></div><span class="prow" style="margin:0"><button class="pbtn sm" id="mp-back">${o.done?'Back to lobby':'Lobby'}</button>${o.side>=0&&!o.done?'<button class="pbtn sm ghost" id="mp-leave">Leave match</button>':''}</span>`)}
+function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(),mt=o.mt,on=AUD.on(),c=$('mc').style;document.body.classList.toggle('mpfan',o.side<0);
+  [mt.home,mt.away].forEach((id,i)=>{const t=TVG.tone(teamKit(tOf(id)).s);c.setProperty('--d'+i,t[0]);c.setProperty('--o'+i,t[1])});
+  put(el,`${o.done?'':`<button type="button" class="ib" id="mp-back" aria-label="Back to the lobby"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}<div><b>${roundsTotal()>1?'Round '+mt.round:'Online match'}${o.side<0?', you are watching':''}</b><small>${l?`${FMT[l.format]}, lobby ${escA(l.code)}`:''}</small></div><button type="button" class="ib" id="m-snd" aria-pressed="${on}" aria-label="${on?'Turn sound off':'Turn sound on'}"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z${on?'M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11':'M16 9.500l5 5M21 9.500l-5 5'}"/></svg></button><button type="button" class="ib" id="m-set" aria-label="Match settings"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM9 14.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"/></svg></button>`);
+  put($('mdone'),o.done?'<button type="button" class="pbtn pri" id="mp-back">Back to lobby</button>':'');
+  put($('mlv'),o.side>=0&&!o.done?'<button type="button" class="pbtn" id="mp-leave">Leave match</button>':'')}
 // your own club during the match: new team instructions and substitutions (they start a few seconds later, for everyone)
 // who is in charge of each club right now: its manager, or the AI (after 30 seconds away, or after leaving)
 const ctrlHTML=o=>{const mt=o.mt,ct=mt.ctrl||[null,null];let h='';if(o.done)return '';
   const stale=Date.now()-(ON.polledAt||0)>10000;   // this device has not heard from the server for a while
-  if(stale){h+=`<p class="aiw warn" role="status">⏳ Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}
+  if(stale){h+=`<p class="aiw warn" role="status">Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}
   [0,1].forEach(sd=>{const club=sd?mt.away:mt.home,m=mOf(club),nm=escA(clubName(club));
     if(ct[sd]){if(sd===o.side&&ct[sd].by==='timeout')h+=`<div class="aiw mine" role="alert">You were away for 30 seconds, so the AI took over your club. <button class="pbtn sm pri" id="mp-reclaim">Take back control</button></div>`;
-      else h+=`<p class="aiw">🤖 The AI ${ct[sd].by==='ai'?`manages ${nm} in this match`:`is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}`}.</p>`}
-    else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">⚠ ${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
+      else h+=`<p class="aiw">The AI ${ct[sd].by==='ai'?`manages ${nm} in this match`:`is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}`}.</p>`}
+    else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
       clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}});
   return h};
 function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
   {const c=ctrlHTML(o);let cb=$('mpctrl');if(!cb){cb=document.createElement('div');cb.id='mpctrl';el.parentNode.insertBefore(cb,el)}put(cb,c);
    const mine=(o.mt.ctrl||[])[o.side];if(o.side>=0&&!o.done&&mine){put(el,'');el._sig='';return}}
-  if(o.side<0||o.done||!L||!L.mp){put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can change it.</p>':'');return}
+  if(o.side<0||o.done||!L||!L.mp){put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can give orders.</p>':'');return}
   const mt=o.mt,P=o.side?o.PB:o.PA,cur=L.now/L.msMin,tlx=mt.tl[o.side],curTx=tlx.length?tlx[tlx.length-1][1]:P.tx;
   if(!ON.draft)ON.draft={...curTx};
   const sAt=stateAt(P,L.r,o.side,Math.floor(cur)+1),pendF=tlx.filter(x=>x[0]>Math.floor(cur)&&x[1]&&Number.isInteger(x[1].f)).map(x=>x[1].f).pop(),curF=pendF!=null?pendF:sAt.fi;if(ON.draftF==null)ON.draftF=curF;ON.curF=curF;const pend=mt.subs[o.side].filter(x=>x[0]>Math.floor(cur));
@@ -2406,17 +2323,16 @@ function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const 
   const pendTx=tlx.filter(x=>x[0]>Math.floor(cur)),onP=sAt.xi.filter(p=>!p.off&&p.name!=='Empty'),sig=JSON.stringify([ON.draft,ON.draftF,curF,onP.map(p=>p.pid+':'+p.d+p.ri),outs.map(x=>x.p.name+x.i),ins.map(b=>b.pid),left,late,pendTx.length,pend.length,ON.mpMsg]);
   if(!force&&el._sig===sig)return;
   const keep=['mp-out','mp-in','mp-pp','mp-pd','mp-pr','mp-f'].map(i=>$(i)&&$(i).value);el._sig=sig;el._h=null;const selP=onP.find(p=>String(p.pid)===(keep[2]||''))||onP.find(p=>p.role!=='GK')||onP[0];
-  el.innerHTML=`<div class="panel"><h2>Change tactics</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button data-mk="${k}" data-mv="${i+off}" aria-pressed="${ON.draft[k]===i+off}">${x}</button>`).join('')}</div></div>`).join('')}</div>
-    <div class="hostc" style="margin-top:10px"><label>Formation<select id="mp-f">${F.map((f,i)=>`<option value="${i}" ${i===ON.draftF?'selected':''}>${escA(f.n)}${i===curF?' (now)':''}</option>`).join('')}</select></label>
-    <label>Player<select id="mp-pp">${onP.map(p=>`<option value="${p.pid}" ${selP&&p.pid===selP.pid?'selected':''}>${escA(p.pos)} · ${escA(p.name)}</option>`).join('')}</select></label>
+  el.innerHTML=`<section class="ord"><h2>Change a player <small>${left} left</small></h2><div class="hostc"><label><span>${TVG.icon('down','dn')}Off</span><select id="mp-out">${outs.map(({p,i})=>`<option value="${i}">${escA(p.pos)} ${escA(p.name)} (${Math.round(p.e)})</option>`).join('')}</select></label>
+    <label><span>${TVG.icon('up','upc')}On</span><select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')||'<option>Nobody on the bench</option>'}</select></label></div>
+    <button type="button" class="pbtn wide" id="mp-sub" ${!left||!outs.length||!ins.length||late?'disabled':''}>Make substitution</button>${pend.length?`<p class="sub">${pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', ')}</p>`:''}</section>
+    <section class="ord"><h2>Team orders</h2><div class="hostc"><label>Formation<select id="mp-f">${F.map((f,i)=>`<option value="${i}" ${i===ON.draftF?'selected':''}>${escA(f.n)}${i===curF?' (now)':''}</option>`).join('')}</select></label></div>
+    <div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${ON.draft[k]===i+off}">${x}</button>`).join('')}</div></div>`).join('')}</div>
+    <h2>One player</h2><div class="hostc"><label>Player<select id="mp-pp">${onP.map(p=>`<option value="${p.pid}" ${selP&&p.pid===selP.pid?'selected':''}>${escA(p.pos)} ${escA(p.name)}</option>`).join('')}</select></label>
     <label>Role<select id="mp-pd">${PIK[0][2].map((x,i)=>`<option value="${i-1}" ${(selP?selP.d:0)===i-1?'selected':''}>${x}</option>`).join('')}</select></label>
     <label>Instruction<select id="mp-pr">${PIK[3][2].map((x,i)=>`<option value="${i}" ${(selP?selP.ri:0)===i?'selected':''}>${x}</option>`).join('')}</select></label></div>
-    <p class="sub">A new formation keeps your players in the same order; anyone out of position plays with the usual rating drop.</p>
-    <div class="prow"><button class="pbtn pri" id="mp-tx" ${late?'disabled':''}>Apply new instructions</button><span class="sub">${pendTx.length?`New instructions start at ${pendTx[pendTx.length-1][0]}'.`:'Changes start about 3 match minutes after you apply them.'}</span></div></div>
-    <div class="panel"><h2>Substitutions <small class="sub">${left} left</small></h2><div class="hostc"><label>Player off<select id="mp-out">${outs.map(({p,i})=>`<option value="${i}">${escA(p.pos)} · ${escA(p.name)} (${Math.round(p.e)})</option>`).join('')}</select></label>
-    <label>Player on<select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')}</select></label></div>
-    <div class="prow" style="margin-top:8px"><button class="pbtn pri" id="mp-sub" ${!left||!outs.length||!ins.length||late?'disabled':''}>Make substitution</button><span class="sub">${pend.length?pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', '):''}</span></div></div>
-    <p class="msg ${/^(Done|New)/.test(ON.mpMsg)?'ok':'err'}" role="status">${escA(ON.mpMsg)}</p>`;
+    <p class="sub">A new formation keeps your players in the same order. Anyone out of position loses some rating.</p></section>
+    <div class="go"><p class="msg ${/^(Done|New|Sending)/.test(ON.mpMsg)?'ok':'err'}" role="status">${escA(ON.mpMsg)}</p><button type="button" class="pbtn pri wide" id="mp-tx" ${late?'disabled':''}>Give these orders</button><p class="sub">${late?'It is too late for changes in this match.':pendTx.length?`New orders start at ${pendTx[pendTx.length-1][0]}'.`:'They start about 3 match minutes later.'}</p></div>`;
   ['mp-out','mp-in'].forEach((i,k)=>{if(keep[k]!=null&&$(i)&&[...$(i).options].some(o=>o.value===keep[k]))$(i).value=keep[k]});
   if(keep[2]===(selP&&String(selP.pid)))['mp-pd','mp-pr'].forEach((i,k)=>{if(keep[3+k]!=null&&$(i))$(i).value=keep[3+k]})}
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='mp-f')ON.draftF=+t.value;else if(t.id==='mp-pp')drawMpCtl(true)});

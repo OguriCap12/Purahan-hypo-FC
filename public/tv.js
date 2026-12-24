@@ -237,5 +237,6 @@ window.TVG = (() => {
   }
   // the same drawings for the page
   make.icon = (k, cls = '') => `<svg class="mi ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k] || ICON.info}"${k === 'card' || k === 'star' ? ' fill="currentColor"' : ''}/></svg>`;
+  make.tone = tile; // [surface, ink] of a club colour, the same in the picture and on the page
   return make;
 })();
