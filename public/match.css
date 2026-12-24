@@ -92,7 +92,7 @@
 .lup b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--d0);color:var(--o0);box-shadow:0 0 0 2px rgba(255,255,255,.9),0 4px 10px rgba(4,10,6,.4);font:800 17px/1 var(--num)}
 .lup .s1 b{background:var(--d1);color:var(--o1)}.lup b.gk,.lup .s1 b.gk{background:#1C273A;color:#EEF2F8}
 .lup span{max-width:100%;overflow:hidden;font:700 14.500px/1.15 var(--num);text-overflow:ellipsis;text-shadow:0 1px 3px rgba(4,12,4,.95),0 0 2px rgba(4,12,4,.8);white-space:nowrap}
-.lup em{position:absolute;left:calc(50% + 11px);top:-6px;display:flex;gap:2px;font-style:normal}.lup em i{display:flex;align-items:center;height:18px;padding:0 3px;border-radius:9px;background:#0E1420;font:800 12px/1 var(--num)}.lup em .mi{width:13px;height:13px;stroke-width:2.3}.q-card{color:#F0C64A}.q-red{color:#F0626B}.q-up{color:#7CD0A2}
+.lup em{position:absolute;left:calc(50% + 11px);top:-6px;display:flex;gap:2px;font-style:normal}.lup em i{display:flex;align-items:center;gap:1px;height:20px;padding:0 3px;border-radius:10px;background:#0E1420;color:#EEF2F8;font:800 13px/1 var(--num)}.lup em .mi{width:15px;height:15px;stroke-width:2.2}.q-card{color:#F0C64A}.q-red{color:#F0626B}.q-up{color:#7CD0A2}
 .lup .off{opacity:.45}
 .lfs{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:12px}.lf b{font:700 18px/1.2 var(--num)}.lf p{margin-top:3px;color:var(--mute);font-size:14px;line-height:1.45}
 
@@ -151,17 +151,22 @@
   .mpmode #chatdock .dk-pan{inset:auto 0 0;width:auto;height:calc(100dvh - 65vw - 54px);min-height:300px;padding-top:0;border:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -10px 30px rgba(4,8,16,.3);transform:translateY(102%)}
   .mpmode #chatdock.open .dk-pan{transform:none}
 }
-/* ---------- held sideways: picture left, one tab at a time right ---------- */
+/* ---------- held sideways: the picture as large as it fits, one tab at a time beside it, the caption under the picture ---------- */
 @media (max-width:1099px) and (orientation:landscape) and (max-height:560px){
-  .mpmode .wrap{padding-bottom:0}
-  .mpmode .mc{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:18px;padding-bottom:0}
-  .mpmode .mph{grid-area:1/2;margin-inline:0 -8px}
-  .mpmode .cvw{grid-area:1/1/4/2;align-self:start;position:sticky;top:0;margin-left:calc(var(--gut)*-1)}.mpmode .cvw.fs{position:fixed}
-  .mpmode .msc{grid-area:2/2;padding:4px 0 6px}.mpmode .com{grid-area:3/2}.mpmode #mpctrl{grid-area:4/2}
-  .mpmode .pn{grid-area:5/2;padding-bottom:calc(var(--barh) + 10px)}
-  .mpmode .mtabs{left:auto;width:41%}.mpmode #chatdock .dk-btn{width:8.2%}.mpmode.mpfan #chatdock .dk-btn{width:10.25%}
-  .mpmode .rep,.mpmode .gset{grid-column:2}.mpmode .rep{grid-row:6}.mpmode .gset{grid-row:7;margin-bottom:calc(var(--barh) + 10px)}
-  .score>span{font-size:18px}.cut{min-width:92px}.cut b{font-size:32px;line-height:42px}
+  .mpmode{--pw:60vw}
+  .mpmode .wrap{padding:0 max(14px,env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
+  .mpmode .mc{display:grid;grid-template-columns:var(--pw) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:16px;padding-bottom:0}
+  .mpmode .cvw{grid-area:1/1/5/2;align-self:start;position:sticky;top:0}.mpmode .cvw.fs{position:fixed}
+  .mpmode .com{grid-area:1/1/5/2;align-self:start;position:sticky;top:calc(var(--pw)*.6477);margin:calc(var(--pw)*.6477) 0 0 14px;border:0}
+  .mpmode .mph{grid-area:1/2;min-height:44px;margin-inline:-6px -10px}.mph>div:first-child{padding-left:6px}
+  .mpmode .msc{grid-area:2/2;padding:0 0 6px;border-bottom:1px solid var(--line)}
+  .mpmode #mpctrl{grid-area:3/2}
+  .mpmode .pn{grid-area:4/2;padding:0 0 calc(var(--barh) + 10px)}
+  .mpmode .mtabs{left:calc(var(--pw) + env(safe-area-inset-left));border-left:1px solid var(--line)}.mpmode #chatdock .dk-btn{width:calc((100vw - var(--pw))*.2)}.mpmode.mpfan #chatdock .dk-btn{width:calc((100vw - var(--pw))*.25)}
+  .mpmode .rep{grid-area:5/2}.mpmode .gset{grid-area:6/2;margin-bottom:calc(var(--barh) + 10px)}
+  .score{gap:10px}.score>span{font-size:18px}.cut{min-width:88px}.cut b{font-size:30px;line-height:40px}.clock{margin-top:3px;font-size:17px}
+  #mdone .pbtn{min-height:44px;margin:8px 0 4px}.lup{height:min(66vw,520px)}
+  .mpmode #chatdock .dk-pan{inset:0 0 0 auto;width:calc(100vw - var(--pw))}
 }
 /* ---------- wide: the match on the left, the tabs beside it ---------- */
 @media (min-width:900px) and (min-height:561px){
@@ -170,7 +175,7 @@
   .mpmode .mph{grid-area:1/1/2/3}
   .mpmode .cvw{grid-area:2/1/4/2;align-self:start;border-radius:4px}.mpmode .cvw.fs{border-radius:0}
   .mpmode .msc{grid-area:4/1;padding-top:18px}.mpmode .com{grid-area:5/1}.mpmode #mpctrl{grid-area:6/1}
-  .mpmode .mtabs{grid-area:2/2;position:static}
+  .mpmode .mtabs{grid-area:2/2;position:static}.mpmode .mtabs .mi{display:none}
   .mpmode .pn{grid-area:3/2/8/3;max-height:calc(100dvh - 170px);padding-right:8px;overflow-y:auto;overscroll-behavior:contain}
   .mpmode .rep,.mpmode .gset{grid-column:1}.mpmode .rep{grid-row:7}.mpmode .gset{grid-row:8}
   .score>span{font-size:28px}.cut{min-width:150px}.cut b{font-size:56px;line-height:74px}.clock{font-size:24px}

@@ -816,15 +816,17 @@ let live=null,raf=0;window.__live=()=>live;
 const toPitch=(sl,side)=>{const X=4+(90-sl.y)*(52/78),Y=sl.x/100*PH;return side?{x:PW-X,y:PH-Y}:{x:X,y:Y}};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rnd=(a,b)=>a+Math.random()*(b-a);
+let FINAL=null; // the last picture of a finished match, drawn again when the size of the picture changes
 let CW=PW,FLAT=0; // CW: how wide the picture is in units (105 on the page, more on a phone held sideways)
-const sizeCv=()=>{const w=cv.clientWidth;if(!w)return;const h=FS.on?cv.clientHeight:w*PH/PW,dpr=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const k=cv.height/PH;cx.setTransform(k,0,0,k,0,0);CW=cv.width/k};
+const sizeCv=()=>{const w=cv.clientWidth;if(!w)return;const h=FS.on?cv.clientHeight:w*PH/PW,dpr=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const k=cv.height/PH;cx.setTransform(k,0,0,k,0,0);CW=cv.width/k;
+  if(!live&&FINAL){const z=Math.max(cv.width/FINAL.width,cv.height/FINAL.height),fw=FINAL.width*z,fh=FINAL.height*z;cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(FINAL,(cv.width-fw)/2,(cv.height-fh)/2,fw,fh);cx.restore()}};
 // drawings made for the 105 x 68 board sit in the middle of a wider picture
 const flat=f=>{if(FLAT){f();return}cx.save();FLAT=1;if(CW>PW+.5){cx.fillStyle='#0b0b14';cx.fillRect(-1,-1,CW+2,PH+2);cx.translate((CW-PW)/2,0);cx.beginPath();cx.rect(0,0,PW,PH);cx.clip()}try{f()}finally{FLAT=0;cx.restore()}};
 // full screen: the picture fills the phone held sideways; where a browser has no full screen, it fills the page instead
 const FS={on:false,box:null,
   async enter(){const b=FS.box=document.querySelector('.cvw');if(FS.on)return;FS.on=true;b.classList.add('fs');try{if(b.requestFullscreen)await b.requestFullscreen({navigationUI:'hide'});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}FS.fit()},
   exit(){if(!FS.on)return;FS.on=false;const b=FS.box;b.classList.remove('fs','rot');try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}FS.fit()},
-  fit(){if(FS.box)FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
+  fit(){if(FS.box)FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&!document.body.classList.contains('mpmode')&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
 document.addEventListener('fullscreenchange',()=>{if(FS.on&&!document.fullscreenElement)FS.exit();else FS.fit()});
 const drawPitch=()=>{for(let i=0;i<10;i++){cx.fillStyle=i%2?'#3F672B':'#385D26';cx.fillRect(i*10.5,0,10.6,PH)}
   cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=.3;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
@@ -869,7 +871,7 @@ const drawFx=()=>{const F=ensureFx(),c=curFx(),N=F.list.length,nm=id=>esc(tShort
 const loadFx=()=>{const c=curFx();if(c&&!live){MA=c[0];MB=c[1]}fillSel();$('ha').disabled=$('hb').disabled=true;drawMatch();drawFx();drawLive();$('kick').disabled=!!live||!c};
 const pst=(side,name,f,n=1)=>{if(!live||!name||name==='Empty')return;const mk=side+'|'+name,ms=live.ms[mk]||(live.ms[mk]={});ms[f]=(ms[f]||0)+n;const tid=side?live.B.t.id:live.A.t.id,k=tid+'|'+name;const o=TOUR.players[k]||(TOUR.players[k]={n:name,t:tid,g:0,a:0,sv:0,tk:0,sh:0,yc:0,rc:0,fl:0,cs:0,mp:0});o[f]=(o[f]||0)+n};
 const startLive=(A,B,r,o={})=>{
-  sizeCv();const msMin=o.msMin||matchLen()/90;
+  FINAL=null;sizeCv();const msMin=o.msMin||matchLen()/90;
   const mk=(X,side)=>X.xi.map((p,i)=>{const b=toPitch(X.slots[i],side);return {...b,bx:b.x,by:b.y,p,side,ph:Math.random()*6}});
   const T2=[mk(A,0),mk(B,1)];
   const evs=r.ev.map(e=>({...e,src:e,tm:e.m*msMin})).sort((a,b)=>a.tm-b.tm);
@@ -1028,7 +1030,7 @@ $('treset').addEventListener('click',e=>{const b=e.target;if(b.dataset.c){TOUR={
 // ---------- Cutscenes (low-poly players) ----------
 const KIT=[{s:'#ff5a36',d:'#c63d1f',sh:'#1d1d1d',so:'#ff5a36'},{s:'#2d6fd6',d:'#1d4fa3',sh:'#f2f2f2',so:'#2d6fd6'}],GKK=[{s:'#ffd23f',d:'#d9a400',sh:'#1d1d1d',so:'#ffd23f'},{s:'#7fdcff',d:'#4fb0d8',sh:'#f2f2f2',so:'#7fdcff'}];
 const REF={s:'#161616',d:'#000000',sh:'#161616',so:'#161616'},MED={s:'#f1f1f1',d:'#cfcfcf',sh:'#3a5a8a',so:'#f1f1f1'};
-const tag=(x,y,t,bg)=>{cx.font='700 2.4px Barlow, sans-serif';cx.textAlign='center';const w=cx.measureText(t).width+2;let fg='#fff';if(bg){const c=rgbOf(bg);if(c[0]*.299+c[1]*.587+c[2]*.114>150)fg='#111'}cx.fillStyle=bg||'rgba(0,0,0,.7)';cx.fillRect(x-w/2,y-2.6,w,3.4);if(bg){cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=.2;cx.strokeRect(x-w/2,y-2.6,w,3.4)}cx.fillStyle=fg;cx.fillText(t,x,y)};
+const tag=(x,y,t,bg)=>CAPS.tags([{x:x/PW,y:(y+.6)/PH,s:t,bg:bg||'#9DABC2'}]);
 const banner=(t,c='#ffd23f',sub='')=>CAPS.card(t,c,sub);
 const lerp=(a,b,k)=>a+(b-a)*k,cl=k=>Math.max(0,Math.min(1,k));
 const SCENE_MS={shot:4200,knock:4200,sub:3800,whistle:3600,brawl:2700,foul:2000,celebrate:2000,card:2700,stretcher:2600,fk:2300,pen:2100,corner:2400};
@@ -1558,7 +1560,7 @@ CINE.render=(S,k,t)=>{if(CINE.E.render(S,t,CAPS,cv.clientWidth,cv.clientHeight))
   const n=performance.now();CINE.wait=CINE.wait||n;CAPS.note(n-CINE.wait>700?'Players are getting ready…':'');gfxSkip()};
 const FADE=380;
 // keep the last 3D picture on the page and let the graphics chip rest
-const freeze=()=>{setTimeout(()=>{if(!live)AUD.crowd(false)},6000);if(!CINE.on)return;try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.drawImage($('cv3'),0,0,c.width,c.height);g.drawImage(cv,0,0);cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(c,0,0);cx.restore()}catch(e){}CINE.hide()};
+const freeze=()=>{setTimeout(()=>{if(!live)AUD.crowd(false)},6000);if(!CINE.on){try{FINAL=document.createElement('canvas');FINAL.width=cv.width;FINAL.height=cv.height;FINAL.getContext('2d').drawImage(cv,0,0)}catch(e){}return}try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.drawImage($('cv3'),0,0,c.width,c.height);g.drawImage(cv,0,0);cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(c,0,0);cx.restore();FINAL=c}catch(e){}CINE.hide()};
 const draw2D=(L,ts)=>flat(()=>{
   // draw
   drawPitch();
@@ -2259,7 +2261,7 @@ const goalBy=(t,e)=>{const x=String(e.txt||'').replace(/^GOAL!\s*/,'');return t.
 const lineHTML=(L,vis)=>{const X=[L.A,L.B],mk=[{},{}],out=[[],[]],add=(sd,n,k)=>{const o=mk[sd][n]||(mk[sd][n]={});o[k]=(o[k]||0)+1};
   for(const e of vis){if(e.g)add(e.side,goalBy(X[e.side].t,e),'goal');else if(e.k==='card')add(e.side,e.pn,e.two?'red':'card');else if(e.k==='red')add(e.side,e.pn,'red');if((e.k==='sub'||e.k==='inj')&&e.sub){add(e.side,e.sub.name,'up');out[e.side].push(`${escA(e.pn)} ${evMin(e)}`)}}
   const marks=(sd,n)=>{const o=mk[sd][n]||{};return ['goal','card','red','up'].filter(k=>o[k]).map(k=>`<i class="q-${k}">${TVG.icon(k==='red'?'card':k)}${o[k]>1?o[k]:''}</i>`).join('')},nos=X.map(x=>shirtNos(x.t));
-  const man=(q,sd)=>{if(q.p.name==='Empty')return '';const d=Math.min(1,((sd?PW-q.bx:q.bx)-4)/51),top=sd?5+d*40:91-d*40;return `<li class="s${sd}${q.off?' off':''}" style="left:${(9+q.by/PH*82).toFixed(1)}%;top:${top.toFixed(1)}%"><b class="${q.p.role==='GK'?'gk':''}">${nos[sd][q.p.name]||''}</b><span>${escA(q.p.name)}</span><em>${marks(sd,q.p.name)}</em></li>`};
+  const man=(q,sd)=>{if(q.p.name==='Empty')return '';const d=Math.min(1,((sd?PW-q.bx:q.bx)-4)/51),z=d**.8*41,top=sd?4.6+z:91-z;return `<li class="s${sd}${q.off?' off':''}" style="left:${(9+q.by/PH*82).toFixed(1)}%;top:${top.toFixed(1)}%"><b class="${q.p.role==='GK'?'gk':''}">${nos[sd][q.p.name]||''}</b><span>${escA(q.p.name)}</span><em>${marks(sd,q.p.name)}</em></li>`};
   const head=sd=>`<div class="lh s${sd}"><b>${escA(shortClub(X[sd].t.name))}</b><span>${escA(X[sd].form)}, ${escA(X[sd].tac)}</span></div>`,foot=sd=>{const on=new Set(L.T2[sd].map(q=>q.p.name)),b=(X[sd].bench||[]).filter(p=>!on.has(p.name)&&!out[sd].some(o=>o.startsWith(escA(p.name)+' '))).map(p=>escA(p.name));return `<div class="lf"><b>${escA(shortClub(X[sd].t.name))}</b><p>Bench: ${b.join(', ')||'nobody'}</p>${out[sd].length?`<p>Went off: ${out[sd].join(', ')}</p>`:''}</div>`};
   return `${head(1)}<div class="lup"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16M25 2v5.500h18V2M25 103v-5.500h18v5.500"/></svg><ol>${L.T2[1].map(q=>man(q,1)).join('')}${L.T2[0].map(q=>man(q,0)).join('')}</ol></div>${head(0)}<div class="lfs">${foot(0)}${foot(1)}</div>`};
 const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
@@ -2296,6 +2298,7 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
   const told=sd=>L.r.ev.filter(e=>e.side===sd&&(e.g||e.k==='card'||e.k==='red')).map(e=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':'card'}"><i>${TVG.icon(e.g?'goal':'card')}</i><span>${escA(e.g?goalBy(sd?B:A,e):e.pn)}</span><b>${evMin(e)}</b></li>`).join('');
   $('rep').innerHTML=`<h2>Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp s${sd}"><h3>${escA(t.name)}</h3><p class="sub">${escA((sd?o.PB:o.PA).form)}, ${escA((sd?o.PB:o.PA).tac)}</p><ol>${told(sd)||'<li class="no">No goals, no cards</li>'}</ol></div>`).join('')}</div>`;
+  for(const x of $('mpfeed').querySelectorAll('.now'))x.classList.remove('now');
   drawMpHead();drawMpCtl();ponPoll()};
 function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(),mt=o.mt,on=AUD.on(),c=$('mc').style;document.body.classList.toggle('mpfan',o.side<0);
   [mt.home,mt.away].forEach((id,i)=>{const t=TVG.tone(teamKit(tOf(id)).s);c.setProperty('--d'+i,t[0]);c.setProperty('--o'+i,t[1])});
