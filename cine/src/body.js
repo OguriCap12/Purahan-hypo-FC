@@ -46,7 +46,7 @@ export class Body {
     const S = this.S = per.S, H = S.head, s = this.k = per.scale; this.per = per; this.Q = new Float32Array(88); this.G = new Float32Array(63 * 4); this.P = new Float32Array(63 * 3); this.L = new Float32Array(22);
     this.off = new Float32Array(63 * 3); for (let i = 1; i < 63; i++) { const p = S.par[i]; for (let c = 0; c < 3; c++) this.off[i * 3 + c] = (H[i * 3 + c] - H[p * 3 + c]) * s; if (i < 22) this.L[i] = Math.hypot(this.off[i * 3], this.off[i * 3 + 1], this.off[i * 3 + 2]); }
     const leg = this.L[15] + this.L[16]; this.legK = leg / .9626; this.ank = H[16 * 3 + 1] * s; this.toe = H[17 * 3 + 1] * s; this.arm = this.L[8] + this.L[9];
-    this.foot = [0, 1].map(() => ({ on: false, w: 0, x: 0, z: 0, dx: 0, dz: 0 })); this.look = { y: 0, p: 0, ey: 0, ep: 0, w: 0 }; this.last = -9; this.seed = (per.sp.seed || 1) % 97; this.springs = null; this.curl = [new Float32Array(16), new Float32Array(16)]; this.fresh = true;
+    this.foot = [0, 1].map(() => ({ on: false, w: 0, dx: 0, dz: 0, ry: 0, vx: 0, vz: 0, vr: 0, st: 0, up: 0, roll: 0, low: 0 })); this.look = { y: 0, p: 0, ey: 0, ep: 0, w: 0 }; this.last = -9; this.seed = (per.sp.seed || 1) % 97; this.springs = null; this.curl = [new Float32Array(16), new Float32Array(16)]; this.fresh = true;
   }
   // height in the library is stored for the men's skeleton
   hip(y) { return (y - .078) * this.legK + this.ank + SOLE; }
@@ -106,21 +106,36 @@ export class Body {
     // eyes jump ahead of the head and make small darting moves
     const sac = Math.floor(t * 1.7 + this.seed * .37), sx = (fbm(sac * 7.7, this.seed) * .055), sy = fbm(sac * 5.1, this.seed + 9) * .03; let ey = sx, ep = sy; if (tg) { qirot(v, 0, Q, 20, tg[0] - P[15], tg[1] - P[16] - .09 * this.k, tg[2] - P[17]); ey += clamp(Math.atan2(v[0], v[2]), -.52, .52); ep += clamp(Math.atan2(v[1], Math.hypot(v[0], v[2])), -.34, .34); } else ep += .02; L.ey += (ey - L.ey) * ke; L.ep += (ep - L.ep) * ke;
   }
-  // feet that grip: the part of the sole that touches the grass (heel, then ball of the foot) stays exactly where it landed until it lifts off.
-  // If a standing player has turned too far over a planted foot, he takes a small step. The hips sink a little when a leg would have to stretch.
+  // feet that grip: the part of the sole that touches the grass (heel, then ball of the foot) stays exactly where it landed, and keeps its direction, until it lifts off.
+  // Then it is let go with the speed it had (none) and catches up with the recording in the air, clear of the grass. A standing player who has turned too far over a planted foot takes a small step.
+  // The hips sink a little, then the heel comes up, when a leg would have to stretch.
   feet(p, dt, jump) {
-    const { P, Q } = this, G0 = SOLE, ground = p.plant == null ? 1 : p.plant, k = this.k, vr = dt > 0 && !jump ? Math.hypot(P[0] - this.rx, P[2] - this.rz) / dt : 0; this.rx = P[0]; this.rz = P[2]; let drop = 0; const T = this.tg || (this.tg = [[0, 0, 0], [0, 0, 0]]);
+    const { P, Q } = this, G0 = SOLE, ground = p.plant == null ? 1 : p.plant, k = this.k, vr = dt > 0 && !jump ? Math.hypot(P[0] - this.rx, P[2] - this.rz) / dt : 0; this.rx = P[0]; this.rz = P[2]; let drop = 0; const T = this.tg || (this.tg = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]);
     for (let s = 0; s < 2; s++) {
-      const f = s ? 20 : 16, F = this.foot[s], h = this.at(f, 0, -this.ank * .96 / k, -.045, HL), b = this.at(f + 1, 0, -this.toe / k, .015, BL), yh = h[1] - G0, yb = b[1] - G0, low = Math.min(yh, yb); let w = 0;
-      if (jump) { F.dx = F.dz = F.w = 0; F.st = 0; F.up = 0; } else if (dt > 0) {
-        const eh = Math.exp(-Math.max(0, yh - low) / .008), eb = Math.exp(-Math.max(0, yb - low) / .008), n = 1 / (eh + eb), mx = ((h[0] - F.hx) * eh + (b[0] - F.bx) * eb) * n, mz = ((h[2] - F.hz) * eh + (b[2] - F.bz) * eb) * n, v = Math.hypot(mx, mz) / dt;
-        w = ground * ss(.085, .03, low) * ss(.95 * vr + 1.0, .62 * vr + .55, v) * (p.c[s] > .25 ? 1 : ss(.05, .015, low)); if (F.st > 0) { F.st = Math.max(0, F.st - dt / .26); const u = 1 - F.st, e = u * u * (3 - 2 * u); F.dx = F.sx * (1 - e); F.dz = F.sz * (1 - e); F.up = Math.sin(u * Math.PI) * .055; w = 0; } else { F.up = 0; const kd = Math.exp(-dt * (1 - w) / .085); F.dx = F.dx * kd - mx * w; F.dz = F.dz * kd - mz * w; const c = Math.hypot(F.dx, F.dz), o = this.foot[1 - s]; if (vr < .7 && w > .7 && c > .13 && !(o.st > 0)) { F.st = 1; F.sx = F.dx; F.sz = F.dz; } else if (c > .34) { F.dx *= .34 / c; F.dz *= .34 / c; } }
-      } F.w = w; F.hx = h[0]; F.hz = h[2]; F.bx = b[0]; F.bz = b[2];
-      let ty = P[f * 3 + 1] + F.up; if (low < 0) ty -= low; else if (w > .05 && low < .06) ty -= low * w * .9; const t = T[s]; t[0] = P[f * 3] + F.dx; t[1] = ty; t[2] = P[f * 3 + 2] + F.dz;
-      const q0 = s ? 18 : 14, L = (this.L[q0 + 1] + this.L[q0 + 2]) * .9985, dh = Math.hypot(t[0] - P[q0 * 3], t[2] - P[q0 * 3 + 2]), mxh = t[1] + Math.sqrt(Math.max(.01, L * L - dh * dh)); if (w > .3) drop = Math.max(drop, (P[q0 * 3 + 1] - mxh) * w);
+      const f = s ? 20 : 16, F = this.foot[s], h = this.at(f, 0, -this.ank * .96 / k, -.045, HL), b = this.at(f + 1, 0, -this.toe / k, .015, BL), yh = h[1] - G0, yb = b[1] - G0, low = Math.min(yh, yb), eh = Math.exp(-Math.max(0, yh - low) / .008), eb = Math.exp(-Math.max(0, yb - low) / .008), n = 1 / (eh + eb), px = (h[0] * eh + b[0] * eb) * n, pz = (h[2] * eh + b[2] * eb) * n, a = this.L[f - 1] + this.L[f]; qrot(v, 0, Q, f * 4, 0, 0, 1); const fy = Math.atan2(v[0], v[2]), lie = Math.abs(v[1]) > .93; let up = low < 0 ? -low : 0;
+      if (jump) { F.dx = F.dz = F.ry = F.vx = F.vz = F.vr = F.up = 0; F.st = 0; F.on = ground > .5 && low < .012; }
+      else if (dt > 0) {
+        // where the touching part of the sole was a moment ago, as shown
+        const mx = (F.hx * eh + F.bx * eb) * n, mz = (F.hz * eh + F.bz * eb) * n, c0 = Math.cos(F.ry), s0 = Math.sin(F.ry), ox = mx - F.px, oz = mz - F.pz, sx = F.px + ox * c0 + oz * s0 + F.dx, sz = F.pz - ox * s0 + oz * c0 + F.dz, rx = (px - mx) / dt, rz = (pz - mz) / dt, sp = Math.hypot(rx, rz), dn = low < F.low - .0004, dy = wrapA(fy - F.fy), hip = f - 2, L = a * .9985, bal = this.foot[1 - s];
+        const want = ground > .5 && !lie && (F.on ? !(low > .055 || low > .020 && p.c[s] < .5 || low > .009 && p.c[s] < .5 && !dn) : (low < .011 || p.c[s] > .5 && low < .032) && (dn || sp < .7 * vr + .6));
+        if (F.st > 0) { F.st = Math.max(0, F.st - dt / .26); const u = 1 - F.st, e = 1 - u * u * (3 - 2 * u); F.dx = F.sx * e; F.dz = F.sz * e; F.ry = F.sr * e; F.vx = F.vz = F.vr = 0; up = Math.max(up, Math.sin(u * Math.PI) * .055); F.on = F.st <= 0; }
+        else if (want) {
+          F.dx = sx - px; F.dz = sz - pz; F.ry = clamp(F.ry - dy, -.62, .62); F.vx = -rx; F.vz = -rz; F.vr = -dy / dt; const c = Math.hypot(F.dx, F.dz), far = Math.hypot(px + F.dx - P[hip * 3], pz + F.dz - P[hip * 3 + 2]); F.on = true;
+          if (vr < .7 && !(bal.st > 0) && (c > .13 || Math.abs(F.ry) > .45)) { F.st = 1; F.sx = F.dx; F.sz = F.dz; F.sr = F.ry; } else if (c > .46 + .018 * vr || far > L * .93) F.on = false; up = Math.max(up, -low);
+        } else F.on = false;
+        if (!F.on && !(F.st > 0)) { // in the air: back to the recording, starting at the speed the foot really has
+          const y = 21, e = Math.exp(-y * dt), g = (x, w) => { const j = w + x * y; return [e * (x + j * dt), e * (w - j * y * dt)]; }; const w = ground > .5 && dn ? ss(Math.max(.016, .058 - .0058 * vr), .008, low) * ss(.30, .90, (F.low - low) / dt) : 0, x0 = F.dx, z0 = F.dz; let r = g(F.dx, clamp(F.vx, -9, 9)); F.dx = lerp(r[0], x0 - rx * dt, w); F.vx = lerp(r[1], -rx, w); r = g(F.dz, clamp(F.vz, -9, 9)); F.dz = lerp(r[0], z0 - rz * dt, w); F.vz = lerp(r[1], -rz, w); r = g(F.ry, clamp(F.vr, -8, 8)); F.ry = r[0]; F.vr = r[1]; // coming down: the foot already slows to the speed of the grass
+          const c = Math.hypot(F.dx, F.dz); if (c > .5) { F.dx *= .5 / c; F.dz *= .5 / c; } if (ground > .5 && !lie) up = Math.max(up, .034 * ss(.5, 2.6, Math.hypot(rx + F.vx, rz + F.vz)) - Math.max(0, low)); }
+      }
+      F.w = F.on ? 1 : 0; F.low = low; F.fy = fy; F.px = px; F.pz = pz; F.hx = h[0]; F.hz = h[2]; F.bx = b[0]; F.bz = b[2]; F.up = jump || up < 0 || low < 0 ? up : F.up + (up - F.up) * (1 - Math.exp(-dt / (up > F.up ? .012 : .022))); if (low + F.up < 0) F.up = -low;
+      const c = Math.cos(F.ry), q0 = Math.sin(F.ry), dx = P[f * 3] - px, dz = P[f * 3 + 2] - pz, t = T[s], hip = f - 2; t[0] = px + dx * c + dz * q0 + F.dx; t[1] = P[f * 3 + 1] + F.up; t[2] = pz - dx * q0 + dz * c + F.dz; t[3] = F.ry; t[4] = 0;
+      if (F.on) { const L = a * .9985, dh = Math.hypot(t[0] - P[hip * 3], t[2] - P[hip * 3 + 2]), mxh = t[1] + Math.sqrt(Math.max(.01, L * L - dh * dh)), e = P[hip * 3 + 1] - mxh; if (e > 0) { t[4] = e; drop = Math.max(drop, e); } }
     }
-    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop, 0, .11) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); const low = this.sink + (this.give || 0); if (Math.abs(low) > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= low;
-    for (let s = 0; s < 2; s++) { const f = s ? 20 : 16, t = T[s]; if (Math.abs(t[0] - P[f * 3]) + Math.abs(t[1] - P[f * 3 + 1]) + Math.abs(t[2] - P[f * 3 + 2]) > 1e-4) { q.set(Q.subarray(f * 4, f * 4 + 8), 8); this.leg(s, t[0], t[1], t[2]); Q.set(q.subarray(8, 16), f * 4); this.sub(f); Q.set(q.subarray(12, 16), (f + 1) * 4); this.sub(f + 1); } }
+    this.sink = jump ? 0 : (this.sink || 0) + (clamp(drop * .62, 0, .085) - (this.sink || 0)) * (1 - Math.exp(-dt / .035)); const low = this.sink + (this.give || 0); if (Math.abs(low) > .0008) for (let b = 0; b < 22; b++) P[b * 3 + 1] -= low;
+    for (let s = 0; s < 2; s++) { const f = s ? 20 : 16, t = T[s], F = this.foot[s]; if (Math.abs(t[0] - P[f * 3]) + Math.abs(t[1] - P[f * 3 + 1]) + Math.abs(t[2] - P[f * 3 + 2]) + Math.abs(t[3]) < 1e-4) continue;
+      q.set(Q.subarray(f * 4, f * 4 + 8), 8); if (Math.abs(t[3]) > 1e-3) { qaxis(q, 0, 0, 1, 0, t[3]); qmul(q, 4, q, 0, q, 8); q.set(q.subarray(4, 8), 8); qmul(q, 4, q, 0, q, 12); q.set(q.subarray(4, 8), 12); }
+      const roll = clamp((t[4] - low) / .115, 0, .75); F.roll = jump ? 0 : (F.roll || 0) + (roll - (F.roll || 0)) * (1 - Math.exp(-dt / .02)); if (F.roll > .01) { qrot(v, 6, q, 8, 1, 0, 0); qrot(v, 0, q, 8, this.off[(f + 1) * 3], this.off[(f + 1) * 3 + 1], this.off[(f + 1) * 3 + 2]); const bx = v[0], by = v[1], bz = v[2]; qaxis(q, 0, v[6], v[7], v[8], F.roll); qrot(v, 3, q, 0, bx, by, bz); t[0] += bx - v[3]; t[1] += by - v[4]; t[2] += bz - v[5]; qmul(q, 4, q, 0, q, 8); q.set(q.subarray(4, 8), 8); } // the heel comes up over the ball of the foot, the toes stay flat
+      this.leg(s, t[0], t[1], t[2]); Q.set(q.subarray(8, 12), f * 4); this.sub(f); Q.set(q.subarray(12, 16), (f + 1) * 4); this.sub(f + 1); }
   }
   fingers(side, name, w = 1) { const s = typeof name === 'string' ? FING[name] : name, c = this.curl[side]; for (let f = 0; f < 5; f++) for (let k = 0; k < 3; k++) { const i = f * 3 + k; c[i] += (s[f][k] - c[i]) * w; } c[15] += (s[5] - c[15]) * w; }
   // ---- last step: small bones, cloth, hair, then the numbers the graphics chip needs
