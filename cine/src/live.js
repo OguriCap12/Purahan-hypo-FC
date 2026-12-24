@@ -35,7 +35,7 @@ const SPOTS = [[0, 0], [5, 0], [-5, 0], [0, 6], [0, -6], [4, 5], [4, -5]];
 
 class Runner {
   constructor(a, sd, i, role, x, z) {
-    Object.assign(this, { a, sd, i, role, x, z, vx: 0, vz: 0, v: 0, ax: 0, az: 0, yaw: sd ? -Math.PI / 2 : Math.PI / 2, tx: x, tz: z, vm: 2, go: false, slack: 1.2, st: 'std', old: null, fw: 1, stT: 9, ph: hash(a.name + i) % 97 / 97, fl: 0, one: null, idle: 'idle', idle0: 'idle', iw: 1, face: null, k: a.k, seed: hash(a.name) % 997, burst: 0, skt: 0, su: 0, sv: 0, t: 0, near: false });
+    Object.assign(this, { a, sd, i, role, x, z, vx: 0, vz: 0, v: 0, ax: 0, az: 0, yaw: sd ? -Math.PI / 2 : Math.PI / 2, tx: x, tz: z, vm: 2, go: false, slack: 1.2, st: 'std', old: null, fw: 1, stT: 9, ph: hash(a.name + i) % 97 / 97, fl: 0, one: null, idle: 'idle', idle0: 'idle', iw: 1, face: null, k: a.k, seed: hash(a.name) % 997, burst: 0, bx: 0, bz: 0, skt: 0, su: 0, sv: 0, t: 0, near: false });
     this.A = newPose(); this.C = newPose(); this.D = newPose(); this.O = newPose(); this.adopt(a);
   }
   adopt(a) { this.a = a; this.k = a.k; a.tr = { seg: [], at: () => this.pose(), rootAt: () => ({ x: this.x, z: this.z, yaw: this.yaw, v: this.v }) }; a.looks = [{ t0: -1, to: () => this.gz, w: .85, T: .16 }]; a.effort = .55; a.body.fresh = true; }
@@ -72,7 +72,7 @@ class Runner {
     if (wq < .999) {
       if (wi < .999) { this.steps(this.st, this.fl, o); if (this.fw < .999 && this.old) { this.steps(this.old, this.ofl, this.C); blend(o, this.C, o, ss(0, 1, this.fw)); } }
       if (wi > .001) { const D = this.D, s = this.seed * .31; let c = clip(this.idle); sample(c, this.t + s, D); if (this.iw < .999) { c = clip(this.idle0); sample(c, this.t + s, this.C); blend(D, this.C, D, ss(0, 1, this.iw)); } blend(o, o, D, wi); if (wi >= .999) blend(o, D, D, 0); }
-      put(o, x, z, yaw, this.k); const al = hyp(this.ax, this.az), fw = this.st === 'std' ? .020 * Math.max(0, this.v - 3) : 0; let lx = this.ax / 9.8 * .55 + Math.sin(yaw) * fw, lz = this.az / 9.8 * .55 + Math.cos(yaw) * fw, l = hyp(lx, lz); if (al > .05 && l > .003) { const m = Math.min(l, .34); qaxis(yq, 0, lz / l, 0, -lx / l, m); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); } o.plant = 1;
+      put(o, x, z, yaw, this.k); const al = hyp(this.ax, this.az), fw = this.st === 'std' ? .020 * Math.max(0, this.v - 3) : 0; const lx = this.ax / 9.8 * .55 + Math.sin(yaw) * fw + this.bx, lz = this.az / 9.8 * .55 + Math.cos(yaw) * fw + this.bz, l = hyp(lx, lz); if ((al > .05 || hyp(this.bx, this.bz) > .01) && l > .003) { const m = Math.min(l, .34); qaxis(yq, 0, lz / l, 0, -lx / l, m); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); } o.plant = 1;
     }
     if (wq > .001) { const T = Math.min(q.to, q.from + (this.t - q.t0) * q.rate), E = this.A; sample(q.c, T, E, q.m, q.ex); E.x *= q.sx; if (q.sh) E.z += q.sh(T); if (q.dy) E.y += q.dy(T); put(E, q.x, q.z, q.yaw, this.k); E.plant = q.dy ? 0 : 1; if (wq >= .999) return E; blend(o, o, E, wq); }
     return o;
@@ -102,7 +102,7 @@ export class Live {
   sync(L) {
     for (const sd of [0, 1]) L.T2[sd].forEach((q, i) => { if (!q.off && q.p.name && q.p.name !== 'Empty' && this.names[sd][i] !== q.p.name) this.change(sd, i, q.p.name); });
     const a = L.act; if (a && a !== this.act) { this.act = a; const by = this.R[L.poss][L.hold], e = { k: a.kind, by, T: a.dur / 1000, x: a.to.x, z: a.to.y, ev: a.ev, sd: L.poss };
-      if (a.kind === 'pass') { let b = 1.2; for (const s of [0, 1]) L.T2[s].forEach((q, i) => { const d = hyp(q.x - a.to.x, q.y - a.to.y); if (d < b && !q.off && this.R[s][i] !== by) { b = d; e.to = this.R[s][i]; } }); if (!e.to) { let m = 1e9; for (const r of this.on(1 - L.poss)) { const d = hyp(r.x - e.x, r.z - e.z); if (r.role !== 'GK' && d < m) { m = d; e.to = r; } } e.clear = 1; } }
+      if (a.kind === 'pass') { let b = 1.2; for (const s of [0, 1]) L.T2[s].forEach((q, i) => { const d = hyp(q.x - a.to.x, q.y - a.to.y); if (d < b && !q.off && this.R[s][i] !== by) { b = d; e.to = this.R[s][i]; } }); if (!e.to) { let m = 1e9; for (const r of this.on(1 - L.poss)) { const d = hyp(r.x - e.x, r.z - e.z); if (r.role !== 'GK' && d < m) { m = d; e.to = r; } } e.clear = 1; const T = L.T2, h = T[L.poss][L.hold]; let bi = 0; T[1 - L.poss].forEach((q, i) => { const o = T[1 - L.poss][bi]; if (!q.off && q.p.role !== 'GK' && hyp(q.x - h.x, q.y - h.y) < hyp(o.x - h.x, o.y - h.y)) bi = i; }); e.tk = this.R[1 - L.poss][bi]; if (e.to === e.tk) e.to = this.on(1 - L.poss).filter(r => r.role !== 'GK' && r !== e.tk).sort((p, q) => hyp(p.x - e.x, p.z - e.z) - hyp(q.x - e.x, q.z - e.z))[0]; } }
       if (this.q.length > 1) this.q.splice(0, this.q.length - 1); this.q.push(e); if (a.ev) this.focusOn(e); }
   }
   // the scorer-to-be: the rest of the ground fades, his colours light up
@@ -215,7 +215,7 @@ export class Live {
     if (e.k === 'drib') { const vm = e.ev ? 7.4 : clamp(hyp(e.x - r.x, e.z - r.z) / Math.max(.4, e.T) * 1.15, 1.8, 6.2); this.plan = { x: e.x + (e.x - r.x) * .3, z: e.z, vm, t1: this.t + e.T + .1 }; return; }
     if (e.k === 'shot' && e.ev) { const g = r.sd ? 0 : PW; this.plan = { x: r.x + (g - r.x) * .3, z: r.z + (34 - r.z) * .25, vm: 5.6, t1: this.t + 1.4 }; return; }
     if (e.k === 'pass' && e.to && e.to.sd !== r.sd && hyp(e.to.x - r.x, e.to.z - r.z) < 5.5) { this.steal = { r: e.to, v: r, t0: this.t }; return; }
-    if (e.k === 'pass' && e.to === r) return; this.kick(e);
+    if (e.k === 'pass' && e.to === r) return; if (e.clear && e.tk && e.tk.sd !== r.sd) { this.q.unshift(e); this.steal = { r: e.tk, v: r, t0: this.t }; return; } this.kick(e);
   }
   // the match engine has r on the ball, the picture somebody else: the ball gets to him by football, never by magic
   send(r) {
@@ -225,8 +225,16 @@ export class Live {
   }
   // a new ball for the goalkeeper after a shot that went wide
   jump(r) { const p = this.bp; this.rc = null; if (p[0] < -.2 || p[0] > PW + .2 || p[2] < -.2 || p[2] > PH + .2 || hyp(p[0] - r.x, p[2] - r.z) > 13 || this.b.m === 'dead') { this.bp = [r.x + (r.sd ? -.5 : .5), RB, r.z]; this.bv = [0, 0, 0]; } this.carry(r); }
-  tackle(dt) { const S = this.steal; if (!S) return; if (this.car !== S.v) { this.steal = null; return; } const { r, v } = S, d = hyp(r.x - this.bp[0], r.z - this.bp[2]); r.tx = this.bp[0] + this.bv[0] * .15; r.tz = this.bp[2] + this.bv[2] * .15; r.vm = 8; r.go = true; r.through = 1; r.lead = 1;
-    if (!S.on && d < 2.3 && r.v > 3.5 && r.seed % 3 !== 0 && !r.one) { S.on = 1; r.play('slide', { from: .35, to: 1.75, rate: 1.15, fi: .14, fo: .3 }); } if (d < 1.0 || this.t - S.t0 > 1.3) { this.steal = null; if (!v.one && v.v > 2) v.play('stumble', { from: .2, to: 1.5, rate: 1.25, fi: .14, fo: .3 }); this.carry(r); if (d < 1.15) { this.cue('tackle', 0); const k = S.on ? 3.4 : 2.4, l = hyp(r.vx, r.vz) || 1; this.bv = [r.vx / l * k * .7 + (r.sd ? -1 : 1) * k * .3, S.on ? .9 : .4, r.vz / l * k]; this.b.tn = this.t + .3; } } }
+  tackle(dt) {
+    const S = this.steal; if (!S) return; if (this.car !== S.v) { this.steal = null; return; } const { r, v } = S, p = this.bp, d = hyp(r.x - p[0], r.z - p[2]), t = this.t, T = S.T || (S.T = clamp(d / 5.5 + .7, 1.3, 2.5)); if (dt <= 0) return;
+    r.tx = p[0] + this.bv[0] * .2; r.tz = p[2] + this.bv[2] * .2; r.vm = d > 2.2 ? 7.9 : 5.2; r.go = true; r.through = d > 1.4 ? 1 : 0; r.lead = 1; r.slack = .1; const busy = r.one && !r.one.out;
+    if (!S.on && !busy && d < 2.3 && d > 1.5 && r.v > 4.4 && r.seed % 5 < 2) { S.on = 1; r.play('slide', { yaw: Math.atan2(p[0] - r.x, p[2] - r.z), from: .35, to: 1.75, rate: 1.15, fi: .14, fo: .3 }); }
+    if (!S.on && !S.leg && d < 1.35) { S.leg = 1; const dx = (p[0] - r.x) / d, dz = (p[2] - r.z) / d; r.a.acts.push({ f: tap, t0: t, t1: t + .22, fi: .10, fo: .20, o: { right: dx * Math.cos(r.yaw) - dz * Math.sin(r.yaw) < 0, dx, dz, at: p } }); S.hit = t + .10; }
+    const got = S.on ? d < 1.05 : S.leg && t >= S.hit && d < 1.15; if (!got && t - S.t0 < T) return; this.steal = null; this.carry(r); if (!got) return;
+    this.cue('tackle', 0); if (!v.one && v.v > 2 && (S.on || v.seed % 3 === 0)) v.play('stumble', { from: .2, to: 1.5, rate: 1.25, fi: .14, fo: .3 }); else { v.vx *= .55; v.vz *= .55; }
+    const k = S.on ? 3.4 : 2.3, l = hyp(r.vx, r.vz) || 1; this.bv = [r.vx / l * k * .7 + (r.sd ? -1 : 1) * k * .3, S.on ? .9 : .4, r.vz / l * k]; this.b.tn = t + .3;
+    this.fx(t, t + .8, (X, a) => V.turf(X, a, { x: p[0], y: .05, z: p[2], n: S.on ? 9 : 4, k: S.on ? .6 : .35, seed: 5 }));
+  }
   // ---- where everybody ought to be, a few times a second. u: metres from a team's own goal line, v: across the pitch, both seen from that team
   brain(L) {
     const t = this.t, ps = this.poss, bx = this.bp[0] + clamp(this.bv[0], -12, 12) * .4, bz = this.bp[2] + clamp(this.bv[2], -12, 12) * .4, T = [this.on(0), this.on(1)], U = (sd, x) => sd ? PW - x : x, W = (sd, z) => sd ? PH - z : z, line = [0, 1].map(sd => { const u = T[1 - sd].map(r => U(sd, r.x)).sort((a, b) => b - a); return u[1] == null ? 90 : Math.max(u[1], 52.5, U(sd, bx)); }), busy = this.steal ? this.steal.r : null, free = r => !(r.sp || r === this.car || r === this.rc && this.b.m !== 'carry' || this.kk && r === this.kk.e.to || r === busy || r.one && !r.one.out);
@@ -265,8 +273,15 @@ export class Live {
     if (this.lastP !== ps) { this.lastP = ps; this.turn = t; }
     for (const r of this.off) { if (r.role === 'ref') { const s = ps ? 1 : -1; r.tx = clamp(bx + s * 9 + fbm(t * .2, 7) * 3, 10, 95); r.tz = clamp(bz + (bz > 34 ? -8 : 8), 8, 60); const d = hyp(r.tx - r.x, r.tz - r.z); r.vm = d < 4 ? 1.6 : d < 10 ? 3.6 : 6.2; r.slack = 2.2; } else if (r.role === 'la' || r.role === 'lb') { const A = r.role === 'la', u = T[A ? 1 : 0].map(q => A ? q.x : PW - q.x).sort((a, b) => b - a), x = clamp(Math.max(u[1] || 70, A ? bx : PW - bx), 53, 104); r.tx = A ? x : PW - x; r.tz = A ? 69.0 : -1.0; r.vm = Math.abs(r.tx - r.x) > 3 ? 5.6 : 1.9; r.slack = .5; r.face = A ? Math.PI : 0; } }
   }
-  // nobody runs through anybody
-  apart(dt) { const A = this.live; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j], dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue; const d = hyp(dx, dz) || .01, m = a.sd === b.sd && !a.sp && !b.sp ? .95 : .62; if (d < m) { const s = (m - d) * Math.min(1, dt * 9) / d, wa = a === this.car ? .25 : a.one ? 0 : .5, wb = b === this.car ? .25 : b.one ? 0 : .5; a.x -= dx * s * wa; a.z -= dz * s * wa; b.x += dx * s * wb; b.z += dz * s * wb; } } }
+  // nobody runs through anybody. Opponents side by side lean on each other, and a bump takes speed from both
+  apart(dt) {
+    const A = this.live, kd = Math.exp(-dt / .14); for (const r of A) { r.bx *= kd; r.bz *= kd; }
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+      const a = A[i], b = A[j], dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.15 || Math.abs(dz) > 1.15) continue; const d = hyp(dx, dz) || .01, ux = dx / d, uz = dz / d, foe = a.sd !== b.sd && a.role[0] !== 'r' && b.role[0] !== 'r', m = foe || a.sp || b.sp ? .62 : .95, oa = a.one && !a.one.out, ob = b.one && !b.one.out;
+      if (foe && d < 1.1 && !oa && !ob && a.v > 1.8 && b.v > 1.8 && (a.vx * b.vx + a.vz * b.vz) > 0) { const w = ss(1.1, .70, d) * .19 * (1 - kd); a.bx += ux * w; a.bz += uz * w; b.bx -= ux * w; b.bz -= uz * w; }
+      if (d < m) { const s = (m - d) * Math.min(1, dt * 9), wa = a === this.car ? .25 : a.one ? 0 : .5, wb = b === this.car ? .25 : b.one ? 0 : .5; a.x -= ux * s * wa; a.z -= uz * s * wa; b.x += ux * s * wb; b.z += uz * s * wb; const rv = (b.vx - a.vx) * ux + (b.vz - a.vz) * uz; if (foe && rv < 0) { const q = rv * .5 * (1 - Math.exp(-dt * 16)); if (!oa) { a.vx += ux * q; a.vz += uz * q; } if (!ob) { b.vx -= ux * q; b.vz -= uz * q; } } }
+    }
+  }
   // ---- the television camera: a long lens on the gantry of the main stand. It pans, tilts and zooms like an operator who reads
   // the game: he looks where the ball will be by the time his picture gets there, and leaves room in the direction of play.
   ahead(T) {
