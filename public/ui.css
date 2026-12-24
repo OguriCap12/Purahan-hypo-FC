@@ -411,7 +411,7 @@ h3+.sw-r{border-top:0}
 .fm::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:2px;background:var(--st);transform:skewX(-12deg)}
 .fm b{font:800 26px/1 var(--num)}.fm small{color:var(--st-mute);font-size:12px;line-height:1.2}
 .fm:has(small){height:58px}.fm.sc{height:66px;padding:0 18px}.fm.sc b{font-size:46px;line-height:.9}
-@media (min-width:700px){.fix{--h:244px;margin-inline:0;border-radius:4px;overflow:hidden}.fs{padding:22px 28px 20px}.fs>.kit{width:80px}.fs h3{font-size:30px}.fc b{font-size:28px}}
+@media (min-width:700px){.fix{--h:244px;margin-inline:0;border-radius:4px;overflow:hidden}.fs{padding:22px 28px 20px}.fs>.kit{width:80px}.fs h3{font-size:30px;max-width:none}.fc b{font-size:28px}.fix:has(.fs-x){--h:272px}}
 
 .lead{max-width:60ch}
 .play .code-in{text-transform:uppercase;flex:1 1 130px;min-width:0;height:58px;font:800 26px/1 var(--num);letter-spacing:.12em;text-align:center}
@@ -458,6 +458,9 @@ h3+.sw-r{border-top:0}
 .rstat{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 0 14px}
 .rstat .cnt{flex:1 1 240px;color:var(--mute);font-size:14px;line-height:1.4}.rstat .cnt b{color:var(--ink)}
 @media (min-width:900px){.readybar.stick{margin-inline:0;padding-inline:0}.readybar .pbtn{width:380px}}
+#roomEd{container-type:inline-size}
+@media (min-width:900px){.room .grid{grid-template-columns:minmax(0,1fr);gap:20px}.room .field{position:static}}
+@container (min-width:860px){.room .grid{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:44px}.room .field{position:sticky}}
 .rgrid{display:grid;gap:28px}
 @media (min-width:1100px){.rgrid{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
 .rgrid{margin-top:0}.rside{display:grid;gap:24px;align-content:start}.rside .panel{padding:20px 0 0;background:none;border-top:1px solid var(--line);border-radius:0}
@@ -570,7 +573,7 @@ body.mpmode .legal{display:none}
 
 /* ---------- 11. small phones, phones held sideways, less motion ---------- */
 @media (max-width:374px){:root{--gut:14px}.top{height:196px}.top .big{font-size:80px}.top .pos{top:90px}.top .alt{top:118px}.top .back{width:178px;height:178px}.who2{padding-inline:14px}.meta{margin-inline:14px}.fs h3{font-size:21px}.fs .kit{width:54px}}
-@media (max-width:899px) and (orientation:landscape){.pitch{max-width:560px;margin-inline:auto}.subs{max-width:560px;margin-inline:auto}.sheet{max-height:74vh;left:auto;width:min(440px,60vw)}}
+@media (max-width:899px) and (orientation:landscape){.pitch{aspect-ratio:auto;height:410px}.sheet{max-height:86vh;left:auto;width:min(430px,56vw)}.hero{height:330px}.hero-k{width:230px;right:5%}.hero h2 b{font-size:52px}.car{grid-auto-columns:342px}}
 /* moves become short fades; colours and focus rings stay as they are */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
