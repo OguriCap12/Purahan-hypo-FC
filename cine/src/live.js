@@ -247,8 +247,10 @@ export class Live {
   // the game: he looks where the ball will be by the time his picture gets there, and leaves room in the direction of play.
   ahead(T) { const o = this.fu || (this.fu = [0, 0, 0]), K = this.kk, t = this.t + T, r = this.car; if (K && t > K.t && !K.A.go) { const u = clamp((t - K.t) / Math.max(.3, K.A.T || .8)); o[0] = lerp(K.C[0], K.A.x, u); o[2] = lerp(K.C[2], K.A.z, u); return o; } if (r && !this.hands && r.v > 1) { o[0] = this.bp[0] + r.vx * T * .85; o[2] = this.bp[2] + r.vz * T * .85; return o; } return this.path.at(t, o); }
   wide() { const as = this.e.stage.cam.aspect || 1.6; return as < 1.54 ? 11 + 6.2 * as : 20.5 + (as - 1.54) * 17; } // metres across the picture
-  aimX() { if (this.set && this.set.aim) return this.set.aim[0]; const m = this.wide() * this.zoom / 2 - 3.4; return clamp(this.ahead(this.set ? .30 : .55)[0] + (this.poss ? -2.1 : 2.1), m, PW - m); }
-  aimZ() { if (this.set && this.set.aim) return this.set.aim[1]; const d = this.ahead(this.set ? .30 : .55)[2] - 34; return clamp(34 + d * (d > 0 ? .78 : .60), 12, 56); }
+  // the ball is out wide near the box, or a cross is on its way: the picture already shows who waits in front of goal
+  boxed() { const u = this.poss ? PW - this.bp[0] : this.bp[0]; return this.flt && this.flt.k === 'cross' ? .78 * ss(50, 70, u) : .42 * ss(11, 19, Math.abs(this.bp[2] - 34)) * ss(64, 80, u); }
+  aimX() { if (this.set && this.set.aim) return this.set.aim[0]; const m = this.wide() * this.zoom / 2 - 3.4; return lerp(clamp(this.ahead(this.set ? .30 : .55)[0] + (this.poss ? -2.1 : 2.1), m, PW - m), this.poss ? 15 : PW - 15, this.boxed()); }
+  aimZ() { if (this.set && this.set.aim) return this.set.aim[1]; const d = this.ahead(this.set ? .30 : .55)[2] - 34; return lerp(clamp(34 + d * (d > 0 ? .78 : .60), 12, 56), 34 + (this.bp[2] - 34) * .22, this.boxed() * .9); }
   camera(dt) {
     const cam = this.e.stage.cam, as = cam.aspect || 1.6, S = this.set, W0 = this.wide(), sp = (x, v, to, w) => { v += (w * w * (to - x) - 2 * w * v) * dt; return [x + v * dt, v]; }, fast = !!S;
     // two filters in a row: neither the speed nor the push of the pan ever jumps. The ball may not come near the edge of the picture
