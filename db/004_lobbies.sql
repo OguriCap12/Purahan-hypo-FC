@@ -31,7 +31,11 @@ create table if not exists public.lobby_members(
   primary key (lobby_id, club),
   check (not active or status in ('JOINED','READY')));
 -- a club can be in only one live lobby at a time (also stops double-clicks creating two lobbies)
-create unique index if not exists lobby_members_one_active on public.lobby_members(club) where active;
+do $$ begin -- 009 replaces this rule by one that leaves AI clubs out: do not bring the old one back on later runs
+  if to_regclass('public.lobby_members_one_active_human') is null then
+    create unique index if not exists lobby_members_one_active on public.lobby_members(club) where active;
+  end if;
+end $$;
 
 create table if not exists public.lobby_chat(
   id bigint generated always as identity primary key,
