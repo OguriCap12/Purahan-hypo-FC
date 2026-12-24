@@ -410,7 +410,7 @@ h3+.sw-r{border-top:0}
 .fm{position:absolute;left:50%;top:50%;display:grid;justify-items:center;align-content:center;min-width:54px;height:46px;padding:0 14px;color:var(--st-ink);transform:translate(-50%,-50%);white-space:nowrap}
 .fm::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:2px;background:var(--st);transform:skewX(-12deg)}
 .fm b{font:800 26px/1 var(--num)}.fm small{color:var(--st-mute);font-size:12px;line-height:1.2}
-.fm:has(small){height:58px}.fm.sc{height:66px;padding:0 18px}.fm.sc b{font-size:46px;line-height:.9}
+.fm:has(small){height:58px}.fm.sc{top:auto;bottom:14px;height:58px;padding:0 18px;transform:translateX(-50%)}.fm.sc b{font-size:42px;line-height:.9}
 @media (min-width:700px){.fix{--h:244px;margin-inline:0;border-radius:4px;overflow:hidden}.fs{padding:22px 28px 20px}.fs>.kit{width:80px}.fs h3{font-size:30px;max-width:none}.fc b{font-size:28px}.fix:has(.fs-x){--h:272px}}
 
 .lead{max-width:60ch}
@@ -569,7 +569,7 @@ h3+.sw-r{border-top:0}
 .oops button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#EEF2F8;color:#10151F;font:inherit}
 .legal{max-width:1160px;margin:32px auto 0;padding:6px var(--gut) 20px;border-top:1px solid var(--line);color:var(--mute);font-size:13px;line-height:1.55}
 .legal summary{display:flex;align-items:center;min-height:48px;color:var(--mute);font-weight:700;font-size:14px}.legal p{margin:8px 0;max-width:75ch}
-body.mpmode .legal{display:none}
+body.mpmode .legal,body:not([data-v=home]) .intro{display:none}
 
 /* ---------- 11. small phones, phones held sideways, less motion ---------- */
 @media (max-width:374px){:root{--gut:14px}.top{height:196px}.top .big{font-size:80px}.top .pos{top:90px}.top .alt{top:118px}.top .back{width:190px}.who2{padding-inline:14px}.meta{margin-inline:14px}.fs h3{font-size:21px}.fs .kit{width:54px}}
