@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { charset, image } from './assets.js';
 import { hash, rng, clamp, TAU } from './math.js';
-import { kitCanvas, numberCanvas } from './paint.js';
+import { kitCanvas, numberCanvas, fonts } from './paint.js';
 import { skinMat, clothMat, hairMat, eyeMat, farMat } from './mats.js';
 const SET = {};
 export const EXPR = ['blink', 'squint', 'wide', 'browDn', 'browUp', 'sad', 'smile', 'open', 'frown', 'grit', 'pucker'];
@@ -27,7 +27,7 @@ function seam(S) {
   for (let i = 0; i < he.length; i++) { const q = M.get(K(H, i)); if (!q) continue; const e = he[i]; if (!S.seamN.has(e)) { let x = N0[e * 3] * 127, y = N0[e * 3 + 1] * 127, z = N0[e * 3 + 2] * 127; const v = [...q][0]; x += LN[v * 4]; y += LN[v * 4 + 1]; z += LN[v * 4 + 2]; const l = Math.hypot(x, y, z) || 1; S.seamN.set(e, [x / l, y / l, z / l]); on.push(e); } const n = S.seamN.get(e); for (const v of q) for (let c = 0; c < 3; c++) LN[v * 4 + c] = Math.round(n[c] * 127); }
   for (let i = 0; i < S.nE; i++) { let d = 9; for (const e of on) { const x = S.E[i * 3] - S.E[e * 3], y = S.E[i * 3 + 1] - S.E[e * 3 + 1], z = S.E[i * 3 + 2] - S.E[e * 3 + 2], q = x * x + y * y + z * z; if (q < d) d = q; } const k = clamp(Math.sqrt(d) / .032); w[i] = k * k * (3 - 2 * k); }
 }
-const pos = (m, k) => { const a = m.get(k), o = new Float32Array(a.length), q = m.qp, c = m.cy; for (let i = 0; i < a.length; i += 3) { o[i] = a[i] * q; o[i + 1] = a[i + 1] * q + c; o[i + 2] = a[i + 2] * q; } return o; };
+const pos = (m, k) => { tailor(m, k.slice(0, -2)); const a = m.get(k), o = new Float32Array(a.length), q = m.qp, c = m.cy; for (let i = 0; i < a.length; i += 3) { o[i] = a[i] * q; o[i + 1] = a[i + 1] * q + c; o[i + 2] = a[i + 2] * q; } return o; };
 function normals(P, F, o = new Float32Array(P.length)) {
   o.fill(0); for (let i = 0; i < F.length; i += 3) { const a = F[i] * 3, b = F[i + 1] * 3, c = F[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { o[k] += x; o[k + 1] += y; o[k + 2] += z; } }
   for (let i = 0; i < o.length; i += 3) { const l = 1 / (Math.hypot(o[i], o[i + 1], o[i + 2]) || 1); o[i] *= l; o[i + 1] *= l; o[i + 2] *= l; } return o;
@@ -55,6 +55,53 @@ function morphTexture(S) {
     for (const [n, a, b] of parts) { const c = b ? a.length / 3 : a.length; for (let i = 0; i < c; i++) { if (TP[n]) { const on = wide && (n === 'tongue' || S.jaw.low[i]), z = TP[n][i * 3 + 2]; for (let k = 0; k < 3; k++) A[o + k] = h(on ? (S.jaw.fit[k][0] + S.jaw.fit[k][1] * z) * 100 : 0); } else if (!b) { const e = a[i] * 3; for (let k = 0; k < 3; k++) { A[o + k] = h(d[e + k] * 100); A[o + 4 + k] = h(N1[e + k] - N0[e + k]); } } else { const w0 = b[i * 2] / 16000, w1 = b[i * 2 + 1] / 16000, w2 = 1 - w0 - w1; for (let k = 0; k < 3; k++) A[o + k] = h((d[a[i * 3] * 3 + k] * w0 + d[a[i * 3 + 1] * 3 + k] * w1 + d[a[i * 3 + 2] * 3 + k] * w2) * 100); } o += 8; } }
   }
   const t = new THREE.DataTexture(A, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; S.morph = t; S.morphN = V;
+}
+// ---- figure and cut. The recorded bodies are kept; flesh and cloth are reshaped once, all pieces by the same rule, so near, far and shadow bodies agree:
+// shoulders that slope and sit closer, a chest, a waist and a small of the back, real calves and ankles; cuffs, shorts and hem fall in folds instead of cones
+const G2 = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, NOFIT = /^(E|head|teeth|tongue|eye|lash|brow|hair|lh_|ex|id)/;
+const AN = 20, AT = 16; // the bare arm: radius by place along the bone (0 .. 0.60 m) and by angle round it
+function armShape(m, J, D) {
+  const P = m.get('limb.p'), T = new Float32Array(AN * AT); for (let i = 0; i < P.length; i += 3) { let x = Math.abs(P[i]) * m.qp - J[0], y = P[i + 1] * m.qp + m.cy - J[1]; const z = P[i + 2] * m.qp - J[2]; if (y < -.6 || x < -.05) continue; const t = x * D[0] + y * D[1] + z * D[2], s = .032 * (J[0] < .19 ? .35 : 1) * (1 - sm(.04, .483, t)); x -= D[1] * s; y += D[0] * s; const a = x - t * D[0], b = y - t * D[1], c = z - t * D[2], r = Math.hypot(a, b, c); if (r > .12 || t < 0 || t > .6) continue; const n = Math.round((Math.atan2(c, a * -D[1] + b * D[0]) / TAU + 1) * AN) % AN, f = t / .6 * (AT - 1); for (const j of [Math.floor(f), Math.ceil(f)]) for (const e of [-1, 0, 1]) { const q = j * AN + (n + e + AN) % AN; T[q] = Math.max(T[q], r); } }
+  return T;
+}
+const armAt = (T, t, a) => { const f = Math.min(AT - 1.001, Math.max(0, t / .6 * (AT - 1))), j = f | 0, n = (a / TAU + 1) * AN, i = Math.floor(n) % AN, k = n - Math.floor(n), g = q => T[q * AN + i] * (1 - k) + T[q * AN + (i + 1) % AN] * k; return g(j) * (1 - f + j) + g(j + 1) * (f - j); };
+function tailor(m, name) {
+  const F = m.fit || (m.fit = {}); if (F[name] || NOFIT.test(name)) return; F[name] = 1; const P = m.get(name + '.p'), N = m.get(name + '.n'), U = m.get(name + '.u'); if (!P || !N) return;
+  const qp = m.qp, cy = m.cy, B = m.bones, at = b => m.head[B.indexOf(b)], J = at('upperarm_l'), E = at('lowerarm_l'), K = at('calf_l'), A = at('foot_l'), fem = J[0] < .19, base = name.replace('l_', ''), cloth = base === 'kit' || base === 'gk' || base === 'track' || base === 'suit', loose = cloth && base !== 'suit', kit = base === 'kit';
+  const D = [E[0] - J[0], E[1] - J[1], E[2] - J[2]], L = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= L; const inx = -D[1] * -1, iny = D[0] * -1, h = J[1] - 1.529, amt = (fem ? .35 : 1) * (base === 'suit' ? .7 : 1), n = P.length / 3, R = m.reg, span = {};
+  if (loose) for (const r of ['sleeve', 'shL', 'shR']) { const [x, y, w, H] = R[r]; let a = 9e9, b = -9e9; for (let i = 0; i < n; i++) { const u = U[i * 2] / 64, v = 1024 - U[i * 2 + 1] / 64; if (u > x - 2 && u < x + w + 2 && v > y - 2 && v < y + H + 2) { a = Math.min(a, u); b = Math.max(b, u); } } span[r] = [a, b, x, y, w, H]; }
+  // both arms share one part of the picture: their cuffs are put on the same line, so a trim has the same width all round
+  if (span.sleeve) { const [a, b, , y, , H] = span.sleeve, NB = 28, C = [new Float32Array(NB + 1), new Float32Array(NB + 1)], each = f => { for (let i = 0; i < n; i++) { const u = U[i * 2] / 64, v = (1024 - U[i * 2 + 1] / 64 - y) / H; if (u > a - .5 && u < b + .5 && v > -.01 && v < 1.01) f(i, (u - a) / (b - a) * NB, v, P[i * 3] < 0 ? 1 : 0); } };
+    each((i, u, v, s) => { const k = Math.round(u); C[s][k] = Math.max(C[s][k], v); }); for (const c of C) { c[0] = c[NB] = Math.max(c[0], c[NB]); for (let k = 1; k < NB; k++) if (c[k] < .8) c[k] = Math.max(c[k - 1], c[k + 1]); } each((i, u, v, s) => { const k = Math.min(NB - 1, Math.floor(u)), e = C[s][k] + (C[s][k + 1] - C[s][k]) * (u - k), w = v + (.965 - e) * sm(.45, .88, v); U[i * 2 + 1] = Math.round((1024 - (y + w * H)) * 64); }); }
+  // how thick the bare arm is, all the way round: a sleeve never goes inside it
+  let arm = null; if (span.sleeve) { tailor(m, 'limb'); arm = m.armT || (m.armT = armShape(m, J, D)); }
+  const o = [0, 0, 0], one = (X, Y, Z, reg, u, v) => {
+    const sg = X < 0 ? -1 : 1; let x = X * sg, y = Y, z = Z;
+    // arm: seen along its own bone; the flesh moves towards the body at the shoulder and is back in place at the wrist
+    { const a = x - J[0], b = y - J[1], c = z - J[2], t = a * D[0] + b * D[1] + c * D[2]; let rx = a - t * D[0], ry = b - t * D[1], rz = c - t * D[2]; const r = Math.hypot(rx, ry, rz), w = (1 - sm(.088, .135, r)) * sm(-.17, -.03, t) * (1 - sm(.04, L + .20, t)); let k = 1 - (cloth ? .20 : .10) * amt * G2(t, .012, .095) * (r < .14 ? 1 : 0);
+      if (reg === 'sleeve') { const q = sm(.35, 1, v); k *= 1 - q * (kit ? .10 : .04) + q * q * (kit ? .060 * Math.sin(4 * u + 1.1) + .040 * Math.sin(7 * u + 2.6) : .02 * Math.sin(5 * u)); if (!kit) k = 1 + (k - 1) * (1 - sm(L * .6, L * .95, t)); }
+      if (reg === 'sleeve' && t > 0 && t < L * .97) { const R2 = armAt(arm, t, Math.atan2(rz, rx * -D[1] + ry * D[0])) + .0085; if (r * k < R2 && r > .004) k = R2 / r; } if (t > -.17 && r < .16) { x += rx * (k - 1); y += ry * (k - 1); z += rz * (k - 1); } const s = .032 * amt * w; x -= inx * s; y += iny * s; }
+    if (cloth && y > .98 + h) { const out = sm(.13, .235, x); y += (.014 * G2(x, .112, .042) - .007 * G2(x, .055, .035) - .020 * out) * sm(1.49 + h, 1.57 + h, y) * amt; }
+    // trunk
+    if (cloth && reg !== 'sleeve' && reg !== 'sock' && reg !== 'boot') { const wa = G2(y, 1.145 + h, .105) * sm(1.03 + h, 1.10 + h, y);
+      if (!fem) { x *= 1 - .062 * wa - (reg ? .115 * G2(y, 1.03, .10) : .055 * (1 - sm(.93, 1.10, y))); if (z > 0) z += -.026 * wa * sm(.03, .12, z) + sm(.05, .12, z) * (.011 * G2(x, .078, .050) * G2(y, 1.405, .055) - .005 * G2(x, 0, .020) * G2(y, 1.395, .075)); else z += .013 * wa * sm(.02, .09, -z) - .006 * G2(x, .085, .055) * G2(y, 1.40, .07) * sm(.03, .08, -z); }
+      if (loose && !reg && y < 1.12 + h) { const q = (1 - sm(.93 + h, 1.12 + h, y)) * (1 - Math.min(1, x / .19) ** 4); z += q * (z > 0 ? .0085 : -.0085) * (Math.sin(X * 74 + (z > 0 ? .6 : 2.4)) + .5 * Math.sin(X * 121 + 1)); } }
+    if (loose && (reg === 'shL' || reg === 'shR')) { const H = at('thigh_l'), tx = K[0] - H[0], ty = K[1] - H[1], tz = K[2] - H[2], l = Math.hypot(tx, ty, tz), t = ((x - H[0]) * tx + (y - H[1]) * ty + (z - H[2]) * tz) / l, ax = H[0] + tx / l * t, ay = H[1] + ty / l * t, az = H[2] + tz / l * t, q = sm(.34, 1, v), k = 1 - .055 * q - (fem ? 0 : .02) + q * q * (.052 * Math.sin(5 * u + (sg > 0 ? .4 : 1.9)) + .034 * Math.sin(8 * u + (sg > 0 ? 2.2 : .3))); if (kit || base === 'gk') { const g = sm(.3, .45, v); x += (x - ax) * (k - 1) * g; y += (y - ay) * (k - 1) * g * .2; z += (z - az) * (k - 1) * g; } }
+    // lower leg: calf high on the back and inner side, slim ankle
+    if (Y < K[1] + .03 && Y > A[1] - .02 && reg !== 'boot' && !(name[0] === 'h')) { const T = (Y - A[1]) / (K[1] - A[1]), ax = A[0] + (K[0] - A[0]) * T, az = A[2] + (K[2] - A[2]) * T, dx = x - ax, dz = z - az, r = Math.hypot(dx, dz) || 1; if (r < .17) { const bk = Math.max(0, -dz / r), sd = Math.abs(dx / r), k = (fem ? .72 : 1) * (.17 * G2(T, .69, .155) * bk + .085 * G2(T, dx < 0 ? .64 : .72, .14) * sd) - .085 * G2(T, .20, .13) * sm(.02, .10, T); x += dx * k; z += dz * k; if (!fem) z -= .003 * G2(T, .69, .17); } }
+    o[0] = x * sg; o[1] = y; o[2] = z; };
+  const Q = new Float32Array(3), e = .0015, q = [0, 0, 0], T = new Float32Array(n * 3), id = new Map(), tw = [];
+  for (let i = 0; i < n; i++) {
+    const X = P[i * 3] * qp, Y = P[i * 3 + 1] * qp + cy, Z = P[i * 3 + 2] * qp; if (Y > 1.62 + h && Math.abs(X) < .10) continue; let reg = '', u = 0, v = 0; if (cloth && name !== 'suit' && name !== 'l_suit') { const a = U[i * 2] / 64, b = 1024 - U[i * 2 + 1] / 64; for (const r in R) { const [x, y, w, H] = R[r]; if (a > x - 2 && a < x + w + 2 && b > y - 2 && b < y + H + 2) { reg = r === 'front' || r === 'back' || r === 'collar' ? '' : r; const c = span[r]; if (c) u = (a - c[0]) / (c[1] - c[0]) * TAU; v = (b - y) / H; break; } } }
+    one(X, Y, Z, reg, u, v); Q.set(o); const c0 = [0, 0, 0, 0, 0, 0, 0, 0, 0]; for (let k = 0; k < 3; k++) { q[0] = X; q[1] = Y; q[2] = Z; q[k] += e; one(q[0], q[1], q[2], reg, u, v); for (let j = 0; j < 3; j++) c0[k * 3 + j] = (o[j] - Q[j]) / e; }
+    // the normal turns with the surface: cofactors of the local change
+    const a = N[i * 4], b = N[i * 4 + 1], c = N[i * 4 + 2], [m0, m1, m2, m3, m4, m5, m6, m7, m8] = c0, nx = a * (m4 * m8 - m5 * m7) + b * (m2 * m7 - m1 * m8) + c * (m1 * m5 - m2 * m4), ny = a * (m5 * m6 - m3 * m8) + b * (m0 * m8 - m2 * m6) + c * (m2 * m3 - m0 * m5), nz = a * (m3 * m7 - m4 * m6) + b * (m1 * m6 - m0 * m7) + c * (m0 * m4 - m1 * m3), l = 127 / (Math.hypot(nx, ny, nz) || 1);
+    T[i * 3] = Q[0] - X; T[i * 3 + 1] = Q[1] - Y; T[i * 3 + 2] = Q[2] - Z; N[i * 4] = Math.round(nx * l); N[i * 4 + 1] = Math.round(ny * l); N[i * 4 + 2] = Math.round(nz * l);
+  }
+  // sewn edges are two rows of points in the same place: they move together, or a gap opens
+  for (let i = 0; i < n; i++) { const k = (P[i * 3] + 32768) * 4294967296 + (P[i * 3 + 1] + 32768) * 65536 + P[i * 3 + 2] + 32768, j = id.get(k); if (j === undefined) id.set(k, i); else (tw[j] = tw[j] || [j]).push(i); }
+  for (const j in tw) { const L2 = tw[j]; for (let k = 0; k < 3; k++) { let a = 0; for (const i of L2) a += T[i * 3 + k]; a /= L2.length; for (const i of L2) T[i * 3 + k] = a; } }
+  for (let i = 0; i < P.length; i++) P[i] += Math.round(T[i] / qp);
 }
 // how each finger joint bends, measured from the hand itself
 function fingers(S) {
@@ -135,7 +182,7 @@ export class Person {
   mesh(g, m, shadow = true) { const o = new THREE.SkinnedMesh(g, m); o.bindMode = 'attached'; o.bind(this.sk, new THREE.Matrix4()); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.matrixAutoUpdate = false; return o; }
   async build(q) { // full detail; pictures arrive before the first frame
     const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('hair_' + sp.hair.style + '.p') ? sp.hair.style : null;
-    const [skin, mask, hairT, nm, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null]);
+    const [skin, mask, hairT, nm, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), of === 'suit' ? image(`suit_${k}.webp`) : null, fonts()]);
     const id = identity(S, sp), E = new Float32Array(S.E.length); for (let i = 0; i < E.length; i++) E[i] = S.E[i] + id.D[i]; const EN = normals(E, S.Ef); for (const [e, n] of S.seamN) EN.set(n, e * 3); const he = m.get('head.e'), hp = new Float32Array(he.length * 3), hn = new Int8Array(he.length * 4), h0 = m.get('head.n');
     for (let i = 0; i < he.length; i++) { const e = he[i] * 3; for (let c = 0; c < 3; c++) { hp[i * 3 + c] = E[e + c]; hn[i * 4 + c] = EN[e + c] * 127; } hn[i * 4 + 3] = h0[i * 4 + 3]; }
     const hd = piece(S, 'head', hp); hd.N = hn; const tg = piece(S, 'tongue', bindMove(S, 'tongue', id.D, pos(m, 'tongue.p'))), th = piece(S, 'teeth', setTeeth(S, id.D, pos(m, 'teeth.p'))); tg.N = inMouth(S, tg); th.N = inMouth(S, th, S.jaw.low); const L = [hd, th, tg];
@@ -152,8 +199,8 @@ export class Person {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(X, 1)); return g;
   }
   async buildFar() {
-    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null]);
-    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
+    const S = this.S, sp = this.sp, m = S.m, of = sp.outfit, k = S.k, dark = sp.tone === 'dark' ? 1 : 0, st = m.has('lh_' + sp.hair.style + '.p') ? sp.hair.style : null, [skin, mask, hairT, suit, nm] = await Promise.all([image(`skin_${k}${dark}.webp`), image(`mask_${k}.webp`, false), image(`h_${tex(m, st) || (k === 'm' ? 'short04' : 'pony')}.webp`), of === 'suit' ? image(`suit_${k}.webp`) : null, of === 'suit' ? null : image(`n_${k}_${of === 'kit' ? 'kit' : 'gk'}.webp`, false), fonts()]);
+    this.far = new THREE.Group(); this.far.matrixAutoUpdate = false; this.far.add(this.mesh(farSkin(S, { kit: 'skK', gk: 'skG', track: 'skT', suit: 'skT' }[of]), farMat('skin', skin, sp, { mask }))); this.far.add(this.mesh(geo(S, 'l_' + of), farMat('cloth', of === 'suit' ? suit : kitCanvas(sp, m), sp, { S, nm, num: numberCanvas(sp), th: thighShape(S, of) }))); this.far.add(this.mesh(farHair(S, st, browOf(sp)), farMat('hair', hairT, sp, { S }))); this.group.add(this.far); return this;
   }
   lod(near) { const n = near && this.near ? true : !this.far; if (this.near) this.near.visible = n; if (this.far) this.far.visible = !n; }
   dispose() { this.group.removeFromParent(); this.sk.dispose(); for (const g of [this.near, this.far]) g && g.traverse(o => { if (o.isMesh) { if (o.geometry && !Object.values(this.S.geo).includes(o.geometry)) o.geometry.dispose(); if (o.material !== CASTER) o.material.dispose(); } }); }
