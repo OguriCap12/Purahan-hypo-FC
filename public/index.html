@@ -825,8 +825,8 @@ const FS={on:false,box:null,
   exit(){if(!FS.on)return;FS.on=false;const b=FS.box;b.classList.remove('fs','rot');try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}FS.fit()},
   fit(){if(FS.box)FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
 document.addEventListener('fullscreenchange',()=>{if(FS.on&&!document.fullscreenElement)FS.exit();else FS.fit()});
-const drawPitch=()=>{cx.fillStyle='#2f8a4a';cx.fillRect(0,0,PW,PH);cx.fillStyle='#29793f';for(let i=0;i<10;i+=2)cx.fillRect(i*10.5,0,10.5,PH);
-  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=.35;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
+const drawPitch=()=>{for(let i=0;i<10;i++){cx.fillStyle=i%2?'#3F672B':'#385D26';cx.fillRect(i*10.5,0,10.6,PH)}
+  cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=.3;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
   cx.beginPath();cx.arc(PW/2,PH/2,9.15,0,7);cx.stroke();cx.strokeRect(1,PH/2-20.16,16.5,40.32);cx.strokeRect(PW-17.5,PH/2-20.16,16.5,40.32);
   cx.strokeRect(1,PH/2-9.16,5.5,18.32);cx.strokeRect(PW-6.5,PH/2-9.16,5.5,18.32);cx.beginPath();cx.arc(12,PH/2,9.15,-.927,.927);cx.stroke();cx.beginPath();cx.arc(PW-12,PH/2,9.15,Math.PI-.927,Math.PI+.927);cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(12,PH/2,.4,0,7);cx.fill();cx.beginPath();cx.arc(PW-12,PH/2,.4,0,7);cx.fill();cx.lineWidth=.6;cx.strokeStyle='#fff';cx.strokeRect(-1,PH/2-3.66,2,7.32);cx.strokeRect(PW-1,PH/2-3.66,2,7.32)};
 // ---------- Tournament stats (in this browser, and on the HYPO account when logged in) ----------
@@ -1564,10 +1564,9 @@ const draw2D=(L,ts)=>flat(()=>{
   const col=[KIT[0].s,KIT[1].s],gkc=[GKK[0].s,GKK[1].s];
   for(const m of L.marks){cx.fillStyle=m.c;cx.globalAlpha=.9;cx.fillRect(m.x-.7,m.y-1,1.4,2);cx.globalAlpha=1}
   {const rf=L.ref||(L.ref={x:PW/2,y:PH/2+6});rf.x+=(L.ball.x-6-rf.x)*.04;rf.y+=(L.ball.y+5-rf.y)*.04;cx.beginPath();cx.arc(rf.x,rf.y,1.5,0,7);cx.fillStyle='#111';cx.fill();cx.lineWidth=.3;cx.strokeStyle='#ffd23f';cx.stroke()}
-  for(let sd=0;sd<2;sd++)for(const q of L.T2[sd]){if(q.off)continue;cx.beginPath();cx.arc(q.x,q.y,1.9,0,7);cx.fillStyle=q.p.role==='GK'?gkc[sd]:col[sd];cx.fill();cx.lineWidth=.35;cx.strokeStyle='#fff';cx.stroke()}
-  const h=L.T2[L.poss][L.hold];if(h){cx.font='700 2.6px Barlow, sans-serif';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';const w=cx.measureText(h.p.name).width+1.6;cx.fillRect(h.x-w/2,h.y-6.4,w,3.4);cx.fillStyle='#fff';cx.fillText(h.p.name,h.x,h.y-3.8)}
-  cx.beginPath();cx.arc(L.ball.x,L.ball.y,1.05,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=.25;cx.strokeStyle='#111';cx.stroke();
-  if(L.flash&&ts-L.flash<1400){cx.font='800 12px "Barlow Condensed", sans-serif';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,PH/2-9,PW,15);cx.fillStyle='#ffd23f';cx.fillText('GOAL!',PW/2,PH/2+3.5)}
+  for(let sd=0;sd<2;sd++)for(const q of L.T2[sd]){if(q.off)continue;cx.beginPath();cx.arc(q.x,q.y+.5,1.9,0,7);cx.fillStyle='rgba(6,14,6,.35)';cx.fill();cx.beginPath();cx.arc(q.x,q.y,1.8,0,7);cx.fillStyle=q.p.role==='GK'?gkc[sd]:col[sd];cx.fill();cx.lineWidth=.38;cx.strokeStyle='#fff';cx.stroke()}
+  cx.beginPath();cx.arc(L.ball.x,L.ball.y,1,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=.3;cx.strokeStyle='#0E1420';cx.stroke();
+  const h=L.T2[L.poss][L.hold];if(h&&!h.off)CAPS.tags([{x:h.x/PW,y:(h.y-2.6)/PH,s:h.p.name,bg:col[L.poss]}])
 });
 const clockOf=(L,min)=>!L.mp&&!L.htS&&min>45?"45+"+Math.ceil(min-45)+"'":min<=90?Math.floor(min)+"'":"90+"+Math.ceil(min-90)+"'";
 // ordinary play: real bodies and a television camera when the phone can, the flat board otherwise
@@ -1576,7 +1575,7 @@ CINE.play=(L,ts)=>{if(CINE.state!=='ready'||L.no3||!CINE.E||!CINE.E.live)return 
   try{CAPS.begin();if(!CINE.E.live(L,ts/1000,CAPS,cv.clientWidth,cv.clientHeight))return false}catch(e){console.warn('live view switched off for this match',e);L.no3=1;L.v3=0;try{CINE.E.closeLive()}catch(x){}return false}
   L.v3=1;return true};
 const view=(L,ts)=>{const was=CINE.on;if(CINE.play(L,ts)){if(!was)CINE.show();if(!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});if(FS.on)CAPS.sub($('cap').textContent)}return true}
-  L.v3=0;CINE.hide();draw2D(L,ts);return false};
+  L.v3=0;CINE.hide();draw2D(L,ts);if(FS.on&&!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});CAPS.sub($('cap').textContent)}return false};
 // leaving a picture and coming into the next one
 const shut=(L,k,way)=>{const S=L.scene||{},r=S.rush||(way?L.rushOut:null);if(r)CAPS.rush(k,way,r.pal,r.x,r.y);else CAPS.wipe(k,way)};
 const tick=ts=>{
@@ -2324,7 +2323,7 @@ function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const 
   if(!force&&el._sig===sig)return;
   const keep=['mp-out','mp-in','mp-pp','mp-pd','mp-pr','mp-f'].map(i=>$(i)&&$(i).value);el._sig=sig;el._h=null;const selP=onP.find(p=>String(p.pid)===(keep[2]||''))||onP.find(p=>p.role!=='GK')||onP[0];
   el.innerHTML=`<section class="ord"><h2>Change a player <small>${left} left</small></h2><div class="hostc"><label><span>${TVG.icon('down','dn')}Off</span><select id="mp-out">${outs.map(({p,i})=>`<option value="${i}">${escA(p.pos)} ${escA(p.name)} (${Math.round(p.e)})</option>`).join('')}</select></label>
-    <label><span>${TVG.icon('up','upc')}On</span><select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')||'<option>Nobody on the bench</option>'}</select></label></div>
+    <label><span>${TVG.icon('up','upc')}On</span><select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')||'<option>Empty bench</option>'}</select></label></div>
     <button type="button" class="pbtn wide" id="mp-sub" ${!left||!outs.length||!ins.length||late?'disabled':''}>Make substitution</button>${pend.length?`<p class="sub">${pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', ')}</p>`:''}</section>
     <section class="ord"><h2>Team orders</h2><div class="hostc"><label>Formation<select id="mp-f">${F.map((f,i)=>`<option value="${i}" ${i===ON.draftF?'selected':''}>${escA(f.n)}${i===curF?' (now)':''}</option>`).join('')}</select></label></div>
     <div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${ON.draft[k]===i+off}">${x}</button>`).join('')}</div></div>`).join('')}</div>
