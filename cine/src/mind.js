@@ -221,7 +221,7 @@ export class Mind {
   throwTo(h) { const I = this.read(h), O = []; for (const m of this.on(h.sd)) { const L = hyp(m.x - h.x, m.z - h.z); if (m === h || m.role === 'GK' || L < 4 || L > 19) continue; const T = .45 + L / 13, l = this.lane(h.x, h.z, m.x, m.z, T, 1, h.sd); O.push({ kind: 'throw', to: m, x: m.x, z: m.z, T, up: 1, h: L > 12 ? 1.1 : RB, pow: 0, s: l.p + this.r() * .3 }); } void I; O.sort((a, b) => b.s - a.s); return O[0] || { kind: 'throw', x: clamp(h.x + (h.sd ? -9 : 9), 3, 102), z: 34 + (h.z - 34) * .7, T: 1.1, up: 1, pow: 0 }; }
   // the ball has crossed a line
   out(p) {
-    const v = this.v, f = v.flt, by = f && f.from ? f.from.sd : v.poss, P = this.P; if (this.gone4) { this.gone4 = 0; this.ripe = true; v.car = null; v.nx = { t: v.t + 9, k: 'wait', do: () => { } }; const g = this.on(1 - P.side).find(q => q.role === 'GK'); if (g && P) g.a.act('spread', v.t + .3, v.t + 1.2); return; }
+    const v = this.v, f = v.flt, by = f && f.from ? f.from.sd : v.poss, P = this.P; if (this.gone4 && !(P && P.side >= 0)) this.gone4 = 0; if (this.gone4) { this.gone4 = 0; this.ripe = true; v.car = null; v.nx = { t: v.t + 9, k: 'wait', do: () => { } }; const g = this.on(1 - P.side).find(q => q.role === 'GK'); if (g) g.a.act('spread', v.t + .3, v.t + 1.2); return; }
     if (P && P.k === 'stop') { this.ripe = true; v.nx = { t: v.t + 2.5, k: 'wait', do: () => v.throwIn(1 - by, clamp(p[0], 3, 102), p[2]) }; return; } if (p[0] < 0 || p[0] > PW) { const sd = p[0] < 0 ? 0 : 1; v.nx = { t: v.t + .8, k: 'wait', do: () => v.goalKick(sd) }; return; } v.nx = { t: v.t + .55, k: 'wait', do: () => v.throwIn(1 - by, clamp(p[0], 3, 102), p[2]) };
   }
 
