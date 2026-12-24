@@ -19,7 +19,7 @@ function dive(v, g, p, tB, tH, short) {
 }
 // boot meets ball exactly: where he must stand, and where the ball must be, for a recorded kick that starts from here
 function swingAt(r, tx, tz, lead) { const h = r.v > 1 ? Math.atan2(r.vx, r.vz) : r.yaw, C = [r.x + Math.sin(h) * 1.25, .11, r.z + Math.cos(h) * 1.25], dir = Math.atan2(tx - C[0], tz - C[2]), A = strike('kick', [C[0], C[2]], dir, r.k), from = Math.max(.05, A.t - lead), q = rootOf('kick', from, A, r.k), sx = r.x - q.x, sz = r.z - q.z; return { C: [C[0] + sx, .11, C[2] + sz], from, at: { x: A.x + sx, z: A.z + sz, yaw: A.yaw }, t: A.t, dir }; }
-const rollTo = (v, C, t0, t1) => { const p = v.bp.slice(); v.b = { m: 'run', t0, f: t => { const u = s5(t0, t1, t); return [lerp(p[0], C[0], u), lerp(p[1], .11, Math.min(1, u * 2)), lerp(p[2], C[2], u)]; } }; };
+const rollTo = (v, C, t0, t1) => { const p = v.bp.slice(), w = v.bv.slice(), D = t1 - t0; v.b = { m: 'run', t0, f: t => { const u = clamp((t - t0) / D), h = u * u * (3 - 2 * u), g = u * (1 - u) * (1 - u) * D; return [p[0] + (C[0] - p[0]) * h + w[0] * g, lerp(p[1], .11, Math.min(1, u * 2)), p[2] + (C[2] - p[2]) * h + w[2] * g]; } }; }; // keeps the speed it has and comes to rest where the boot will be
 const flyTo = (v, a, c, T, h, k, curve = 0) => { v.b = { m: 'fly', t0: v.t, T, a: a.slice(), c, h, curve, k, bounce: 0 }; };
 // everything a strike throws up, in the striker's own colours
 function blaze(v, C, st, dir, k = 1) { const seed = (v.t * 31 | 0) % 97; v.fx(v.t, v.t + 2.2, (X, a) => { V.burst(X, a, { x: C[0], y: .22, z: C[2], pal: st.pal, acc: st.acc, k, up: 1, seed, dir: [Math.sin(dir), .25, Math.cos(dir)], cone: .25 }); V.ground(X, a, { x: C[0], z: C[2], k: .9 * k, pal: st.pal, seed: seed + 3 }); }); }

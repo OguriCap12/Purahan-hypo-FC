@@ -57,14 +57,14 @@ if(vP.y<1.73){float f=fract(u/2.4),w=fwidth(u/2.4)+1e-4;diffuseColor.rgb*=mix(.5
 }
 // every seat of the ground in one draw: rows are strips, and each seat looks up its own person, pose and colours
 async function crowd(st, q, geo, low) {
-  let map; try { map = await image('crowd.webp'); } catch (e) { return; } if (st.gone) return; map.anisotropy = 4; const U = st.u, m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {}]), fog: true, side: THREE.DoubleSide, vertexShader: inc(`attribute vec2 seat;attribute vec3 row;varying vec2 vS;varying vec3 vR;#include <fog_pars_vertex>
+  let map; try { map = await image('crowd.webp'); } catch (e) { return; } if (st.gone) return; map.anisotropy = 4; const U = st.u, m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {}]), fog: true, side: THREE.DoubleSide, vertexShader: inc(`attribute vec2 seat;attribute vec3 row;varying vec2 vS;flat varying vec3 vR;#include <fog_pars_vertex>
 void main(){vS=seat;vR=row;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;#include <fog_vertex>
-}`), fragmentShader: inc(`uniform sampler2D map;uniform vec3 uA,uB;uniform float uFl,uT,uCh;varying vec2 vS;varying vec3 vR;#include <common>
+}`), fragmentShader: inc(`uniform sampler2D map;uniform vec3 uA,uB;uniform float uFl,uT,uCh;varying vec2 vS;flat varying vec3 vR;#include <common>
 #include <fog_pars_fragment>
 vec4 h4(vec2 p){vec4 q=fract(p.xyxy*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
 bool one(float id,vec2 gx,vec2 gy,out vec3 col,out float cv){bool cr=vR.x>890.;float um=id*.56+200.28;if(!cr&&abs(mod(um+1.1,14.2)-1.1)<1.12)return false;vec4 k=h4(vec2(id+511.,vR.x*3.7+1.));if(cr?k.z>.115:k.z>.955)return false;
  float ph=k.y*6.283,ex=cr?0.:smoothstep(k.w*.85,k.w*.85+.25,uCh),up=ex*abs(sin((uT*(2.6+k.y*1.4)+ph)*1.6))*.22+.012*sin(uT*1.3+ph),ps=0.,cy=fract(uT*(.35+.25*k.y)+k.w);if(ex>.3)ps=cy<.62?2.:3.;else if(cy>.82)ps=1.;
- vec2 u=vec2((vS.x-id-.5)*.5+.5+.02*sin(uT*.9+ph),(vS.y-up)/(1.70*(.94+.12*k.w)));if(u.y>.995||u.y<0.||u.x<.005||u.x>.995)return false;float cl=floor(k.x*8.);vec4 c=textureGrad(map,vec2((cl+u.x)/8.,(3.-ps+u.y)/4.),gx,gy);${low ? 'if(c.a<.42)return false;cv=1.;' : 'cv=clamp((c.a-.42)/max(fwidth(c.a),.05)+.5,0.,1.);if(cv<.13)return false;'}
+ vec2 u=vec2((vS.x-id-.5)*.5+.5+.02*sin(uT*.9+ph),(vS.y-up)/(1.70*(.94+.12*k.w)));if(u.y>.995||u.y<0.||u.x<.005||u.x>.995)return false;float cl=floor(k.x*8.);vec4 c=textureGrad(map,vec2((cl+u.x)/8.,(3.-ps+u.y)/4.),gx,gy);${low ? 'if(c.a<.42)return false;cv=1.;' : 'cv=clamp((c.a-.16)*1.7,0.,1.);if(cv<.12)return false;'}
  vec4 h=h4(vec2(vR.x*1.3+5.,id+97.));float g=smoothstep(.12,.30,c.g-max(c.r,c.b));vec3 club=h.x<vR.y?uA:uB;club=mix(vec3(dot(club,vec3(.3,.59,.11))),club,.70)*mix(.34,.92,h.y*h.y);
  vec3 alt=h.z<.22?vec3(.55,.54,.52)*mix(.5,1.,h.y):h.z<.62?vec3(.028,.032,.046)*mix(.7,2.2,h.y):h.z<.80?vec3(.060,.090,.155)*mix(.7,1.6,h.y):h.z<.89?vec3(.16,.12,.085):h.z<.95?vec3(.09,.13,.10):vec3(.34,.25,.06);vec3 sh=mix(club,alt,step(.46,h.w)),sk=vec3(c.r,min(c.g,max(c.r,c.b)*.96),c.b);if(cr)sh=k.x<.62?vec3(.62,.60,.05):vec3(.030,.034,.046);
  float lt=${low ? '2.4*' : ''}mix(.62,.20,smoothstep(1.5,15.,vR.z))*(.16+.98*u.y);col=mix(sk*.92,sh*(max(c.g,0.)*1.35),g)*lt*mix(.72,1.16,k.y);col+=uFl*step(.984,fract(k.y*91.7+floor(uT*9.)*.137))*vec3(7.)*smoothstep(.17,.0,length((u-vec2(.5,.62))*vec2(1.,1.5)));return true;}
