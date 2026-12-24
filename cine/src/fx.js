@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { image } from './assets.js';
 import { G } from './mats.js';
 import { clamp, lerp, TAU } from './math.js';
-import { AIR } from './mantle.js';
 // pictures in the sheet (8 x 4 cells)
 export const K = { petal: 0, petalN: 1, petalW: 2, needle: 3, cres: 4, cresN: 5, star: 6, flare: 7, puff: 8, puff2: 9, puff3: 10, shard: 11, shards: 12, ring: 13, glow: 14, crack: 15, flame: 16, flame2: 17, streak: 18, turf: 19, splat: 20, star2: 21, petalS: 22, cresW: 23, rays: 24, shield: 25, wisp: 26, splash: 27, claws: 28, skirt: 29, leaf: 30, bokeh: 31, smoke: 32 };
 // colour ramps: ink, deep, body, hot, core
@@ -74,8 +73,8 @@ export class Fx {
   }
   // ---- one frame: begin, effects add their pieces, end
   begin(t, cam) {
-    this.t = t; this.cam = cam; this.rt = null; this.u.tN.value = this.st.noiseT || null; if (this.mantle) this.mantle.begin(); this.s[0].n = this.s[1].n = this.rn = this.rin = 0; const e = cam.matrixWorld.elements; this.R = [e[0], e[1], e[2]]; this.U = [e[4], e[5], e[6]]; this.F = [-e[8], -e[9], -e[10]]; this.C = [e[12], e[13], e[14]]; this.any = false;
-    Object.assign(this.post, { ink: 0, inkPal: 0, inkStyle: 0, cx: .5, cy: .5, dim: 0, tint: 0, tintC: null, blur: 0, split: 0, wave: 0, wx: .5, wy: .5, wr: 0, line: 0, lineC: null, edge: 0, edgeC: null, flash: 0, flashC: null, expo: 1, fire: 0, firePal: 0, fireSeed: 0 }); for (const l of this.light0) l.k = 0;
+    this.t = t; this.cam = cam; this.rt = null; this.u.tN.value = this.st.noiseT || null; this.s[0].n = this.s[1].n = this.rn = this.rin = 0; const e = cam.matrixWorld.elements; this.R = [e[0], e[1], e[2]]; this.U = [e[4], e[5], e[6]]; this.F = [-e[8], -e[9], -e[10]]; this.C = [e[12], e[13], e[14]]; this.any = false;
+    Object.assign(this.post, { cx: .5, cy: .5, blur: 0 }); for (const l of this.light0) l.k = 0;
   }
   // sprite: layer 0 behind / 1 front. o: x y z, roll | ax ay az (stretched along) , flat, w h, cell, pal, add, e (wear), heat, a, piv, bias, soft, seed
   spr(o) {
@@ -97,8 +96,6 @@ export class Fx {
   // coloured light thrown on players and grass. Keeps the two strongest
   light(x, y, z, pal, k, r = 5, i = 2) { if (k <= .001) return; k = Math.min(k, 4.5); const L = this.light0, s = L[0].k <= L[1].k ? L[0] : L[1]; if (k <= s.k) return; s.k = k; s.w.set(x, y, z); s.c.value.set(PAL[pal][i]).multiplyScalar(k * .7); s.r = r; }
   // the aura he wears (a: actor); tones: ink, colour, light
-  wear(a, pal, o) { if (!a || !a.per || !a.per.group.visible) return false; const p = PAL[pal], P0 = a.body.P; this.mantle.wear(a.per, { c: [P0[0], P0[1] + .02, P0[2]], o: [p[1], p[2], p[3], p[4]], seed: a.seed, ...o, sh: AIR[o.air] || AIR.flame }); return true; }
-  wrap(p, v, pal, k) { if (!this.mantle) return false; const q = PAL[pal]; this.mantle.wrapBall({ p, v, k, o: [q[1], q[2], q[3], q[4]] }); return true; }
   onScreen(x, y, z) { V3.set(x, y, z).project(this.cam); return [(V3.x + 1) / 2, (V3.y + 1) / 2, V3.z < 1]; }
   max(k, v, more) { v *= MOOD[k] == null ? 1 : MOOD[k]; if (v > this.post[k]) { this.post[k] = v; if (more) Object.assign(this.post, more); } }
   end() {
