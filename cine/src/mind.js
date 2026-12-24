@@ -33,7 +33,7 @@ export class Mind {
   }
   plan(e) {
     const T = this.v.L.T2, k = e.k, idx = (sd, n) => T[sd].findIndex(q => !q.off && q.p.name === n), P = { e, k: 'now', side: e.side, sg: this.v.bp[2] > 34 ? 1 : -1 };
-    if (!e.sp && (e.g || k === 'save' || k === 'post' || k === 'miss')) { P.k = 'shot'; P.who = e.pi; P.ct = e.ct === 'header' && e.g ? 'cutback' : e.ct || 'open'; P.by = e.ai >= 0 && e.ai !== e.pi ? e.ai : P.ct === 'long' && this.r() < .4 ? -1 : this.helper(e.side, e.pi, P.ct); }
+    if (!e.sp && (e.g || k === 'save' || k === 'post' || k === 'miss')) { P.k = 'shot'; P.who = e.pi; P.bike = e.ct === 'bike'; P.ct = P.bike ? 'header' : e.ct || 'open'; P.by = e.ai >= 0 && e.ai !== e.pi ? e.ai : P.ct === 'long' && this.r() < .4 ? -1 : this.helper(e.side, e.pi, P.ct); }
     else if (k === 'corner') { P.k = 'corner'; P.how = this.r() < .66 ? 'block' : 'race'; }
     else if (k === 'foul') { P.k = 'foul'; P.side = 1 - e.side; P.who = idx(P.side, e.vn); P.foe = idx(e.side, e.pn); const L = this.v.L.evs, n = L[L.indexOf(e) + 1]; P.zone = e.box ? 'box' : n && n.k === 'fk' && n.m === e.m ? 'near' : ''; if (P.who < 0 || P.foe < 0) P.k = 'now'; }
     else if (k === 'off') { P.k = 'off'; P.who = e.pi; P.by = this.helper(e.side, e.pi, 'through'); }
@@ -75,6 +75,8 @@ export class Mind {
     if (r.take > v.t && left > -3.4) { const q = this.duel1(r, I); if (q) return q; }
     if (P.k === 'foul') { if (r === who) { const f = v.R[1 - sd][P.foe], D = f ? hyp(f.x - r.x, f.z - r.z) : 9; this.pr[1 - sd] = f; if (f) f.hot = v.t + .6; if ((I.u > zu - 14 || !P.zone) && D < 5.2 && r.v > 1.5) now(); return P.zone ? W2(zu + 6, 34 + sgn(I.v - 34) * zv, 5) : this.go(r, 4.4); } return this.give(r, who, I, 'feet') || this.go(r, 4); }
     if (P.k === 'off') { const D = who ? hyp(who.x - r.x, who.z - r.z) : 0, lag = who ? this.line(sd) - U(sd, who.x) : 0; if (who && lag > 5) who.burst = v.t + 1; if (r === (by || r) && r !== who && I.u > 30 && D > 9 && D < 33 && lag < 8 && now()) return this.go(r, 2.6); return r === who || !by ? this.away(r, I) : this.give(r, by, I, 'feet') || this.go(r, 4); }
+    // a header or an overhead kick needs a cross: the ball goes to the man on the outside first, never straight to the one in the middle
+    if (P.ct === 'header' && by && r !== by) return this.give(r, by, I, 'feet') || this.give(r, by, I, 'any', .05) || this.via(r, by, I) || (r === who ? this.away(r, I) : W2(I.u + 4, I.v, 3.5));
     // a chance: over the man with the last pass to the one who shoots
     if (r === who) { const inn = I.u > (P.ct === 'long' ? 72 : 82), y = Math.abs(I.v - 34) < 17; if (by && !P.fed && !(P.e.g && P.e.ai === P.by && !P.one2 && left > .5)) P.fed = 1; P.one2 = 1; if (!by || P.fed || inn) { if ((inn && y || I.u > 88) && now()) { return this.go(r, P.ct === 'long' ? 3.2 : 5.2); } return W2(P.ct === 'long' ? 80 : 94, 34 + clamp(I.v - 34, -7, 7), 6.6); } return this.give(r, by, I, 'feet') || W2(94, 34, 5); }
     if (by && r !== by) return left < 2.2 && !(P.e.g && P.e.ai === P.by) && (P.fed = 1) && this.give(r, who, I, 'any') || this.give(r, by, I, 'feet') || this.via(r, by, I) || W2(I.u + 9, I.v, 5);

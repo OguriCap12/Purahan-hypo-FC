@@ -705,22 +705,24 @@ const playMatch=(A0,B0,o={})=>{
       const rate=rateOf(MX,MO,ta,tb,m,px,V);
       if(R()<rate){
         // the kind of chance: counters against a high line or an attacking side, runs in behind, crosses, long shots
-        const cnt=ta.trans===1&&(tb.line>=1||tb.ment>=1)?.22:.07,thr=Math.max(.02,.07+MX.thrB+(ta.pass>=1?.04:0)+.003*(MX.pace-MO.dfn)*(tb.line>=1?1.5:tb.line<=-1?.5:1)),hdr=.12+MX.hdrB+ra.head*2+(ta.build>=1?.03:0),lng=.16+MX.lngB+(ta.pass>=1?.04:0),q=R();
-        const type=q<cnt?'counter':q<cnt+thr?'through':q<cnt+thr+hdr?'header':q<cnt+thr+hdr+lng?'long':'open';
-        let xg={counter:.17,through:.28,header:.09*Math.max(.6,Math.min(1.5,MX.air/MO.air)),long:.035,open:.085}[type]*(.6+.8*R());
+        const cnt=ta.trans===1&&(tb.line>=1||tb.ment>=1)?.22:.07,thr=Math.max(.02,.07+MX.thrB+(ta.pass>=1?.04:0)+.003*(MX.pace-MO.dfn)*(tb.line>=1?1.5:tb.line<=-1?.5:1)),hdr=(V>1?.19:.12)+MX.hdrB+ra.head*2+(ta.build>=1?.03:0),lng=.16+MX.lngB+(ta.pass>=1?.04:0),q=R();
+        let type=q<cnt?'counter':q<cnt+thr?'through':q<cnt+thr+hdr?'header':q<cnt+thr+hdr+lng?'long':'open';
+        let xg={counter:.17,through:.28,header:(V>1?.125:.09)*Math.max(.6,Math.min(1.5,MX.air/MO.air)),long:.035,open:.085}[type]*(.6+.8*R());
         const nh=X.t.nohead||[];let sc=pickScorer(X,R);if(!sc)continue;
         if(type==='header'&&nh.includes(sc.name)){const s2=pickAny(X,p=>p.role!=='GK'&&!nh.includes(p.name),R);if(s2)sc=s2}
+        // the cross is a little behind him: a good dribbler goes for the overhead kick, 5 to 15 times in 100 crosses
+        if(V>1&&type==='header'&&R()<Math.max(0,.04+(sc.v[3]-74)*.007))type='bike'
         if(type==='long'){const s2=pickAny(X,p=>p.role==='MID'&&p.v[1]>=70,R);if(s2)sc=s2}
         const fin=(sc.v[1]-75)/100,gkF=(MO.gkq-75)/100,pG=Math.min(.85,Math.max(.005,xg*(1+1.2*fin)*(1-1.1*gkF))),pOn=Math.max(pG+.08,Math.min(.85,.28+.6*xg+.6*fin)),r=R(),gk=O.xi.find(p=>!p.off&&p.role==='GK');
         if(r<pG){if(sd)gb++;else ga++;const t=R();
           if(t<.08){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'pk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,box:1,txt:`Foul in the box by ${f.name} on ${sc.name}. Penalty!`});ev.push({m,side:sd,k:'pen',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} scores the penalty for ${X.t.name}`});taunt(X,sd,tk,m)}
           else if(t<.13){const f=pickAny(O,p=>p.role!=='GK',R)||pickAny(O,undefined,R),tk=on(X,'fk')||sc;ev.push({m,side:1-sd,k:'foul',sp:1,pn:f.name,vn:sc.name,txt:`Foul by ${f.name} on ${sc.name}. Free kick in a dangerous spot`});ev.push({m,side:sd,k:'fk',sp:1,g:1,res:'goal',pi:idx(X,tk),txt:`GOAL! ${tk.name} curls in a free kick for ${X.t.name}`});taunt(X,sd,tk,m)}
           else if(type==='header'&&t<.5&&!nh.includes(sc.name)){const t0=pickAny(X,p=>p.role!=='GK'&&p!==sc,R)||sc,ck=on(X,'ck'),tk=ck&&ck!==sc?ck:t0;ev.push({m,side:sd,k:'corner',sp:1,g:1,res:'goal',pi:idx(X,sc),ti:idx(X,tk),ai:idx(X,tk),an:tk.name,txt:`GOAL! ${sc.name} heads in ${tk.name}'s corner for ${X.t.name}`});taunt(X,sd,sc,m)}
-          else{const as=type!=='long'&&R()<.8?pickAssist(X,sc,R):null;ev.push({m,side:sd,g:1,pi:idx(X,sc),ai:as?idx(X,as):-1,an:as?as.name:'',ct:type,xg:Math.round(xg*100)/100,txt:goalTxt(X,sc,as)});taunt(X,sd,sc,m)}}
-        else if(r<pOn){ev.push({m,side:sd,pi:idx(X,sc),k:'save',big:xg>=.16||R()<.12?1:0,ct:type,txt:`${sc.name} ${type==='header'?'heads':'shoots'}, but it's saved by ${gk?gk.name:'the keeper'}`});
+          else{const as=type!=='long'&&R()<.8?pickAssist(X,sc,R):null;ev.push({m,side:sd,g:1,pi:idx(X,sc),ai:as?idx(X,as):-1,an:as?as.name:'',ct:type,xg:Math.round(xg*100)/100,txt:type==='bike'?goalTxt(X,sc,as).replace(' scores for',' scores with an overhead kick for'):V>1&&type==='header'?goalTxt(X,sc,as).replace(' scores for',' heads it in for'):goalTxt(X,sc,as)});taunt(X,sd,sc,m)}}
+        else if(r<pOn){ev.push({m,side:sd,pi:idx(X,sc),k:'save',big:xg>=.16||R()<.12||type==='bike'?1:0,ct:type,txt:type==='bike'?`${sc.name} tries an overhead kick, but it's saved by ${gk?gk.name:'the keeper'}`:`${sc.name} ${type==='header'?'heads':'shoots'}, but it's saved by ${gk?gk.name:'the keeper'}`});
 }
-        else if(R()<.07)ev.push({m,side:sd,pi:idx(X,sc),k:'post',ct:type,txt:`${sc.name} hits the post!`});
-        else ev.push({m,side:sd,pi:idx(X,sc),k:'miss',st:1,ct:type,txt:R()<.35?`${sc.name}'s shot is blocked`:`${sc.name} ${type==='header'?'heads':'shoots'} wide`});
+        else if(R()<.07)ev.push({m,side:sd,pi:idx(X,sc),k:'post',ct:type,txt:type==='bike'?`${sc.name}'s overhead kick hits the post!`:`${sc.name} hits the post!`});
+        else ev.push({m,side:sd,pi:idx(X,sc),k:'miss',st:1,ct:type,txt:type==='bike'?`${sc.name}'s overhead kick goes over the bar`:R()<.35?`${sc.name}'s shot is blocked`:`${sc.name} ${type==='header'?'heads':'shoots'} wide`});
       }
       // offside: more against a high line and with direct passing; fast forwards beat it more often
       if(R()<.02*(1+MX.offB)*(tb.line>=1?1.7:tb.line<=-1?.45:1)*(ta.pass>=1||ta.build>=1?1.25:1)*(80/Math.max(50,MX.pace))){const p=pickAny(X,q=>q.role==='ATT',R)||pickAny(X,q=>q.role!=='GK',R);if(p)ev.push({m,side:sd,k:'off',st:1,pi:idx(X,p),txt:`${p.name} is caught offside`})}
@@ -795,7 +797,7 @@ const cutPlan=(r,o)=>{const P=[],pct=o.pct||100,add=(at,items)=>{if(!items.lengt
     else if(e.k==='fk'||e.k==='pen'||e.k==='corner'){it.push({type:e.k,ei:i});if(e.g)it.push({type:'celebrateSp',ei:i})}
     else if(e.k==='tac'){}
     else if(e.g){it.push({type:'shot',ei:i},{type:'celebrate',ei:i})}
-    else if(e.k==='post'||(e.k==='save'&&e.big!==0))it.push({type:'shot',ei:i});   // ordinary saves, misses and offsides count in the stats without stopping the clock
+    else if(e.k==='post'||e.ct==='bike'||(e.k==='save'&&e.big!==0))it.push({type:'shot',ei:i});   // ordinary saves, misses and offsides count in the stats without stopping the clock
     // touchline drama, only when the match itself produced it: a four-goal margin, a team's second red card,
     // or a late goal (85' on) that levels the match or puts a team in front
     if(e.g){const b0=g0,b1=g1;if(e.side)g1++;else g0++;const d=g0-g1;
@@ -970,7 +972,7 @@ const playEvent=(L,e)=>{const q=e.pi>=0?L.T2[e.side][e.pi]:null,opp=L.T2[1-e.sid
     if(!(e.side===L.poss&&q&&!q.off&&e.pi!==L.hold&&stage3(L,'offside',{side:e.side,by:L.hold,to:e.pi},after))){L.cur=null;if(in3D()&&!L.mp){L.done.delete(e);L.told.add(e)}else sayAt(e)}else say(`${nm2(h)} looks for ${nm2(q)} in behind`,'info');return null}
   L.poss=e.side;if(q&&!q.off)L.hold=e.pi;const h=L.T2[L.poss][L.hold];
     L.done.add(e);L.cur=e;L.plan=null;const g=goalPt(e.side),gk=opp.find(q=>q.p.role==='GK')||opp[0];
-    const SH=(res,cb)=>()=>{upTo(L,e);L.next={type:'shot',side:e.side,name:nm2(h),res,done:cb}};
+    const SH=(res,cb)=>()=>{upTo(L,e);L.next={type:'shot',side:e.side,name:nm2(h),res,ct:e.ct,as:e.an||'',done:cb}};
     if(e.g){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return hit3(L,e,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,SH('goal',()=>{if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;$('feed').insertAdjacentHTML('afterbegin',evHTML(e));const as=e.ai>=0&&e.ai!==e.pi?L.T2[e.side][e.ai]:null;pst(e.side,nm2(h),'g');if(as)pst(e.side,nm2(as),'a');say(`GOAL! ${nm2(h)} scores for ${tname(e.side)}${as?` (assist: ${nm2(as)})`:''}`,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm2(h),taunt:e.tn||0}}))}
     if(e.k==='save'){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');const cb=()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));pst(1-e.side,nm2(gk),'sv');say(`Big save by ${nm2(gk)}!`,'save');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.pause=500};
       if(liveShot(L,e)&&stage3(L,'shot',{side:e.side,by:L.hold,res:'save'},()=>{SND.plain('save',nm2(gk),L);cb()}))return null;return hit3(L,e,{x:gk.x,y:gk.y},420,SH('save',cb))}
@@ -1502,7 +1504,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=992508ed4b';
+CINE.url='./cine/cine.js?v=1209d6ea35';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -2271,7 +2273,7 @@ const mpSceneOf=(L,it)=>{const t=it.type;if(t==='ceremony')return {type:'ceremon
   if(t==='celebrate'||t==='celebrateSp'){const G=L.r.ev.slice(0,it.ei).filter(x=>x.g);return {type:'celebrate',side:e.side,name:nm,from:t==='celebrateSp'?'sp':'play',taunt:e.tn||0,ms:L.r.seed,gn:G.length,pg:G.filter(x=>x.side===e.side&&x.pi===e.pi).length}};
   if(t==='drama'){const sd=it.side,X=sd?L.B:L.A,O=sd?L.A:L.B,v=it.kind==='rout'?['head','kick','shout'][Math.floor(R()*3)]:it.kind==='reds'?'argue':'late';
     return {type:'drama',side:sd,name:'',kind:it.kind,margin:it.margin,min:e.m,variant:v,mgr:X.t.mgr||'',mgr2:O.t.mgr||''}}
-  return {type:'shot',side:e.side,name:nm,res:e.g?'goal':e.k}};
+  return {type:'shot',side:e.side,name:nm,res:e.g?'goal':e.k,ct:e.ct,as:e.an||''}};
 const mpPause=(L,M,ts)=>{const p=L.P[M.pi];
   // skipped on this device: the cutscenes of this stop are hidden here, the clock stays in step with everyone else
   if(L.mpSkip===M.pi&&L.mpPi===M.pi){if(L.scene){CINE.hide();L.scene=null}if(L.mpRev!==L.mpHas){L.mpRev=L.mpHas;L.mpShown=-1}L.mp.ht=p.items.some(x=>x.type==='break');view(L,ts);const ftp=p.items.some(x=>x.type==='whistle'&&x.ft),g=L.mpGoals||[0,0];banner(ftp?'FULL-TIME':L.mp.ht?'HALF TIME':'PLAY RESUMES SOON','#ffd23f',ftp?`${L.A.t.name} ${g[0]}–${g[1]} ${L.B.t.name}`:`Back to the match in ${Math.max(1,Math.ceil((p.dur-M.into)/1000))}s`);return true}
