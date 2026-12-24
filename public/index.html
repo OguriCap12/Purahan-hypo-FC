@@ -2290,7 +2290,7 @@ function drawRoom(conn){
   put($('r-top'),`${conn}<div class="rt"><b>PRE-MATCH TACTICAL ROOM</b><small>Lobby ${escA(l.code)} · ${FMT[l.format]}${roundsTotal()>1?` · Round ${l.round} of ${roundsTotal()}`:''}</small></div>`);
   put($('r-vs'),`${cl(f.a)}<span>v</span>${cl(f.b,1)}`);
   put($('r-stat'),`<span class="cnt"><b>${req.length}</b> managers · <b>${nReady}</b> ready · <b>${req.length-nReady}</b> not ready</span>`);
-  put($('r-ready'),mm&&mm.status==='READY'?`${goBtn('big')}<button class="pbtn ${flow().can?'ghost':'go big'}" id="r-unready" aria-pressed="true">✓ READY</button><p>${goLine()} Tap READY again to change your team.</p>`
+  put($('r-ready'),mm&&mm.status==='READY'?`${goBtn('big')}<button class="pbtn ${flow().can?'':'go big'}" id="r-unready" aria-pressed="true">✓ READY</button><p>${goLine()} Tap READY again to change your team.</p>`
     :`<button class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">READY</button><p>${ON.wasReady?'You changed your team after pressing READY, so press it again. ':''}${goLine()}</p>`);
   put($('r-msg'),msgHTML());
   const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<button class="pbtn ghost" id="pl-leave">Leave lobby</button>`;
