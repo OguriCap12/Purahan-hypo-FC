@@ -513,6 +513,7 @@ h3+.sw-r{border-top:0}
 .lgnote{margin-top:14px;color:var(--mute);font-size:13px;max-width:70ch}
 
 /* match settings (shared with the match page) */
+.mph .pbtn{border-color:rgba(238,242,248,.3);color:var(--st-ink)}.mph .pbtn.ghost{border-color:transparent;color:var(--st-mute)}
 .gset{margin:14px 0}.gset summary{display:flex;align-items:center;min-height:44px;color:var(--mute);font-weight:700}.gset>div{display:flex;flex-wrap:wrap;gap:12px 18px;padding-top:6px}
 
 /* ---------- 8. chat ---------- */
