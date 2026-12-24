@@ -35,8 +35,8 @@ export class Flow {
 const RV = new Float32Array(66), tv = [0, 0], FOL = [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]; // small extra turns, one per bone, world axes
 const rv = (b, x, y, z) => { RV[b * 3] = x; RV[b * 3 + 1] = y; RV[b * 3 + 2] = z; }, cap = (x, m) => x / Math.sqrt(1 + (x / m) * (x / m)), tip = (x, z, m) => { const l = Math.hypot(x, z), k = l > 1e-6 ? cap(l, m) / l : 0; tv[0] = z * k; tv[1] = -x * k; };
 // chest, head, arms and hands out of the flow. yaw: which way he faces
-function follow(F, yaw, free) { // free: nothing to look at, so the head turns to where he is going before the body does
-  const cy = cap(F[8] - F[6], .62), hd = cap(F[29], .7) * free, ay = cap(F[9] - F[8], .55), hy = cap(F[27] - F[9], .6), out = F[25] * .62, s = Math.sin(yaw), c = Math.cos(yaw);
+function follow(F, yaw, free, own) { // free: nothing to look at, so the head turns to where he is going before the body does
+  const cy = cap(F[8] - F[6], .62), hd = cap(F[29], .7) * free, ay = cap(F[9] - F[8], .55), hy = cap(F[27] - F[9], .6), out = F[25] * .62 * own, s = Math.sin(yaw), c = Math.cos(yaw);
   tip(F[11] - F[4] * .058, F[12] - F[5] * .058, .24); const cx = tv[0] * .85, cz = tv[1] * .85; rv(1, cx * .35, cy * .30, cz * .35); rv(2, cx * .35, cy * .32, cz * .35); rv(3, cx * .30, cy * .38, cz * .30); rv(4, -cx * .45, -cy * .5 + hd * .4, -cz * .45); rv(5, -cx * .45, -cy * .5 + hd * .6, -cz * .45);
   tip(F[15] - F[11], F[16] - F[12], .55); const ax = tv[0] * 1.5, az = tv[1] * 1.5; rv(7, ax + s * out, ay, az + c * out); rv(11, ax - s * out, ay, az - c * out);
   tip(F[19] - F[15], F[20] - F[16], .6); const fx = tv[0] * 1.5, fz = tv[1] * 1.5; rv(8, fx - s * out * .3, ay * .5 + hy * .5, fz - c * out * .3); rv(12, fx + s * out * .3, ay * .5 + hy * .5, fz + c * out * .3); rv(9, fx * .9, hy * .7, fz * .9); rv(13, fx * .9, hy * .7, fz * .9);
@@ -88,7 +88,7 @@ export class Body {
   // ---- everything for one frame. pose: {x,y,z,q,c:[left,right],plant}
   pose(p, t, A) {
     const { Q, P } = this, dt = clamp(t - this.last, 0, .1), jump = this.fresh || t < this.last - 1e-4 || t - this.last > .25; this.last = t; this.dt = dt; this.jump = jump; this.fresh = false;
-    Q.set(p.q.subarray(0, 4), 0); const F = A && A.flow; if (F) follow(F, A.yaw || 0, 1 - this.look.w); for (let b = 1; b < 22; b++) { qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); if (F && FOL[b]) { const x = RV[b * 3] / 2, y = RV[b * 3 + 1] / 2, z = RV[b * 3 + 2] / 2; q[0] = x; q[1] = y; q[2] = z; q[3] = Math.sqrt(Math.max(.2, 1 - x * x - y * y - z * z)); qmul(q, 4, q, 0, Q, b * 4); qnorm(q, 4); Q.set(q.subarray(4, 8), b * 4); } } this.give = F ? F[23] * (p.plant == null ? 1 : p.plant) : 0; P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
+    Q.set(p.q.subarray(0, 4), 0); const F = A && A.flow; const own = 1 - .75 * (p.rec || 0); if (F) follow(F, A.yaw || 0, 1 - this.look.w, own); for (let b = 1; b < 22; b++) { qmul(Q, b * 4, Q, PAR[b] * 4, p.q, b * 4); if (F && FOL[b]) { const x = RV[b * 3] / 2, y = RV[b * 3 + 1] / 2, z = RV[b * 3 + 2] / 2; q[0] = x; q[1] = y; q[2] = z; q[3] = Math.sqrt(Math.max(.2, 1 - x * x - y * y - z * z)); qmul(q, 4, q, 0, Q, b * 4); qnorm(q, 4); Q.set(q.subarray(4, 8), b * 4); } } this.give = F ? F[23] * own * (p.plant == null ? 1 : p.plant) : 0; P[0] = p.x; P[1] = p.y; P[2] = p.z; this.fk();
     if (A && A.before) A.before(this, t);
     this.breathe(t, A ? A.breath || .5 : .5); this.gaze(t, dt, jump, A); this.feet(p, dt, jump);
     if (A && A.hands) A.hands(this, t, dt); if (A && A.after) A.after(this, t);
