@@ -48,7 +48,8 @@ void main(){float t=clamp(p.x/max(q.x,1e-4),0.,1.),d=length(vec2(p.x-t*q.x,p.y))
     // close to where somebody stands the sky is hidden too
     { const w = .36 * clamp(1.6 - P[1] * .7) * clamp(1 - Math.min(P[49], P[61]) * 1.2); if (w > .01) this.dark(P[48], P[50], P[60], P[62], .20 * k, w, w); }
   }
-  ball(x, y, z, r = .11) { this.limb(x, y - r * .30, z, r * .96, x, y + r * .30, z, r * .96, 0); const w = clamp(1 - (y - r) * 7); if (w > .02) this.dark(x, z, x, z, r * .52, w, w); }
+  // a little larger while it flies, so that its way can be read on the grass
+  ball(x, y, z, r = .11) { const q = r * (.96 + .55 * clamp((y - r) * .8)); this.limb(x, y - r * .30, z, q, x, y + r * .30, z, q, 0); const w = clamp(1 - (y - r) * 7); if (w > .02) this.dark(x, z, x, z, r * .52, w, w); }
   // things on the pitch that never move: goals and corner flags
   still() { for (const X of [0, 105]) { const d = X ? 2.05 : -2.05; for (const z of [30.28, 37.72]) { this.limb(X, 0, z, .06, X, 2.5, z, .06); this.limb(X + d, 0, z, .028, X + d, 2.44, z, .028); this.limb(X, .03, z, .028, X + d, .03, z, .028); } this.limb(X, 2.5, 30.28, .06, X, 2.5, 37.72, .06, 0); this.limb(X + d, .03, 30.28, .028, X + d, .03, 37.72, .028); for (const z of [0, 68]) this.limb(X, 0, z, .018, X, 1.55, z, .018); } }
   // things brought into a scene (trophy, stretcher, podium): their box, laid out as a few capsules side by side
