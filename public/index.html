@@ -136,8 +136,9 @@
   <p class="res" id="res"></p><div id="mdone"></div>
 </section>
 <details class="com"><summary><span id="cap">Press Kick off to start the match.</span></summary><ol id="lg" aria-label="Commentary"></ol></details>
+<div class="sho" id="shout" hidden></div>
 <div id="mpctrl"></div>
-<div class="mtabs" id="mtabs" role="tablist" aria-label="Match"><button type="button" role="tab" id="tb-ev" data-mt="ev" aria-controls="mt-ev" aria-selected="true"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M6 7h12M6 12h9M6 17h12M6 7h.01M6 12h.01M6 17h.01"/></svg><span>Events</span></button><button type="button" role="tab" id="tb-st" data-mt="st" aria-controls="mt-st" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg><span>Stats</span></button><button type="button" role="tab" id="tb-lu" data-mt="lu" aria-controls="mt-lu" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 3v3.5h6V3M9 21v-3.5h6V21M12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z"/></svg><span>Line-ups</span></button><button type="button" role="tab" id="tb-ta" data-mt="ta" aria-controls="mt-ta" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM15 3.8l5 5M20 3.8l-5 5M9 14c.8-3.4 2.8-5.3 5.8-5.9"/></svg><span>Orders</span></button></div>
+<div class="mtabs" id="mtabs" role="tablist" aria-label="Match"><button type="button" role="tab" id="tb-ev" data-mt="ev" aria-controls="mt-ev" aria-selected="true"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M6 7h12M6 12h9M6 17h12M6 7h.01M6 12h.01M6 17h.01"/></svg><span>Events</span></button><button type="button" role="tab" id="tb-st" data-mt="st" aria-controls="mt-st" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></svg><span>Stats</span></button><button type="button" role="tab" id="tb-lu" data-mt="lu" aria-controls="mt-lu" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 3v3.5h6V3M9 21v-3.5h6V21M12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z"/></svg><span>Line-ups</span></button><button type="button" role="tab" id="tb-ta" data-mt="ta" aria-controls="mt-ta" aria-selected="false" tabindex=-1><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM15 3.8l5 5M20 3.8l-5 5M9 14c.8-3.4 2.8-5.3 5.8-5.9"/></svg><span>Manage</span></button></div>
 <section class="pn pn-ev" id="mt-ev" role="tabpanel" aria-labelledby="tb-ev"><ol class="feed" id="feed"></ol><ol class="feed" id="mpfeed" hidden></ol></section>
 <section class="pn pn-st" id="mt-st" role="tabpanel" aria-labelledby="tb-st"><div class="mst" id="mst"></div></section>
 <section class="pn pn-lu" id="mt-lu" role="tabpanel" aria-labelledby="tb-lu"></section>
@@ -636,6 +637,8 @@ const pickAssist=(X,sc,R)=>{const c=X.xi.filter(p=>!p.off&&p.name!=='Empty'&&p.r
 // v = [pace, shooting, passing, dribbling, defending, physical]; for goalkeepers [diving, handling, kicking, reflexes, speed, positioning].
 // There are no separate finishing, vision, tackling or stamina ratings in the squads, so shooting stands for finishing,
 // passing for vision, defending for tackling and physical for stamina and strength.
+// how tired a player is in minute m: 0 is fresh, about 1 is finished
+const legsOf=(p,m)=>Math.max(0,(m-(p.since||0)-50)/40)*Math.max(.35,1.2-(p.v[5]-60)/80);
 const teamM=(xi,m=0)=>{const on=xi.filter(p=>!p.off&&p.name!=='Empty'),of=on.filter(p=>p.role!=='GK'),n=on.length;
   const W=(ws,f)=>{let s=0,w=0;for(const p of of){const k=ws[p.role]||0;if(k){s+=k*f(p);w+=k}}return w?s/w:40};
   const gk=on.find(p=>p.role==='GK'),gkq=gk?(gk.gk?gk.v[0]*.3+gk.v[3]*.35+gk.v[5]*.25+gk.v[1]*.1:gk.e*.55):30;
@@ -645,13 +648,16 @@ const teamM=(xi,m=0)=>{const on=xi.filter(p=>!p.off&&p.name!=='Empty'),of=on.fil
   let ad=0,tk=0,fat=0;for(const p of of){ad+=p.d||0;tk+=p.tk||0;const ri=RI[p.ri||0];if(ri){ad+=ri.ad||0;for(const k in X)X[k]+=ri[k]||0}
     const pt=ri&&ri.tire?1+ri.tire:1;
     // tiredness: from about the hour, less for strong (physical) players and for fresh substitutes
-    fat+=Math.max(0,(m-(p.since||0)-50)/40)*Math.max(.35,1.2-(p.v[5]-60)/80)*pt}
+    fat+=legsOf(p,m)*pt}
   const sq=Math.sqrt(Math.max(1,n)/11);   // a player short: every part of the team is stretched
   return {ctrl:(W({MID:1,DEF:.4,ATT:.5},p=>p.v[2]*.5+p.v[3]*.3+p.v[5]*.2)+X.ctrl)*sq,crt:(W({ATT:1,MID:.7,DEF:.15},p=>p.v[3]*.35+p.v[2]*.35+p.v[0]*.3)+.8*ad+X.crt)*sq,
     dfn:(W({DEF:1,MID:.5,ATT:.1},p=>p.v[4]*.55+p.v[5]*.25+p.v[0]*.2)-.8*ad+.4*tk+X.dfn)*sq,thrB:X.thr,hdrB:X.hdr,lngB:X.lng,offB:X.off,foulB:X.foul,pace:W({ATT:1,MID:.3},p=>p.v[0]),air:W({ATT:1,DEF:.8,MID:.4},p=>p.v[5]),
     gkq,fat:of.length?fat/of.length:0,n}};
 // share of the ball this minute for a side with metrics a and instructions ta, against b/tb
 const possOf=(a,b,ta,tb)=>{const c=x=>(1-.015*x.pass-.01*x.build+.025*x.press+.01*x.ment-.004*x.tempo);const d=a.ctrl*c(ta)-b.ctrl*c(tb);return Math.min(.72,Math.max(.28,1/(1+Math.exp(-d/10))))};
+// how many chances a side makes in minute m. MX, MO: what its players and the opponents add up to, ta, tb: both sides' instructions, px: its share of the ball
+const rateOf=(MX,MO,ta,tb,m,px,V=2)=>{const K=V>1?[.09,.05,.3,.22]:[.06,.015,.22,.16],tired=(f,t)=>f*(1+.25*Math.max(0,t.press)+.15*Math.max(0,t.tempo));
+  return .13*Math.pow(px/.5,.6)*Math.exp((MX.crt-MO.dfn-6.5)/14)*txRates(ta,tb,m,V).att*txRates(tb,ta,m,V).conc*(1+K[0]*ta.tempo)*(1+K[1]*tb.tempo)*(1-K[2]*tired(MX.fat,ta))*(1+K[3]*tired(MO.fat,tb))};
 // o.seed: same seed + same instructions = the same match, on any device or server.
 // o.tl: [timelineA, timelineB], each [[minute, instructions], ...]; a change applies from that minute on.
 // o.subs: [subsA, subsB], each [[minute, slot, playerIndex], ...]: a manager's substitution at the start of that minute.
@@ -662,7 +668,7 @@ const playMatch=(A0,B0,o={})=>{
   const seed=o.seed!=null?o.seed>>>0:(Math.random()*4294967296)>>>0,R=mulberry32(seed),TL=o.tl||[[[0,A0.tx||TX0]],[[0,B0.tx||TX0]]],txAt=(sd,m)=>{let t=TL[sd][0][1];for(const [mm,x] of TL[sd])if(mm<=m)t=x;return t};
   // working copies so substitutions and sendings-off don't touch the saved lineup
   const W=[A0,B0].map(X=>({...X,xi:X.xi.map(p=>({...p,since:0})),bench:X.bench.slice(),subs:0,yc:{}}));
-  const V=A0.ev>=2&&B0.ev>=2?2:1,KT=V>1?[.09,.05,.3,.22]:[.06,.015,.22,.16];
+  const V=A0.ev>=2&&B0.ev>=2?2:1;
   const [A,B]=W,end=90+1+Math.floor(R()*5),ev=[],pm=[];let ga=0,gb=0;
   const idx=(X,p)=>X.xi.indexOf(p);
   const sendOff=(X,sd,p)=>{p.off=true};
@@ -696,8 +702,7 @@ const playMatch=(A0,B0,o={})=>{
     const M=[teamM(A.xi,m),teamM(B.xi,m)],T0=[txAt(0,m),txAt(1,m)],pa=possOf(M[0],M[1],T0[0],T0[1]);pm.push(Math.round(pa*1000)/1000);
     for(const sd of [0,1]){
       const X=W[sd],O=W[1-sd],ta=T0[sd],tb=T0[1-sd],ra=txRates(ta,tb,m,V),rb=txRates(tb,ta,m,V),MX=M[sd],MO=M[1-sd],px=sd?1-pa:pa;
-      const tired=(f,t)=>f*(1+.25*Math.max(0,t.press)+.15*Math.max(0,t.tempo));
-      const rate=.13*Math.pow(px/.5,.6)*Math.exp((MX.crt-MO.dfn-6.5)/14)*ra.att*rb.conc*(1+KT[0]*ta.tempo)*(1+KT[1]*tb.tempo)*(1-KT[2]*tired(MX.fat,ta))*(1+KT[3]*tired(MO.fat,tb));
+      const rate=rateOf(MX,MO,ta,tb,m,px,V);
       if(R()<rate){
         // the kind of chance: counters against a high line or an attacking side, runs in behind, crosses, long shots
         const cnt=ta.trans===1&&(tb.line>=1||tb.ment>=1)?.22:.07,thr=Math.max(.02,.07+MX.thrB+(ta.pass>=1?.04:0)+.003*(MX.pace-MO.dfn)*(tb.line>=1?1.5:tb.line<=-1?.5:1)),hdr=.12+MX.hdrB+ra.head*2+(ta.build>=1?.03:0),lng=.16+MX.lngB+(ta.pass>=1?.04:0),q=R();
@@ -847,8 +852,8 @@ const sizeCv=()=>{const w=cv.clientWidth;if(!w)return;const h=FS.on?cv.clientHei
 const flat=f=>{if(FLAT){f();return}cx.save();FLAT=1;if(CW>PW+.5){cx.fillStyle='#0b0b14';cx.fillRect(-1,-1,CW+2,PH+2);cx.translate((CW-PW)/2,0);cx.beginPath();cx.rect(0,0,PW,PH);cx.clip()}try{f()}finally{FLAT=0;cx.restore()}};
 // full screen: the picture fills the phone held sideways; where a browser has no full screen, it fills the page instead
 const FS={on:false,box:null,
-  async enter(){const b=FS.box=document.querySelector('.cvw');if(FS.on)return;FS.on=true;b.classList.add('fs');try{if(b.requestFullscreen)await b.requestFullscreen({navigationUI:'hide'});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}FS.fit()},
-  exit(){if(!FS.on)return;FS.on=false;const b=FS.box;b.classList.remove('fs','rot');try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}FS.fit()},
+  async enter(){const b=FS.box=document.querySelector('.cvw');if(FS.on)return;FS.on=true;b.classList.add('fs');b.append($('shout'));try{if(b.requestFullscreen)await b.requestFullscreen({navigationUI:'hide'});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}FS.fit()},
+  exit(){if(!FS.on)return;FS.on=false;const b=FS.box;b.classList.remove('fs','rot','sh');$('mpctrl').before($('shout'));try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}FS.fit()},
   fit(){if(FS.box)FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&!document.body.classList.contains('mpmode')&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
 document.addEventListener('fullscreenchange',()=>{if(FS.on&&!document.fullscreenElement)FS.exit();else FS.fit()});
 const drawPitch=()=>{for(let i=0;i<10;i++){cx.fillStyle=i%2?'#3F672B':'#385D26';cx.fillRect(i*10.5,0,10.6,PH)}
@@ -1072,6 +1077,13 @@ const sceneTeam=(L,sd)=>{const X=sd?L.B:L.A,cp=X.t.players[X.cap],capN=cp?(cp[7]
 const shirtNos=t=>{const o={};let n=2,g=0;for(const p of t.players){const k=p[7]||p[0];if(o[k])continue;if(p[2]==='GK'&&!g){g=1;o[k]=1}else o[k]=n++}return o};
 const startScene=(L,S,ts)=>{if(L.mp&&!S.sched){S.done&&S.done();return}const sd=S.side>=0?S.side:0;{const tm=sceneTeam(L,sd);S.team=tm.team;S.cap=tm.cap;S.bench=tm.bench;S.mgrs=[L.A.t.mgr||'',L.B.t.mgr||''];S.nos=[shirtNos(L.A.t),shirtNos(L.B.t)];if(!(S.type==='ceremony'&&S.teams))S.teams=[sceneTeam(L,0).team,sceneTeam(L,1).team]}S.mates=pickN(L,sd,4,[S.name,S.taker]);S.opps=pickN(L,1-sd,5);S.gk=(pickN(L,1-sd,1,[],q=>q.p.role==='GK')[0])||{n:'',o:''};S.o=ovrOf(L,sd,S.name);S.to=ovrOf(L,sd,S.taker);const me=L.T2[sd].find(q=>q.p.name===S.name);S.pos=me&&me.p.pos;S.sc={a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:Math.min(L.r.end,Math.floor(Math.max(0,mtOf(L)||0)/L.msMin))};L.scene={...S,t0:ts,dur:S.fixedDur||(CINE.can(S)&&CINE.durOf(S))||SCENE_MS[S.type]};CINE.open(L.scene)};
 const nearestOn=(t,pt)=>{let bi=-1,bd=1e9;t.forEach((q,i)=>{if(!q.off&&q.p.role!=='GK'){const d=dist(q,pt);if(d<bd){bd=d;bi=i}}});return bi<0?0:bi};
+// a manager's orders arrive on the pitch: positions, places, one man's instruction and the way the team plays (2D and 3D)
+const tacOn=(L,e)=>{const X=L.T2[e.side],as=(q,pos)=>({...q.p.re(pos),since:q.p.since,d:q.p.d,sh:q.p.sh,tk:q.p.tk,ri:q.p.ri});
+  if(e.xy)X.forEach((q,i)=>{if(!e.xy[i])return;const b=toPitch({p:e.pos[i],x:e.xy[i][0],y:e.xy[i][1]},e.side);q.bx=b.x;q.by=b.y;if(q.p&&q.p.re&&!q.off)q.p=as(q,e.pos[i])});
+  for(const [i,j] of e.sw||[]){const a=X[i],b=X[j],pa=a.p.pos;a.p=as(a,b.p.pos);b.p=as(b,pa);[a.bx,b.bx]=[b.bx,a.bx];[a.by,b.by]=[b.by,a.by];X[i]=b;X[j]=a;if(L.poss===e.side)L.hold=L.hold===i?j:L.hold===j?i:L.hold}
+  for(const k in e.pis||{}){const q=X.find(q=>q.p.pid===+k&&!q.off);if(q){const [d,sh,tk,ri]=e.pis[k];q.p={...q.p,d,sh,tk,ri}}}
+  if(e.tx){L.tx=L.tx||[L.A.tx,L.B.tx];L.tx[e.side]=e.tx}
+  const lv=brainOf(L);if(lv)lv.orders(L,e.side,e.sw)};
 const setPiece=(L,e,ts)=>{
   L.done.add(e);L.cur=e;const brief=!L.mp&&L.len==='quick'&&in3D();const X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
   const opp=L.T2[1-e.side],gk=opp.find(o=>!o.off&&o.p.role==='GK')||opp[0];
@@ -1079,7 +1091,7 @@ const setPiece=(L,e,ts)=>{
     const KINDS=['slide','trip','push','shirt','high','clip'];let kd;do{kd=KINDS[Math.floor(Math.random()*KINDS.length)]}while(kd===L.lastFoul);L.lastFoul=kd;
     {const f=X.findIndex(q=>q.p.name===e.pn),v=opp.findIndex(q=>q.p.name===e.vn);if(!L.mp&&!e.hurt&&f>=0&&v>=0&&in3D()&&stage3(L,'foul',{side:e.side,by:f,victim:v},()=>{L.pause=500}))return}
     startScene(L,{type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:kd,hurt:e.hurt,ca:Math.random()*Math.PI*2,mz:Math.random()<.5?1:-1},ts);return}
-  if(e.k==='tac'){if(e.xy)X.forEach((q,i)=>{if(!e.xy[i])return;const b=toPitch({p:e.pos[i],x:e.xy[i][0],y:e.xy[i][1]},e.side);q.bx=b.x;q.by=b.y;if(q.p&&q.p.re&&!q.off)q.p={...q.p.re(e.pos[i]),since:q.p.since,d:q.p.d,sh:q.p.sh,tk:q.p.tk,ri:q.p.ri}});say(e.txt,'info');return}
+  if(e.k==='tac'){tacOn(L,e);say(e.txt,'info');return}
   if(e.k==='sub'){if(q)q.p=e.sub;say(e.txt,'info');startScene(L,{type:'sub',side:e.side,name:e.pn,sub:e.sub.name},ts);return}
   if(e.k==='inj'&&!e.severe){say(e.txt,'info');startScene(L,{type:'knock',side:e.side,name:e.pn},ts);return}
   if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');
@@ -1490,7 +1502,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=429e527af4';
+CINE.url='./cine/cine.js?v=992508ed4b';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -1686,7 +1698,7 @@ $('kick').addEventListener('click',startMatch);
   for(const [id,k,d] of [['vcr','crowd','.85'],['vfx','fx','.85'],['vvo','voice','1']]){const r=$(id);r.value=(()=>{try{return localStorage.getItem('snd-'+k)||d}catch(e){return d}})();r.addEventListener('input',()=>{try{localStorage.setItem('snd-'+k,r.value)}catch(e){}if(SND.S)SND.S.volume(k,+r.value)})}
   ml.value=(()=>{try{return localStorage.getItem('match-length')||'normal'}catch(e){return 'normal'}})();ml.addEventListener('change',()=>{try{localStorage.setItem('match-length',ml.value)}catch(e){}})}
 $('fsb').addEventListener('click',e=>{e.stopPropagation();AUD.unlock();FS.on?FS.exit():FS.enter()});
-document.querySelector('.cvw').addEventListener('click',()=>{if(!live)return;if(live.mp){if(live.mpPi>=0){live.mpSkip=live.mpPi;SND.stop()}}else if(live.scene){live.skipReq=true;SND.stop()}});
+document.querySelector('.cvw').addEventListener('click',e=>{if(!live||e.target.closest('button'))return;if(live.mp){if(live.mpPi>=0){live.mpSkip=live.mpPi;SND.stop()}}else if(live.scene){live.skipReq=true;SND.stop()}});
 $('restart').addEventListener('click',startMatch);
 addEventListener('resize',()=>{if(FS.on)FS.fit();else if(live)sizeCv()});
 // the match page's tabs
@@ -2207,9 +2219,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   else if(id==='pl-wait')lact('hold');
   else if(b.dataset.watch){ON.watchId=b.dataset.watch;if(location.hash!=='#match')location.hash='#match';else mpEnsure()}
   else if(id==='mp-back'){location.hash='#play'}
-  else if(id==='mp-tx'){mpChange('tx')}
-  else if(id==='mp-sub'){mpChange('sub')}
-  else if(b.dataset.mk&&ON.draft){ON.draft={...ON.draft,[b.dataset.mk]:+b.dataset.mv};drawMpCtl(true)}
 });
 document.addEventListener('change',e=>{const s=e.target;if(s.id==='pl-max')lact('settings',{max:+s.value});else if(s.id==='pl-fmt')lact('settings',{format:s.value})});
 document.addEventListener('submit',e=>{const f=e.target;
@@ -2228,7 +2237,7 @@ const mpStart=mt=>{const A=tOf(mt.home),B=tOf(mt.away);if(!A||!B)return;
   const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,mt);
   cancelAnimationFrame(raf);live=null;CINE.hide();
   const me=meId(),side=mt.home===me?0:mt.away===me?1:-1;
-  ON.live={id:mt.id,mt:JSON.parse(JSON.stringify(mt)),PA,PB,side,done:false};ON.draft=null;ON.mpMsg='';
+  ON.live={id:mt.id,mt:JSON.parse(JSON.stringify(mt)),PA,PB,side,done:false};ON.sel=ON.tgt=ON.draftF=ON.q=null;ON.mpMsg='';
   if(ON.cpLater&&window.cloudPush0){ON.cpLater=0;try{window.cloudPush0()}catch(e){}}
   document.body.classList.add('mpmode');['mph','mpctl','mpfeed'].forEach(i=>$(i).hidden=false);$('feed').hidden=true;
   applyKits(A,B);$('na').textContent=A.name;$('nb').textContent=B.name;$('feed').innerHTML='';$('mpfeed').innerHTML='';$('lg').innerHTML='';$('mst').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';$('rep').innerHTML='';$('cap').textContent='';
@@ -2273,7 +2282,7 @@ const mpPause=(L,M,ts)=>{const p=L.P[M.pi];
   let off=M.into,i=0;for(;i<p.items.length-1;i++){const d=cutMs(p.items[i],L.cutPct);if(off<d)break;off-=d}
   const it=p.items[i];L.mpRev=new Set(p.items.slice(0,i).map(x=>x.ei));if(/^celebrate/.test(it.type))L.mpRev.add(it.ei);else if(it.ei!=null&&!L.r.ev[it.ei].g)L.mpRev.add(it.ei);L.mp.ht=it.type==='break';if(L.mpRK!==M.pi+':'+i){L.mpRK=M.pi+':'+i;L.mpShown=-1;mpBoard(L)}
   if(it.type==='break'||(it.type==='ceremony'&&!CINE.can({type:'ceremony'}))){if(L.scene){CINE.hide();L.scene=null}view(L,ts);
-    if(it.type==='ceremony')banner('THE TEAMS WALK OUT','#ffd23f',`${L.A.t.name} v ${L.B.t.name}`);else banner('HALF TIME','#ffd23f',L.mpGoals?`${L.A.t.name} ${L.mpGoals[0]} – ${L.mpGoals[1]} ${L.B.t.name}`:'');return true}
+    if(it.type==='ceremony')banner('THE TEAMS WALK OUT','#ffd23f',`${L.A.t.name} v ${L.B.t.name}`);else if(ON.live&&ON.live.side>=0&&!ON.live.htTab){ON.live.htTab=1;mtab('ta')}if(it.type!=='ceremony')banner('HALF TIME','#ffd23f',L.mpGoals?`${L.A.t.name} ${L.mpGoals[0]} – ${L.mpGoals[1]} ${L.B.t.name}`:'');return true}
   const key=M.pi+':'+i;
   const nx=p.items[i+1],pv=i>0?p.items[i-1]:null,noIn=/^celebrate/.test(it.type)&&!!pv&&pv.ei===it.ei,noOut=!!nx&&/^celebrate/.test(nx.type)&&nx.ei===it.ei;L.mpNowEi=it.ei;
   if(!L.scene||L.scene.key!==key){if(L.scene&&L.scene.key!==key&&!noIn)CINE.hide();const seed=(L.r.seed^hashN(key+'|'+it.type))>>>0,R0=Math.random;Math.random=mulberry32(seed);
@@ -2334,6 +2343,8 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
   const told=sd=>L.r.ev.filter(e=>e.side===sd&&(e.g||e.k==='card'||e.k==='red')).map(e=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':'card'}"><i>${TVG.icon(e.g?'goal':'card')}</i><span>${escA(e.g?goalBy(sd?B:A,e):e.pn)}</span><b>${evMin(e)}</b></li>`).join('');
   $('rep').innerHTML=`<h2>Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp s${sd}"><h3>${escA(t.name)}</h3><p class="sub">${escA((sd?o.PB:o.PA).form)}, ${escA((sd?o.PB:o.PA).tac)}</p><ol>${told(sd)||'<li class="no">No goals, no cards</li>'}</ol></div>`).join('')}</div>`;
+  // the same match, played again without this manager's changes: what they did to the result
+  if(o.side>=0){const mt=o.mt,k=o.side,n=mt.tl[k].length+mt.subs[k].length,z=a=>a.map((x,i)=>i===k?[]:x);if(n){const r=mpRun(o.PA,o.PB,{...mt,tl:z(mt.tl),subs:z(mt.subs)});$('rep').insertAdjacentHTML('beforeend',`<p class="sub">Without your ${n===1?'change':n+' changes'} this same match ends ${r.ga}–${r.gb}.</p>`)}}
   for(const x of $('mpfeed').querySelectorAll('.now'))x.classList.remove('now');
   drawMpHead();drawMpCtl();ponPoll()};
 function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(),mt=o.mt,on=AUD.on(),c=$('mc').style;document.body.classList.toggle('mpfan',o.side<0);
@@ -2345,46 +2356,70 @@ function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(
 // who is in charge of each club right now: its manager, or the AI (after 30 seconds away, or after leaving)
 const ctrlHTML=o=>{const mt=o.mt,ct=mt.ctrl||[null,null];let h='';if(o.done)return '';
   const stale=Date.now()-(ON.polledAt||0)>10000;   // this device has not heard from the server for a while
-  if(stale){h+=`<p class="aiw warn" role="status">Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}
+  if(stale){h+=`<p class="aiw warn" role="status">Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(),1000)}
   [0,1].forEach(sd=>{const club=sd?mt.away:mt.home,m=mOf(club),nm=escA(clubName(club));
     if(ct[sd]){if(sd===o.side&&ct[sd].by==='timeout')h+=`<div class="aiw mine" role="alert">You were away for 30 seconds, so the AI took over your club. <button class="pbtn sm pri" id="mp-reclaim">Take back control</button></div>`;
       else h+=`<p class="aiw">The AI ${ct[sd].by==='ai'?`manages ${nm} in this match`:`is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}`}.</p>`}
     else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
-      clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(true),1000)}});
+      clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(),1000)}});
   return h};
-function drawMpCtl(force){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
-  {const c=ctrlHTML(o);let cb=$('mpctrl');if(!cb){cb=document.createElement('div');cb.id='mpctrl';el.parentNode.insertBefore(cb,el)}put(cb,c);
-   const mine=(o.mt.ctrl||[])[o.side];if(o.side>=0&&!o.done&&mine){put(el,'');el._sig='';return}}
-  if(o.side<0||o.done||!L||!L.mp){put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can give orders.</p>':'');return}
-  const mt=o.mt,P=o.side?o.PB:o.PA,cur=L.now/L.msMin,tlx=mt.tl[o.side],curTx=tlx.length?tlx[tlx.length-1][1]:P.tx;
-  if(!ON.draft)ON.draft={...curTx};
-  const sAt=stateAt(P,L.r,o.side,Math.floor(cur)+1),pendF=tlx.filter(x=>x[0]>Math.floor(cur)&&x[1]&&Number.isInteger(x[1].f)).map(x=>x[1].f).pop(),curF=pendF!=null?pendF:sAt.fi;if(ON.draftF==null)ON.draftF=curF;ON.curF=curF;const pend=mt.subs[o.side].filter(x=>x[0]>Math.floor(cur));
-  const outs=sAt.xi.map((p,i)=>({p,i})).filter(({p,i})=>!p.off&&p.name!=='Empty'&&!pend.some(x=>x[1]===i)).sort((a,b)=>(a.p.role==='GK')-(b.p.role==='GK')),ins=sAt.bench.filter(b=>!pend.some(x=>x[2]===b.pid));
-  const left=Math.max(0,3-sAt.subs-pend.length),late=cur>=mt.end_min-3;
-  const pendTx=tlx.filter(x=>x[0]>Math.floor(cur)),onP=sAt.xi.filter(p=>!p.off&&p.name!=='Empty'),sig=JSON.stringify([ON.draft,ON.draftF,curF,onP.map(p=>p.pid+':'+p.d+p.ri),outs.map(x=>x.p.name+x.i),ins.map(b=>b.pid),left,late,pendTx.length,pend.length,ON.mpMsg]);
-  if(!force&&el._sig===sig)return;
-  const keep=['mp-out','mp-in','mp-pp','mp-pd','mp-pr','mp-f'].map(i=>$(i)&&$(i).value);el._sig=sig;el._h=null;const selP=onP.find(p=>String(p.pid)===(keep[2]||''))||onP.find(p=>p.role!=='GK')||onP[0];
-  el.innerHTML=`<section class="ord"><h2>Change a player <small>${left} left</small></h2><div class="hostc"><label><span>${TVG.icon('down','dn')}Off</span><select id="mp-out">${outs.map(({p,i})=>`<option value="${i}">${escA(p.pos)} ${escA(p.name)} (${Math.round(p.e)})</option>`).join('')}</select></label>
-    <label><span>${TVG.icon('up','upc')}On</span><select id="mp-in">${ins.map(b=>`<option value="${b.pid}">${escA(b.name)}${b.gk?' (GK)':''}</option>`).join('')||'<option>Empty bench</option>'}</select></label></div>
-    <button type="button" class="pbtn wide" id="mp-sub" ${!left||!outs.length||!ins.length||late?'disabled':''}>Make substitution</button>${pend.length?`<p class="sub">${pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', ')}</p>`:''}</section>
-    <section class="ord"><h2>Team orders</h2><div class="hostc"><label>Formation<select id="mp-f">${F.map((f,i)=>`<option value="${i}" ${i===ON.draftF?'selected':''}>${escA(f.n)}${i===curF?' (now)':''}</option>`).join('')}</select></label></div>
-    <div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${ON.draft[k]===i+off}">${x}</button>`).join('')}</div></div>`).join('')}</div>
-    <h2>One player</h2><div class="hostc"><label>Player<select id="mp-pp">${onP.map(p=>`<option value="${p.pid}" ${selP&&p.pid===selP.pid?'selected':''}>${escA(p.pos)} ${escA(p.name)}</option>`).join('')}</select></label>
-    <label>Role<select id="mp-pd">${PIK[0][2].map((x,i)=>`<option value="${i-1}" ${(selP?selP.d:0)===i-1?'selected':''}>${x}</option>`).join('')}</select></label>
-    <label>Instruction<select id="mp-pr">${PIK[3][2].map((x,i)=>`<option value="${i}" ${(selP?selP.ri:0)===i?'selected':''}>${x}</option>`).join('')}</select></label></div>
-    <p class="sub">A new formation keeps your players in the same order. Anyone out of position loses some rating.</p></section>
-    <div class="go"><p class="msg ${/^(Done|New|Sending)/.test(ON.mpMsg)?'ok':'err'}" role="status">${escA(ON.mpMsg)}</p><button type="button" class="pbtn pri wide" id="mp-tx" ${late?'disabled':''}>Give these orders</button><p class="sub">${late?'It is too late for changes in this match.':pendTx.length?`New orders start at ${pendTx[pendTx.length-1][0]}'.`:'They start about 3 match minutes later.'}</p></div>`;
-  ['mp-out','mp-in'].forEach((i,k)=>{if(keep[k]!=null&&$(i)&&[...$(i).options].some(o=>o.value===keep[k]))$(i).value=keep[k]});
-  if(keep[2]===(selP&&String(selP.pid)))['mp-pd','mp-pr'].forEach((i,k)=>{if(keep[3+k]!=null&&$(i))$(i).value=keep[3+k]})}
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='mp-f')ON.draftF=+t.value;else if(t.id==='mp-pp')drawMpCtl(true)});
-const mpChange=async kind=>{const o=ON.live;if(!o||ON.busy)return;const body=kind==='tx'?{kind,entry:ON.draft}:{kind,entry:[+$('mp-out').value,+$('mp-in').value]};
-  if(kind==='tx'){const fsel=$('mp-f'),pp=$('mp-pp');if(fsel&&+fsel.value!==ON.curF)body.f=+fsel.value;
-    if(pp&&pp.value!==''){const P=o.side?o.PB:o.PA,sAt=stateAt(P,live.r,o.side,Math.floor(live.now/live.msMin)+1),pl=sAt.xi.find(p=>String(p.pid)===pp.value&&!p.off),d=+$('mp-pd').value,ri=+$('mp-pr').value;
-      if(pl&&(d!==pl.d||ri!==pl.ri))body.pi={[pl.pid]:[d,pl.sh||0,pl.tk||0,ri]}}}
-  if(kind==='sub'&&(!Number.isInteger(body.entry[0])||!Number.isInteger(body.entry[1])))return;
-  ON.busy=true;ON.mpMsg='Sending…';drawMpCtl(true);const t0=Date.now(),j=await lapi('change',{match:o.id,...body}),t1=Date.now();ON.busy=false;
-  if(j.ok){syncClock(j.now,t0,t1);ON.mpMsg='Done. Everyone sees the change from the minute shown.';ON.draftF=null;applyState(j)}else ON.mpMsg=j.error||'That did not work';
-  drawMpCtl(true)};
+// Orders during the match. Calls from the touchline: one tap changes how the whole team plays. The numbers on them are the
+// match engine's own rates: how many more or fewer chances each side makes from now on.
+const SHOUT=[['Attack',{ment:1}],['Defend',{ment:-1,line:-1}],['Press high',{press:1,line:1}],['Drop off',{press:-1,line:-1}],['Keep the ball',{pass:-1,build:-1}],['Go direct',{pass:1,build:1}],['Use the wings',{width:1}],['Hit on the break',{trans:1}],['All-out attack',TXP['All-out attack']],['Park the bus',TXP['Park the bus']]];
+const nowMin=L=>L.now/L.msMin,signed=x=>{const n=Math.round(x*100);return n?(n>0?'+':'−')+Math.abs(n)+'%':'same'};
+// v: what would be different, {tx: instructions, xi: players}; returns the change in the own chances and in the opponent's
+const effOf=(L,sd,v,from)=>{const m=Math.min(90,Math.floor(nowMin(L))+3),V=L.A.ev>=2&&L.B.ev>=2?2:1,tx=L.tx||[L.A.tx,L.B.tx],XI=[0,1].map(k=>L.T2[k].map(q=>({...q.p,off:q.off}))),B=teamM(XI[1-sd],m),b=tx[1-sd],
+  f=(xi,a)=>{const A=teamM(xi,m),p=possOf(A,B,a,b);return [rateOf(A,B,a,b,m,p,V),rateOf(B,A,b,a,m,1-p,V)]},u=f(XI[sd],from||tx[sd]),w=f(v.xi||XI[sd],v.tx||from||tx[sd]);return [w[0]/u[0]-1,w[1]/u[1]-1]};
+const effHTML=([a,b])=>`<small><i class="${a>.004?'g':a<-.004?'b':''}">You ${signed(a)}</i><i class="${b<-.004?'g':b>.004?'b':''}">Them ${signed(b)}</i></small>`;
+const ordersOf=o=>{const t=o.mt.tl[o.side],P=o.side?o.PB:o.PA;return txFix(t.length?t[t.length-1][1]:P.tx)};
+const lateFor=(o,L)=>nowMin(L)>=o.mt.end_min-3;
+const drawShout=(o,L)=>{const el=$('shout');el.hidden=!L;if(!L)return;const c=ordersOf(o),late=lateFor(o,L),pend=o.mt.tl[o.side].filter(x=>x[0]>Math.floor(nowMin(L))).pop();
+  put(el,`<button type="button" class="sho-t" data-sho aria-label="Orders to your team">${TVG.icon('tac')}</button><div class="sho-r" role="group" aria-label="Calls to your team">${SHOUT.map(([n,k],i)=>{const on=Object.entries(k).every(([a,b])=>c[a]===b),t={...c};for(const a in k)t[a]=on?0:k[a];
+    return `<button type="button" data-shout="${i}" aria-pressed="${on}" ${late?'disabled':''}><b>${n}</b>${on?`<small><i>${pend?`From ${pend[0]}'`:'On now'}</i><i>Tap to stop</i></small>`:effHTML(effOf(L,o.side,{tx:t},c))}</button>`}).join('')}</div><p class="sho-m" role="status">${escA(late?'It is too late for changes in this match.':ON.mpMsg||'Tap a call: your players follow it about 3 match minutes later.')}</p>`)};
+// shots of both sides before and since your last order: what it really did so far
+const sinceHTML=(L,sd)=>{const seen=L.r.ev.filter(e=>e.m*L.msMin<=L.now),t=seen.filter(e=>e.side===sd&&(e.k==='tac'||e.k==='sub')).pop();if(!t||nowMin(L)-t.m<6)return '';
+  const n=(s,a,b)=>seen.filter(e=>e.side===s&&e.m>=a&&e.m<b&&(e.g||['save','post','miss','fk','pen'].includes(e.k)||(e.k==='corner'&&e.res!=='clear'))).length;
+  return `<p class="sub">Since your last change (${t.m}'): shots ${n(sd,t.m,999)}–${n(1-sd,t.m,999)}. Before it: ${n(sd,0,t.m)}–${n(1-sd,0,t.m)}.</p>`};
+const slotsOf=(P,f)=>relax(F[f].slots.map(q=>shift(q,T[P.tt]||T[0])));
+function drawMpCtl(){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=live;
+  {const c=ctrlHTML(o);put($('mpctrl'),c);const mine=(o.mt.ctrl||[])[o.side];if(o.side<0||o.done||mine||!L||!L.mp){drawShout(o,null);put(el,o.side<0?'<p class="sub">You are watching this match. Only the two managers can give orders.</p>':'');return}}
+  drawShout(o,L);
+  const mt=o.mt,sd=o.side,P=sd?o.PB:o.PA,m=Math.floor(nowMin(L)),late=lateFor(o,L),c=ordersOf(o),S=stateAt(P,L.r,sd,m+1),pend=mt.subs[sd].filter(x=>x[0]>m),left=Math.max(0,3-S.subs-pend.length),nos=shirtNos(P.t),no=p=>nos[p.name]||'',Q=L.T2[sd];
+  const man=i=>S.xi[i]&&!S.xi[i].off&&S.xi[i].name!=='Empty'&&!pend.some(x=>x[1]===i)?S.xi[i]:null,bench=S.bench.filter(b=>!pend.some(x=>x[2]===b.pid)),leg=p=>Math.max(4,Math.round(100-Math.min(1,legsOf(p,m))*96));
+  if(!man(ON.sel))ON.sel=ON.tgt=null;const p=man(ON.sel),t=ON.tgt,q=t&&t.i!=null?man(t.i):null,b=t&&t.b!=null?bench.find(x=>x.pid===t.b):null,xi=S.xi.slice(),as=(x,pos)=>({...x.re(pos),since:x.since,d:x.d,sh:x.sh,tk:x.tk,ri:x.ri});
+  let act='';if(p&&q){xi[ON.sel]=as(q,p.pos);xi[t.i]=as(p,q.pos);act=`<button type="button" class="pbtn pri wide" id="mp-swap" ${late?'disabled':''}>Swap ${escA(p.name)} and ${escA(q.name)}</button><p class="eff">${effHTML(effOf(L,sd,{xi}))}</p>`}
+  else if(p&&b){xi[ON.sel]={...b.mk(p.pos),since:m+3};act=`<button type="button" class="pbtn pri wide" id="mp-sub" ${late||!left||(p.role==='GK')!==!!b.gk?'disabled':''}>${!left?'No substitutions left':(p.role==='GK')!==!!b.gk?'A goalkeeper can only change with a goalkeeper':`Bring on ${escA(b.name)} for ${escA(p.name)}`}</button><p class="eff">${effHTML(effOf(L,sd,{xi}))}</p>`}
+  const seg=(k,lab,opts,v,off)=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-${k}="${i+off}" aria-pressed="${v===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`;
+  const nf=ON.draftF!=null&&ON.draftF!==S.fi?ON.draftF:null,sl=nf!=null&&slotsOf(P,nf);
+  put(el,`<section class="ord"><h2>Your team <small>${left} of 3 changes left</small></h2>${sinceHTML(L,sd)}
+    <div class="lup own"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16"/></svg><ol>${S.xi.map((x,i)=>{if(x.name==='Empty'||x.off)return '';const k=Q[i],out=pend.some(y=>y[1]===i),l=leg(x);
+      return `<li class="s${sd}" style="left:${(8+(sd?PH-k.by:k.by)/PH*84).toFixed(1)}%;top:${(88-Math.min(1,((sd?PW-k.bx:k.bx)-4)/51)*78).toFixed(1)}%"><button type="button" data-man="${i}" aria-pressed="${ON.sel===i||!!(t&&t.i===i)}" ${out?'disabled':''} aria-label="${escA(`${x.name}, ${x.pos}, rating ${Math.round(x.e)}, legs ${l} percent`)}"><b class="${x.role==='GK'?'gk':''}">${no(x)}</b><span>${escA(x.name)}</span><em class="leg" style="--l:${l}%;--h:${Math.round(l*1.25)}"></em></button></li>`}).join('')}</ol></div>
+    <div class="bn" role="group" aria-label="Substitutes">${bench.map(x=>`<button type="button" data-bn="${x.pid}" aria-pressed="${!!(t&&t.b===x.pid)}" ${left&&!late?'':'disabled'}><b>${escA(x.name)}</b><small>${x.gk?'Goalkeeper':p?`${p.pos} ${Math.round(x.mk(p.pos).e)}`:escA(P.t.players[x.pid][2]+' '+P.t.players[x.pid][1])}</small></button>`).join('')||'<p class="sub">Nobody left on the bench.</p>'}</div>
+    ${pend.length?`<p class="sub">${pend.map(x=>`${escA((P.bench.find(b=>b.pid===x[2])||{}).name||'')} comes on at ${x[0]}'`).join(', ')}.</p>`:''}
+    <div class="sel">${act?`<div class="act">${act}</div>`:(p?'':'<p class="sub">Tap a player to give him an instruction, move him or take him off. The bar under his name shows how much his legs have left.</p>')}
+    ${p?`<h3>${escA(p.name)} <small>${p.pos}, rating ${Math.round(p.e)}, legs ${leg(p)}%</small></h3>${act?'':'<p class="sub">Tap a team-mate to swap places with him, or a substitute to bring him on.</p>'}${p.role==='GK'?'':`<div class="ri" role="group" aria-label="Instruction">${PIK[3][2].map((x,i)=>`<button type="button" data-ri="${i}" aria-pressed="${(p.ri||0)===i}" ${late?'disabled':''}>${i?x:'None'}</button>`).join('')}</div><div class="txp">${PIK.slice(0,3).map(([k,lab,opts])=>seg('pk'+k,lab,opts,p[k]||0,-1)).join('')}</div>`}`:''}</div></section>
+    <section class="ord"><h2>Formation</h2><div class="hostc"><label><select id="mp-f" aria-label="Formation">${F.map((f,i)=>`<option value="${i}" ${i===(nf!=null?nf:S.fi)?'selected':''}>${escA(f.n)}${i===S.fi?' (now)':''}</option>`).join('')}</select></label></div>
+      ${nf!=null?`<button type="button" class="pbtn pri wide" id="mp-fb" ${late?'disabled':''}>Switch to ${escA(F[nf].n)}</button><p class="eff">${effHTML(effOf(L,sd,{xi:S.xi.map((x,j)=>x.re&&!x.off?as(x,sl[j].p):x)}))}</p>`:'<p class="sub">Your players keep their order in the new shape. Anyone out of position loses some rating.</p>'}</section>
+    <section class="ord"><h2>All team instructions</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${c[k]===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`).join('')}</div></section>`)}
+// every order goes to the server at once. Taps made while one is on its way go together right after it
+const order=o=>{const L=ON.live;if(!L||!live||lateFor(L,live))return;const q=ON.q=ON.q||{};if(o.tx)q.tx={...(q.tx||ordersOf(L)),...o.tx};if(o.f!=null)q.f=o.f;if(o.pi)q.pi={...q.pi,...o.pi};if(o.sw)q.sw=[...(q.sw||[]),...o.sw];if(o.sub)(q.subs=q.subs||[]).push(o.sub);if(!ON.busy)sendOrders()};
+const sendOrders=async()=>{const o=ON.live,q=ON.q;ON.q=null;if(!o||!q)return;ON.busy=true;ON.mpMsg='Sending…';drawMpCtl();let j=null;
+  const {subs,...x}=q,bodies=[...(Object.keys(x).length?[{kind:'tx',entry:x.tx||ordersOf(o),...(x.f!=null?{f:x.f}:{}),...(x.pi?{pi:x.pi}:{}),...(x.sw?{sw:x.sw}:{})}]:[]),...(subs||[]).map(entry=>({kind:'sub',entry}))];
+  for(const b of bodies){const t0=Date.now();j=await lapi('change',{match:o.id,...b});if(!j.ok)break;syncClock(j.now,t0,Date.now());applyState(j)}
+  ON.busy=false;const mt=ON.live&&ON.live.mt,a=mt&&(bodies.some(b=>b.kind==='tx')?mt.tl:mt.subs)[o.side],e=a&&a[a.length-1];
+  ON.mpMsg=j.ok?(e?`Your players follow it from ${e[0]}'.`:'Done.'):j.error||'That did not work';if(ON.q)sendOrders();else drawMpCtl()};
+document.addEventListener('click',e=>{const b=e.target.closest('#shout button,#mpctl button'),o=ON.live;if(!b||!o||!live)return;const d=b.dataset,P=o.side?o.PB:o.PA,at=()=>stateAt(P,live.r,o.side,Math.floor(nowMin(live))+1).xi[ON.sel],pi=(k,v)=>{const p=at();if(!p)return;const x={d:p.d||0,sh:p.sh||0,tk:p.tk||0,ri:p.ri||0,[k]:v};order({pi:{[p.pid]:[x.d,x.sh,x.tk,x.ri]}})};
+  if('sho' in d)b.closest('.cvw').classList.toggle('sh');
+  else if(d.shout){const [,k]=SHOUT[+d.shout],on=b.getAttribute('aria-pressed')==='true';order({tx:Object.fromEntries(Object.entries(k).map(([a,v])=>[a,on?0:v]))})}
+  else if(d.mk)order({tx:{[d.mk]:+d.mv}});
+  else if(d.man){const i=+d.man;   // place 0 is the goal: a goalkeeper changes places with nobody
+    if(ON.sel==null||!ON.sel||!i){ON.sel=ON.sel===i?null:i;ON.tgt=null}else if(ON.sel===i){if(ON.tgt)ON.tgt=null;else ON.sel=null}else if(ON.tgt&&ON.tgt.i===i){ON.sel=i;ON.tgt=null}else ON.tgt={i};drawMpCtl()}
+  else if(d.bn){if(ON.sel==null){ON.mpMsg='First tap the player who goes off.'}else ON.tgt=ON.tgt&&ON.tgt.b===+d.bn?null:{b:+d.bn};drawMpCtl()}
+  else if(d.ri)pi('ri',+d.ri);else if(d.pkd)pi('d',+d.pkd);else if(d.pksh)pi('sh',+d.pksh);else if(d.pktk)pi('tk',+d.pktk);
+  else if(b.id==='mp-swap'&&ON.tgt){order({sw:[[ON.sel,ON.tgt.i]]});ON.sel=ON.tgt=null;drawMpCtl()}
+  else if(b.id==='mp-sub'&&ON.tgt){order({sub:[ON.sel,ON.tgt.b]});ON.sel=ON.tgt=null;drawMpCtl()}
+  else if(b.id==='mp-fb'&&ON.draftF!=null){order({f:ON.draftF});ON.draftF=null;drawMpCtl()}});
+document.addEventListener('change',e=>{if(e.target.id==='mp-f'){ON.draftF=+e.target.value;drawMpCtl()}});
 
 addEventListener('hashchange',route);route();
 }
