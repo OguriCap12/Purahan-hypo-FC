@@ -176,10 +176,10 @@ select option{background:var(--panel);color:var(--ink)}
 .mt{margin-top:28px}
 
 /* ---------- 4. home ---------- */
-.hero{position:relative;height:430px;margin-inline:calc(var(--gut)*-1);overflow:hidden;background:var(--st) url(ui/night.webp) 62% 0/auto 112% no-repeat;color:var(--st-ink);isolation:isolate}
-.hero::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(102deg,var(--acc) 34%,transparent calc(34% + 1.5px));opacity:.96}
+.hero{position:relative;height:430px;margin-inline:calc(var(--gut)*-1);overflow:hidden;background:var(--st) url(ui/night.webp) 88% 0/auto 104% no-repeat;color:var(--st-ink);isolation:isolate}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(102deg,var(--acc) 25%,transparent calc(25% + 1.5px))}
 .hero::before{content:"";position:absolute;z-index:1;inset:38% 0 0;background:linear-gradient(180deg,transparent,rgba(11,17,28,.86) 62%,var(--st))}
-.hero-k{position:absolute;right:-34px;top:14px;width:300px}
+.hero-k{position:absolute;right:-22px;top:52px;width:306px}
 .hero-k .back,.hero-k .kit{position:static;display:block;width:100%;height:auto;filter:drop-shadow(0 14px 18px rgba(4,8,14,.45))}
 .hero-t{position:absolute;z-index:2;left:var(--gut);right:var(--gut);bottom:86px}
 .hero h2 b{display:block;font:400 clamp(44px,14.4vw,60px)/.92 var(--word);letter-spacing:-.01em}
