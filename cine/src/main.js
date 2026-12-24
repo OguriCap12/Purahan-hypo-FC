@@ -4,6 +4,7 @@ import { loadLib } from './anim.js';
 import { loadSet } from './people.js';
 import { image, ahead } from './assets.js';
 import { clearPaint } from './paint.js';
+import { rng } from './math.js';
 import { Show, Wardrobe, looks } from './show.js';
 import { Live } from './live.js';
 import { DIRECT } from './scenes.js';
@@ -19,7 +20,9 @@ export async function create({ canvas, tier = 'balanced', cfg, play, level, calm
   e.open = S => { let q = e.shows.get(S); if (q) return q; const sh = new Show(e, S), f = DIRECT[S.type]; e.colors(); q = sh; e.shows.set(S, sh); sh.key = new Set([S.name, S.victim, S.taker, S.sub].filter(Boolean)); sh.boot = (async () => { await f(sh, S); if (sh.closed) return; if (!sh.shots[0] || sh.shots[0].r1 == null) sh.lay(); sh.ready = true; })().catch(x => { sh.err = x; console.warn('scene ' + S.type, x); }); return q; };
   e.render = (S, t, ui, w, h) => { const sh = e.open(S); if (sh.err) throw sh.err; stage.size(w, h); if (e.cur !== sh) { if (e.cur) { e.cur.close(); e.shows.delete(e.cur.S); e.ward.trim(new Set(sh.A.concat(e.lv && e.lv.sh ? e.lv.sh.A : []).map(a => a.per))); } e.cur = sh; P.warm = 24; } if (!sh.ready) return false; if (e.lv) e.lv.hide(); if (e.auto !== false) beat(); for (const [k, v] of e.shows) if (v !== sh && v.A) for (const a of v.A) if (!sh.A.some(b => b.per === a.per)) a.per.group.visible = false; { const q = S.sc, in_ = S.res === 'goal' && sh.goalAt != null && sh.lastS > sh.goalAt ? 1 : 0; if (q) stage.screen({ ga: (q.ga | 0) + (in_ && !S.side ? 1 : 0), gb: (q.gb | 0) + (in_ && S.side ? 1 : 0), min: q.min | 0, msg: S.type === 'celebrate' && t < 4.6 || in_ ? 'GOAL!' : S.type === 'trophy' ? 'CHAMPIONS' : '' }); } sh.frame(t, ui); return true; };
   // ordinary play between the scenes: the same people, one long television picture
-  e.openLive = (L, o) => { if (e.lv) e.lv.close(); const v = e.lv = new Live(e); e.colors(); v.L = L; v.boot = v.open(L, o || {}).catch(x => { v.err = x; console.warn('live view', x); }); return v; };
+  // every match has its own evening: about one in three is wet. The match seed decides, so everybody who watches sees the same sky
+  e.evening = seed => { const w = cfg.weather ? cfg.weather() : 'auto', r = rng((seed ^ 0x3ad5f1) >>> 0), q = r(), k = w === 'dry' ? 0 : w === 'rain' ? .75 : q < .34 ? .35 + .6 * r() : 0; stage.wear.reset(); if (k !== (stage.wetK || 0)) stage.weather(k); return k; };
+  e.openLive = (L, o) => { if (e.lv) e.lv.close(); const v = e.lv = new Live(e); e.evening(L && L.r && L.r.seed || 1); e.colors(); v.L = L; v.boot = v.open(L, o || {}).catch(x => { v.err = x; console.warn('live view', x); }); return v; };
   e.weather = k => stage.weather(k);
   e.closeLive = () => { if (e.lv) { e.lv.close(); e.lv = null; } };
   e.live = (L, now, ui, w, h) => { const v = e.lv; if (!v || v.L !== L && !v.ready) return false; if (v.err) throw v.err; if (!v.ready || !stage.fx.u.tA.value && !stage.fx.off) return false; stage.size(w, h); if (e.cur) e.stop(); if (e.auto !== false) beat(); for (const s of e.shows.values()) if (s.A) for (const a of s.A) a.per.group.visible = false; { const g = L.mp && L.mpGoals || [L.ga, L.gb], m = Math.max(0, Math.floor((L.now - (L.lag || 0)) / (L.msMin || 1000))), Q = stage.scQ || {}; if (g[0] !== Q.ga || g[1] !== Q.gb || Q.msg || Math.abs(m - (Q.min || 0)) >= 5) stage.screen({ ga: g[0] | 0, gb: g[1] | 0, min: m, msg: '' }); } v.frame(L, now, ui); return true; };
