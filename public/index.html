@@ -553,15 +553,16 @@ function tap(k){if(!sel)sel=k;else if(sel===k)sel=null;else{swap(sel,k);sel=null
 // ---- sheets from below: team setup, and the picker for one player. One at a time; the pitch above them stays in use
 const wideUI=matchMedia('(min-width:900px)');let pane='',swTab='';
 const lift=(el,y)=>{if(wideUI.matches||!el)return;const top=innerHeight-el.offsetHeight,d=y-top;if(d>0)scrollBy({top:d,behavior:RM()?'auto':'smooth'})};
+const toTok=k=>{const t=document.querySelector(`.tok[data-k="${k}"]`);if(t)t.focus({preventScroll:true})};
 const setPane=p=>{if(p&&wideUI.matches){const e=document.querySelector(`.pane[data-p="${p}"]`);if(e)e.scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'});return}
   if(p&&sel){sel=null;render()}pane=p;const e=$('setup');e.classList.toggle('open',!!p);if(!p)return;e.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.dataset.p===p));e.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.pane===p));e.querySelector('.st-b').scrollTop=0;
   const on=e.querySelector('.pane.on .minis [aria-pressed=true]');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+on.offsetWidth/2;lift(e,Math.min(pitch.getBoundingClientRect().bottom,innerHeight*.98))};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b){setPane(pane===b.dataset.pane&&!b.closest('#setup')?'':b.dataset.pane);return}
-  if(e.target.closest('#st-x'))setPane('');else if(e.target.closest('.sw-x')){sel=null;render()}else if((pane||sel)&&(e.target===pitch||e.target===$('turf'))){setPane('');if(sel){sel=null;render()}}
-  const r=e.target.closest('#swap [data-to]');if(r&&sel){swap(sel,r.dataset.to);sel=null;render();return}
+  if(e.target.closest('#st-x'))setPane('');else if(e.target.closest('.sw-x')){const k=sel;sel=null;render();if(!e.detail)toTok(k)}else if((pane||sel)&&(e.target===pitch||e.target===$('turf'))){setPane('');if(sel){sel=null;render()}}
+  const r=e.target.closest('#swap [data-to]');if(r&&sel){const k=sel;swap(sel,r.dataset.to);sel=null;render();if(!e.detail)toTok(k);return}
   const q=e.target.closest('#swap [data-swt]');if(q){swTab=q.dataset.swt;drawSwap()}
   const c=e.target.closest('#swap [data-cap]');if(c){st.cap=+c.dataset.cap;save();render()}});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel){const k=sel;sel=null;render();const t=document.querySelector(`.tok[data-k="${k}"]`);if(t)t.focus({preventScroll:true})}else if(pane)setPane('')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sel){const k=sel;sel=null;render();toTok(k)}else if(pane)setPane('')});
 // pull a sheet down by its head to put it away
 {let g=null;const head='.sheet .grip,.sheet .st-h,.sheet .sw-h';document.addEventListener('touchstart',e=>{const h=!wideUI.matches&&e.target.closest&&e.target.closest(head);g=h?{s:h.closest('.sheet'),y:e.touches[0].clientY,d:0}:null},{passive:true});
   document.addEventListener('touchmove',e=>{if(!g)return;g.d=Math.max(0,e.touches[0].clientY-g.y);g.s.style.transition='none';g.s.style.transform=`translateY(${g.d}px)`},{passive:true});
@@ -582,7 +583,7 @@ function drawSwap(){const el=$('swap');if(!sel){el.classList.remove('open');swKe
   put(el,`<div class="grip" aria-hidden="true"></div><div class="sw-h">${pid==null?'<svg class="kit" viewBox="0 0 48 44" aria-hidden="true"><use href="#kit-o"/></svg>':kit(TM.id,pos==='GK'||(!xi&&PRO[pid][0]==='GK'))}<div><h2>${pid==null?'Empty place':full(pid)}</h2><p>${xi?FULL[pos]+(pid==null?'':d?`, out of position, ${OVR[pid]-r} less`:pid===CAP?', captain':''):'On the bench, '+own(pid)}</p></div><span class="r${d?' off':top90(r)}">${r}</span><button type="button" class="sw-x" aria-label="Close">${ic('x')}</button></div>${tabs}<div class="sw-b">${body}</div>`);
   el.setAttribute('aria-label',pid==null?'Fill this place':'Swap '+S[pid][0]);
   if(fresh){el.classList.add('open');const b=el.querySelector('.sw-b');if(b)b.scrollTop=0;const t=document.querySelector(`.tok[data-k="${k}"]`);if(t&&xi)lift(el,t.getBoundingClientRect().bottom+10)}}
-document.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t&&e.detail===0){tap(t.dataset.k);if(sel){const x=document.querySelector('#swap .sw-r,#swap .sw-x');if(x)x.focus({preventScroll:true})}}});
+document.addEventListener('click',e=>{const t=e.target.closest('.tok');if(t&&e.detail===0){tap(t.dataset.k);if(sel){const x=document.querySelector('#swap .sw-r')||document.querySelector('#swap .sw-x');if(x)x.focus({preventScroll:true})}}});
 document.addEventListener('touchstart',e=>{if(e.target.closest('.tok'))e.preventDefault()},{passive:false});
 document.addEventListener('touchmove',e=>{if(!drag)return;e.preventDefault();const t=e.touches[0];if(t)mv(t.clientX,t.clientY,34)},{passive:false});
 const under=(x,y)=>{const el=document.elementFromPoint(x,y);const t=el&&el.closest('.tok');return t&&t!==drag.t?t:null};

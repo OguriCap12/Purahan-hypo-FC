@@ -190,7 +190,7 @@ select option{background:var(--panel);color:var(--ink)}
 .hero-f dt{color:var(--st-mute);font-size:13px;line-height:1.1}
 .hero-f dd{margin:0;font:800 29px/1 var(--num)}.hero-f dd.g90{color:var(--st-gold)}
 /* the small stage: champions, and the manager's own page */
-.hero.s{height:264px}.hero.s .hero-k{width:236px;right:-18px;top:34px}.hero.s .hero-t{bottom:16px}.hero.s h2 b{font-size:clamp(32px,10.4vw,44px)}.hero.s h2 span{font-size:23px}
+.acc .hero-t p{margin:6px 0 0;color:inherit}.hero.s{height:264px}.hero.s .hero-k{width:236px;right:-18px;top:34px}.hero.s .hero-t{bottom:16px}.hero.s h2 b{font-size:clamp(32px,10.4vw,44px)}.hero.s h2 span{font-size:23px}
 .go2{margin-top:16px}.go2 p{margin-top:8px;color:var(--mute);font-size:14px;text-align:center}
 .hs{margin-top:32px}
 .hs-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
