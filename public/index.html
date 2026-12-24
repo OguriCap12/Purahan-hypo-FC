@@ -2295,6 +2295,7 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
   const told=sd=>L.r.ev.filter(e=>e.side===sd&&(e.g||e.k==='card'||e.k==='red')).map(e=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':'card'}"><i>${TVG.icon(e.g?'goal':'card')}</i><span>${escA(e.g?goalBy(sd?B:A,e):e.pn)}</span><b>${evMin(e)}</b></li>`).join('');
   $('rep').innerHTML=`<h2>Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp s${sd}"><h3>${escA(t.name)}</h3><p class="sub">${escA((sd?o.PB:o.PA).form)}, ${escA((sd?o.PB:o.PA).tac)}</p><ol>${told(sd)||'<li class="no">No goals, no cards</li>'}</ol></div>`).join('')}</div>`;
+  for(const x of $('mpfeed').querySelectorAll('.now'))x.classList.remove('now');
   drawMpHead();drawMpCtl();ponPoll()};
 function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(),mt=o.mt,on=AUD.on(),c=$('mc').style;document.body.classList.toggle('mpfan',o.side<0);
   [mt.home,mt.away].forEach((id,i)=>{const t=TVG.tone(teamKit(tOf(id)).s);c.setProperty('--d'+i,t[0]);c.setProperty('--o'+i,t[1])});
