@@ -399,7 +399,7 @@ h3+.sw-r{border-top:0}
 .fs.b::before{left:calc(var(--h)*-.1063 + 1.5px);clip-path:polygon(calc(var(--h)*.2126) 0,100% 0,100% 100%,0 100%);background:linear-gradient(102deg,var(--fk) calc(var(--h)*.2126 + 6px),var(--fb) calc(var(--h)*.2126 + 7px))}
 .fs.b{align-items:flex-end;text-align:end}
 .fs>.kit{width:64px}
-.fs h3{margin-top:9px;font-size:23px;line-height:1;max-width:7.2em}
+.fs h3{margin-top:9px;font-size:23px;line-height:1;max-width:6em;text-wrap:wrap}
 .fs p{margin-top:4px;color:var(--mute);font-size:13px;line-height:1.2}
 .fc{display:flex;gap:16px;margin-top:auto}.fs.b .fc{flex-direction:row-reverse}
 .fc span{display:flex;flex-direction:column-reverse;gap:3px;color:var(--mute);font-size:13px;line-height:1.1}
