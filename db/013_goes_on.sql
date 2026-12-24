@@ -8,11 +8,16 @@
 --  * Removing a club and closing the lobby stay with the host. After two minutes away another manager is the host until the
 --    first one is back.
 --  * A club that leaves during a match no longer blocks the rounds after it, and an AI club can never become the host.
+--  * A friend who comes after the start, or when the lobby is full, comes in to watch and gets the next free place.
+--  * Everybody can press "Play again". It opens a new lobby with the same code; the finished one stays as it was.
 -- Only adds columns and replaces functions: accounts, clubs, lineups, statistics and history are not touched.
 alter table public.lobbies add column if not exists prep_until timestamptz;  -- this round kicks off at this moment at the latest
 alter table public.lobbies add column if not exists go_at timestamptz;       -- a nearer moment: everybody is ready, or somebody asked to start
 alter table public.lobbies add column if not exists go_by text;              -- the club that asked, or made the countdown shorter
 alter table public.lobbies add column if not exists host0 text;              -- the lobby's own host while another manager stands in
+
+alter table public.lobbies add column if not exists next_id uuid;            -- "play again": the lobby that follows this one
+alter table public.lobby_members add column if not exists watch boolean not null default false;  -- here to watch, without a place
 
 -- 004 runs again on every deploy and would bring back its old rule "one active row per club". That fails, and stops the
 -- deploy, while an AI plays a club that is active in a second lobby. So its index name is taken here by the rule of 009.
@@ -81,7 +86,7 @@ begin
     insert into public.lobby_chat(lobby_id, club, body) values (l.id, l.host0, '(is back as the host)');
   elsif not public.lobby_here(l.id, l.host, 120) then
     -- away for two minutes: the manager who joined first of those who are here stands in
-    select m.club into c from public.lobby_members m where m.lobby_id = l.id and public.lobby_here(l.id, m.club, 20) order by m.joined_at limit 1;
+    select m.club into c from public.lobby_members m where m.lobby_id = l.id and public.lobby_here(l.id, m.club, 20) order by m.watch, m.joined_at limit 1;
     if c is not null then
       update public.lobbies set host = c, host0 = coalesce(l.host0, l.host), ver = ver + 1, updated_at = now() where id = l.id;
       insert into public.lobby_chat(lobby_id, club, body) values (l.id, c, '(is the host until the host is back)');
@@ -89,6 +94,9 @@ begin
   end if;
   if l.status = 'OPEN' then
     if l.go_at < now() - interval '20 seconds' then update public.lobbies set go_at = null, go_by = null where id = l.id; end if;
+    -- free places go to those who are watching, first come first served
+    update public.lobby_members m set watch = false where m.lobby_id = l.id and m.active and m.watch
+      and (select count(*) from public.lobby_members o where o.lobby_id = l.id and o.active and (not o.watch or o.joined_at < m.joined_at)) < l.max_players;
   elsif l.status in ('PREPARING','READY_CHECK') then
     if l.prep_until is null or least(l.go_at, l.prep_until) < now() - interval '20 seconds' then
       -- nobody was here when the countdown ran out: whoever is back sees a new one
@@ -123,7 +131,7 @@ begin
   if not public.lobby_here(l.id, l.host, 30) then
     select m.last_seen into seen from public.lobby_members m where m.lobby_id = l.id and m.club = l.host;
     j := j || jsonb_build_object('host_away', true, 'host_at', round(extract(epoch from seen + interval '2 minutes') * 1000),
-      'host_to', (select m.club from public.lobby_members m where m.lobby_id = l.id and public.lobby_here(l.id, m.club, 20) order by m.joined_at limit 1));
+      'host_to', (select m.club from public.lobby_members m where m.lobby_id = l.id and public.lobby_here(l.id, m.club, 20) order by m.watch, m.joined_at limit 1));
   end if;
   return j;
 end $$;
@@ -137,7 +145,7 @@ language sql stable security definer set search_path = '' as $$
     'lobby', jsonb_build_object('id', l.id, 'code', l.code, 'host', l.host, 'host0', l.host0, 'status', l.status, 'format', l.format,
                'max', l.max_players, 'round', l.round, 'fixtures', l.fixtures, 'ver', l.ver),
     'flow', public.lobby_flow(l.id, p_me),
-    'members', coalesce((select jsonb_agg(jsonb_build_object('club', m.club, 'name', c.name, 'short', c.short, 'manager', c.manager, 'ai', m.ai,
+    'members', coalesce((select jsonb_agg(jsonb_build_object('club', m.club, 'name', c.name, 'short', c.short, 'manager', c.manager, 'ai', m.ai, 'watch', m.watch,
                  'status', m.status, 'active', m.active, 'seen', round(extract(epoch from (now() - m.last_seen))),
                  'prepared', m.prep is not null) order by m.joined_at)
                from public.lobby_members m join public.clubs c on c.id = m.club where m.lobby_id = l.id), '[]'::jsonb),
@@ -229,17 +237,20 @@ begin
       if L.id = X.id then return public.lobby_view(L.id, me); end if;
       return jsonb_build_object('ok', false, 'error', 'Your club is already in lobby ' || L.code || '. Leave it first', 'lobby_code', L.code); end if;
     if X.status in ('COMPLETED','CANCELLED') then return jsonb_build_object('ok', false, 'error', 'This lobby is closed'); end if;
-    if X.status <> 'OPEN' then return jsonb_build_object('ok', false, 'error', 'This match has already started'); end if;
     select m.status into ms from public.lobby_members m where m.lobby_id = X.id and m.club = me;
     if ms = 'REMOVED' then return jsonb_build_object('ok', false, 'error', 'The host removed your club from this lobby'); end if;
-    select count(*) into n from public.lobby_members m where m.lobby_id = X.id and m.active;
-    if n >= X.max_players then return jsonb_build_object('ok', false, 'error', 'This lobby is full'); end if;
+    -- too late for a place, or the lobby is full: in to watch. A manager whose club the AI plays here takes it over instead
+    select count(*) into n from public.lobby_members m where m.lobby_id = X.id and m.active and not m.watch and m.club <> me;
+    side := case when X.status = 'OPEN' then case when n >= X.max_players then 1 else 0 end
+      when exists (select 1 from jsonb_array_elements(X.fixtures) e(f) where f->>'st' in ('pending','live') and me in (f->>'a', f->>'b')
+        and exists (select 1 from public.lobby_members m where m.lobby_id = X.id and m.club = me and m.active)) then 0 else 1 end;
     begin
-      insert into public.lobby_members(lobby_id, club) values (X.id, me)
-        on conflict (lobby_id, club) do update set status = 'JOINED', active = true, ready_at = null, joined_at = now(), last_seen = now(), ai = false;
+      insert into public.lobby_members(lobby_id, club, watch) values (X.id, me, side = 1)
+        on conflict (lobby_id, club) do update set status = 'JOINED', active = true, ready_at = null, joined_at = now(), last_seen = now(), ai = false, watch = excluded.watch;
     exception when unique_violation then
       return jsonb_build_object('ok', false, 'error', 'Your club is already in another lobby. Leave it first');
     end;
+    if side = 1 then insert into public.lobby_chat(lobby_id, club, body) values (X.id, me, '(came in to watch)'); end if;
     update public.lobbies set ver = ver + 1, updated_at = now() where id = X.id;
     return public.lobby_view(X.id, me);
   end if;
@@ -250,26 +261,41 @@ begin
   end if;
 
   if act = 'rematch' then
-    -- play again with the same clubs: the finished lobby opens again (its old matches are cleared)
-    if L.host <> me then return jsonb_build_object('ok', false, 'error', 'Only the host can do that'); end if;
-    if L.status <> 'COMPLETED' then return jsonb_build_object('ok', false, 'error', 'This lobby is still going'); end if;
-    if exists (select 1 from public.lobby_members m where m.club = me and m.active and not m.ai and m.lobby_id <> L.id) then
-      return jsonb_build_object('ok', false, 'error', 'Your club is already in another lobby'); end if;
-    begin
-      update public.lobby_members m set active = true, status = 'JOINED', ready_at = null, last_seen = now()
-      where m.lobby_id = L.id and (m.club = me or (m.status in ('JOINED','READY')
-        and not exists (select 1 from public.lobby_members o where o.club = m.club and o.active)));
-    exception when unique_violation then
-      return jsonb_build_object('ok', false, 'error', 'A club just joined another lobby. Try again');
-    end;
-    update public.lobby_members m set active = true, status = 'READY', ready_at = now() where m.lobby_id = L.id and m.ai and m.status <> 'REMOVED';
-    delete from public.lobby_matches where lobby_id = L.id;
-    update public.lobbies set status = 'OPEN', round = 0, fixtures = '[]'::jsonb, ver = ver + 1, updated_at = now() where id = L.id;
-    return public.lobby_view(L.id, me);
+    -- play again: a new lobby with the same code for everybody who still looks at the finished one, which stays as it was
+    if L.status <> 'COMPLETED' then return public.lobby_view(L.id, me); end if;   -- somebody was quicker
+    select * into X from public.lobbies where id = L.next_id for update;
+    if X.id is null or X.status in ('COMPLETED','CANCELLED') then
+      for k in 1..8 loop
+        c := '';
+        for n in 1..6 loop c := c || substr(alpha, 1 + floor(random() * 32)::int, 1); end loop;
+        exit when not exists (select 1 from public.lobbies o where o.code = c);
+      end loop;
+      update public.lobbies set code = c where id = L.id;
+      tclub := coalesce(L.host0, L.host);
+      insert into public.lobbies(code, host, format, max_players) values (L.code, case when exists (select 1 from public.lobby_members m
+          where m.lobby_id = L.id and m.club = tclub and not m.ai and m.last_seen > now() - interval '45 seconds') then tclub else me end, L.format, L.max_players) returning * into X;
+      update public.lobbies set next_id = X.id where id = L.id;
+      insert into public.lobby_members(lobby_id, club, ai, watch, status, prep, ready_at, joined_at, last_seen)
+        select X.id, m.club, m.ai, m.watch, case when m.ai then 'READY' else 'JOINED' end, m.prep, case when m.ai then now() end, m.joined_at, m.last_seen
+        from public.lobby_members m where m.lobby_id = L.id and m.club <> me and m.status in ('JOINED','READY') and (m.ai or (m.last_seen > now() - interval '2 minutes'
+          and not exists (select 1 from public.lobby_members o where o.club = m.club and o.active and not o.ai)));
+      insert into public.lobby_chat(lobby_id, club, body, at) select X.id, h.club, h.body, h.at from (select * from public.lobby_chat h0 where h0.lobby_id = L.id order by h0.id desc limit 30) h order by h.id;
+      -- the others find an invitation when they come back
+      insert into public.lobby_invites(lobby_id, club, by_club) select X.id, m.club, me from public.lobby_members m
+        where m.lobby_id = L.id and m.club <> me and not m.ai and m.status in ('JOINED','READY') and not exists (select 1 from public.lobby_members o where o.lobby_id = X.id and o.club = m.club)
+        on conflict (lobby_id, club) do nothing;
+      side := 0;
+    else
+      select case when X.status = 'OPEN' and count(*) < X.max_players then 0 else 1 end into side from public.lobby_members m where m.lobby_id = X.id and m.active and not m.watch and m.club <> me;
+    end if;
+    insert into public.lobby_members(lobby_id, club, watch, prep, joined_at) select X.id, me, side = 1 or (m.watch and L.next_id is null), m.prep, m.joined_at from public.lobby_members m where m.lobby_id = L.id and m.club = me
+      on conflict (lobby_id, club) do update set status = 'JOINED', active = true, last_seen = now();
+    perform public.lobby_tend(X.id);
+    return public.lobby_view(X.id, me);
   end if;
 
   if act = 'state' then
-    update public.lobby_members set last_seen = now() where lobby_id = L.id and club = me and active and not ai;
+    update public.lobby_members set last_seen = now() where lobby_id = L.id and club = me and not ai and (active or L.status = 'COMPLETED');
     if p ? 'sid' then
       select m.sid, m.sid_seen into msid, mseen from public.lobby_members m where m.lobby_id = L.id and m.club = me and m.active and not m.ai;
       if found then
@@ -303,7 +329,8 @@ begin
       where t.lobby_id = L.id and t.status = 'LIVE' and (t.home = me or t.away = me) and t.ctrl -> (case when t.home = me then 0 else 1 end) = 'null'::jsonb;
     if found then insert into public.lobby_chat(lobby_id, club, body) values (L.id, me, '(left the match: the AI manages this club until the final whistle)'); end if;
     update public.lobby_members set status = 'LEFT', active = false, ready_at = null where lobby_id = L.id and club = me;
-    if L.status = 'OPEN' or (L.format = 'single' and L.status in ('PREPARING','READY_CHECK')) then
+    if L.status = 'OPEN' or (L.format = 'single' and L.status in ('PREPARING','READY_CHECK')
+        and exists (select 1 from jsonb_array_elements(L.fixtures) e(f) where me in (f->>'a', f->>'b'))) then
       -- back to the lobby: a single match needs two clubs again
       update public.lobbies set status = 'OPEN', round = 0, fixtures = '[]'::jsonb, prep_until = null, go_at = null, go_by = null where id = L.id;
       update public.lobby_members set status = 'JOINED', ready_at = null where lobby_id = L.id and active and not ai;
@@ -314,7 +341,7 @@ begin
     end if;
     -- the host's job passes to a manager who is here (never to an AI club); a lobby without managers closes
     select m.club into c from public.lobby_members m where m.lobby_id = L.id and m.active and not m.ai
-      order by (m.last_seen > now() - interval '30 seconds') desc, m.joined_at limit 1;
+      order by (m.last_seen > now() - interval '30 seconds') desc, m.watch, m.joined_at limit 1;
     if c is null then
       update public.lobbies set status = case when status in ('STARTING','IN_MATCH') then status else 'CANCELLED' end where id = L.id;
       update public.lobby_members set active = false where lobby_id = L.id;
@@ -351,7 +378,7 @@ begin
     c := p->>'target';
     if c is null or c = me or not exists (select 1 from public.clubs cl0 where cl0.id = c) then return jsonb_build_object('ok', false, 'error', 'Pick a club for the AI'); end if;
     if exists (select 1 from public.lobby_members m where m.lobby_id = L.id and m.club = c and m.active) then return jsonb_build_object('ok', false, 'error', 'That club is already in this lobby'); end if;
-    select count(*) into n from public.lobby_members m where m.lobby_id = L.id and m.active;
+    select count(*) into n from public.lobby_members m where m.lobby_id = L.id and m.active and not m.watch;
     if n >= L.max_players then return jsonb_build_object('ok', false, 'error', 'This lobby is full'); end if;
     if jsonb_typeof(p->'data') <> 'object' then return jsonb_build_object('ok', false, 'error', 'Not a valid lineup'); end if;
     insert into public.lobby_members(lobby_id, club, ai, status, prep, ready_at) values (L.id, c, true, 'READY', p->'data', now())
@@ -361,7 +388,7 @@ begin
   elsif act = 'settings' then
     if L.status <> 'OPEN' then return jsonb_build_object('ok', false, 'error', 'Settings can only change before preparation starts'); end if;
     n := coalesce((p->>'max')::int, L.max_players);
-    select count(*) into k from public.lobby_members m where m.lobby_id = L.id and m.active;
+    select count(*) into k from public.lobby_members m where m.lobby_id = L.id and m.active and not m.watch;
     if n < 2 or n > 6 then return jsonb_build_object('ok', false, 'error', 'A lobby holds 2 to 6 clubs'); end if;
     if n < k then return jsonb_build_object('ok', false, 'error', 'There are already ' || k || ' clubs in the lobby'); end if;
     c := coalesce(p->>'format', L.format);
@@ -381,10 +408,10 @@ begin
   elsif act = 'prepare' then
     if L.status <> 'OPEN' then return public.lobby_view(L.id, me); end if;
     -- the server drew the fixtures for exactly these clubs; if someone joined or left meanwhile, try again
-    if (select coalesce(jsonb_agg(m.club order by m.club), '[]'::jsonb) from public.lobby_members m where m.lobby_id = L.id and m.active)
+    if (select coalesce(jsonb_agg(m.club order by m.club), '[]'::jsonb) from public.lobby_members m where m.lobby_id = L.id and m.active and not m.watch)
        <> (select coalesce(jsonb_agg(v order by v), '[]'::jsonb) from jsonb_array_elements_text(p->'clubs') v) then
       return jsonb_build_object('ok', false, 'error', 'The clubs in the lobby just changed. Try again'); end if;
-    select count(*) into n from public.lobby_members m where m.lobby_id = L.id and m.active;
+    select count(*) into n from public.lobby_members m where m.lobby_id = L.id and m.active and not m.watch;
     if n < 2 then return jsonb_build_object('ok', false, 'error', 'You need at least one more club to play'); end if;
     -- somebody else than the host wants to start: at once when the host is away, else the host has 15 seconds to say wait
     if L.host <> me and public.lobby_here(L.id, L.host, 30) and (L.go_at is null or L.go_at > now()) then

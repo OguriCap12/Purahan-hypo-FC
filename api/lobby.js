@@ -272,7 +272,7 @@ async function savedSetup(E, club) {
 async function prepare(E, base, s) {
   const L = s.lobby;
   if (L.status !== 'OPEN') return s;
-  const clubs = s.members.filter(m => m.active).map(m => m.club);
+  const clubs = s.members.filter(m => m.active && !m.watch).map(m => m.club);
   if (clubs.length < 2) return { ok: false, error: 'You need at least one more club to play' };
   return rpc({ ...base, action: 'prepare', clubs, prep_s: PREP1_S, fixtures: drawFixtures(L.format === 'single' && clubs.length > 2 ? 'league' : L.format, clubs) });
 }
