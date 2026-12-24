@@ -15,7 +15,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -433,7 +433,43 @@ const TINT={},tintK=k=>TINT[k.s+k.d]||(TINT[k.s+k.d]=(()=>{const W='#ffffff',K='
   return {on,acc:to(k.s,on,on===W?'#000000':W),l:to(k.s,'#e9edf4','#000000'),d:to(k.s,'#1b2638',W),vars:`--k1:${k.s};--k2:${k.d};--kt:${on}`}})());
 const clubT=id=>TEAMS.find(t=>t.id===id)||TEAMS[0],tintOf=id=>tintK(teamKit(clubT(id))),tintGk=id=>tintK(teamGk(clubT(id)));
 const paintClub=id=>{const c=tintOf(id),r=document.documentElement.style;for(const [k,v] of [['--acc',c.acc],['--on-acc',c.on],['--acc2',teamKit(clubT(id)).d],['--acc-l',c.l],['--acc-d',c.d]])r.setProperty(k,v)};
-const kit=(id,gk)=>`<svg class="kit" viewBox="0 0 48 44" style="${(gk?tintGk:tintOf)(id).vars}" aria-hidden="true"><use href="#kit"/></svg>`;
+// ---- real shirts. ui/shirt.webp is the cloth of the game's own 3D shirt (grey: folds and light, alpha: outline). The club's colours, its
+// design, trims, name and number are painted here; the designs are the ones the players wear (DESIGN in cine/src/paint.js: keep them alike)
+const CLOTH={ok:0,mul:null,hi:null,cut:null,url:{},big:new Map(),sl:['M502 73 501 75 510 102 513 124 509 151 503 166 503 171 525 188 543 215 556 223 567 222 591 206 611 187 620 169 532 88 515 77Z','M118 75 109 78 90 89 61 118 33 139 0 169 0 174 9 186 27 205 53 225 61 227 72 219 92 193 113 175 109 166 105 133 111 101 120 77Z']};
+const poly=(c,...p)=>{c.beginPath();p.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x,y));c.closePath();c.fill()};
+const DESIGN={
+  slant(c,t,q){const L=(x,w,f)=>{c.fillStyle=f;poly(c,[q*(.1+x),-.1],[q*(.1+x+w),-.1],[q*(-.14+x+w),.8],[q*(-.14+x),.8])};L(0,.7,t.dark);L(-.016,.0095,t.dark);L(-.029,.0065,t.dark);L(-.04,.004,t.dark);L(-.049,.0022,t.dark);L(-.0012,.0024,t.lite)},
+  hoops(c,t){c.fillStyle=t.dark;for(let y=-.08;y<.8;y+=.03)c.fillRect(-.4,y,.8,.0135);c.fillStyle=t.lite;for(let y=-.0705;y<.8;y+=.09)c.fillRect(-.4,y,.8,.0028)},
+  pins(c,t){for(let i=-7;i<=7;i++){c.fillStyle=t.dark;c.fillRect(i*.05-.0105,-.1,.021,.9);c.fillStyle=t.lite;c.fillRect(i*.05-.0018,-.1,.0036,.9)}},
+  yoke(c,t){const g=c.createLinearGradient(0,.02,0,.3);g.addColorStop(0,t.deep);g.addColorStop(1,t.zero);c.fillStyle=g;c.fillRect(-.4,-.12,.8,.43);c.fillStyle=t.deep;for(let r=0;r<15;r++){const h=.0125*(1-r/15.5);for(let i=-9;i<=9;i++)c.fillRect(i*.044+(r%2)*.022-.0185,.05+r*.0185,.037,h)}},
+  band(c,t){const V=(y,h,f)=>{c.fillStyle=f;poly(c,[-.4,y-.055],[0,y+.03],[.4,y-.055],[.4,y+h-.055],[0,y+h+.03],[-.4,y+h-.055])};V(.105,.15,t.dark);V(.088,.0045,t.lite);V(.268,.0045,t.lite);for(let i=0;i<9;i++)V(.3+i*.034,.01*(1-i/10),t.dark)},
+  zigzag(c,t){c.lineJoin='miter';for(let y=-.12,k=0;y<.84;y+=.0235,k++){c.strokeStyle=k%4?t.dark:t.deep;c.lineWidth=k%4?.0085:.0105;c.beginPath();for(let i=-11;i<=11;i++)c[i>-11?'lineTo':'moveTo'](i*.038,y+(i&1?.017:0));c.stroke()}},
+  panels(c,t){for(let i=-3;i<=3;i++){c.fillStyle=t.dark;c.fillRect(i*.11-.0275,-.1,.055,.9);c.fillStyle=t.lite;c.fillRect(i*.11-.0325,-.1,.0025,.9)}},
+  shards(c,t,q){[[-.34,-.1,-.05,.16,-.3,.34],[-.05,-.1,.24,.12,-.05,.22],[.32,-.02,.1,.26,.34,.42],[-.3,.3,-.02,.24,-.1,.56],[.02,.26,.26,.4,.06,.6],[-.36,.5,-.08,.6,-.28,.8],[.3,.46,.34,.8,.06,.66],[-.02,.58,.14,.78,-.18,.8]].forEach((a,i)=>{c.fillStyle=i%3?t.dark:t.deep;poly(c,[a[0]*q,a[1]],[a[2]*q,a[3]],[a[4]*q,a[5]])})},
+  diamonds(c,t){for(let y=-.12,k=0;y<.84;y+=.032,k++)for(let i=-8;i<=8;i++){const x=i*.052+(k&1)*.026,s=.0245*(.45+.55*Math.min(1,Math.max(0,.15+y*1.5)));c.fillStyle=(i+k*3)%5?t.dark:t.deep;poly(c,[x,y-s*1.2],[x+s,y],[x,y+s*1.2],[x-s,y])}},
+  rise(c,t){for(let i=-8;i<=8;i++){const a=Math.abs(i),y=.11+a*.034+(i&1)*.03;c.fillStyle=a&1?t.dark:t.deep;poly(c,[i*.047-.017,.8],[i*.047-.017,y],[i*.047,y-.024],[i*.047+.017,y],[i*.047+.017,.8])}}};
+const CLUBD={'#ff5a36':'slant','#2d6fd6':'hoops','#e83e8c':'yoke','#0fb5b0':'pins','#f5b700':'band','#1f9d55':'zigzag','#8a1538':'panels'},ANYD=Object.values(CLUBD),KEEPD=['shards','diamonds','rise'];
+const hashD=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const shirtCv=(k,gk,W,name,no)=>{const cv=document.createElement('canvas'),q=W/620,H=Math.round(523*q),c=cv.getContext('2d');cv.width=W;cv.height=H;c.scale(q,q);
+  const lo=lumH(k.s)<.03,N='#ffffff',B='#000000',t={dark:mixH(k.s,lo?N:k.d,lo?.06:.6),deep:mixH(k.s,lo?N:k.d,lo?.12:.95),lite:mixH(k.s,N,.3)},ds=gk?KEEPD[hashD(k.s+k.d)%3]:CLUBD[k.s.toLowerCase()]||ANYD[hashD(k.s+k.d)%7],ink=tintK(k).on,edge=lumH(k.s)>.45?mixH(k.d,B,.3):'#f3f1ea',trim=lo?'#4a4d55':k.d;t.zero=t.deep+'00';
+  const run=(p,w,s)=>{c.strokeStyle=s;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.stroke(new Path2D(p))},M=727.6;c.fillStyle=k.s;c.fillRect(0,0,620,523);c.save();c.translate(313,14);c.scale(M,M);DESIGN[ds](c,t,-1);c.restore();
+  for(const p of ['M160 214 176 270 183 344 183 391 170 437 166 523','M462 214 446 270 440 344 439 391 459 437 461 523']){run(p,40,edge);run(p,36,t.deep)}run('M150 519H480',14,t.deep);
+  CLOTH.sl.forEach((p,i)=>{const f=i?1:-1;c.save();c.clip(new Path2D(p));c.fillStyle=ds==='slant'?t.dark:ds==='yoke'?t.deep:k.s;c.fillRect(0,0,620,523);c.save();c.translate(313-f*201,120);c.rotate(f*.817);c.scale(M,M);if(ds==='panels'||ds==='pins')DESIGN.pins(c,t);else if(!['slant','yoke','band'].includes(ds))DESIGN[ds](c,t,1);c.restore();const e=i?'M-3 168 60 230':'M623 168 560 230';run(e,gk?40:35,gk?trim:edge);run(e,gk?40:29,trim);c.restore()});
+  c.fillStyle=trim;c.fill(new Path2D('M236-4 242 11C252 17 270 33 311 33.500S368 17 378 11L386-4Z'));run('M241 10C252 17 270 33 311 33.500S368 17 379 10',2.600,edge);
+  if(no!=null||name){const T=(s,y,w,h,ol)=>{c.save();c.font='800 200px "Barlow Condensed","Arial Narrow",sans-serif';c.textAlign='center';const m=c.measureText(s),up=m.actualBoundingBoxAscent||140,z=h/up;c.translate(313,y+h/2);c.scale(Math.min(z*1.06,w/(m.width||1)),z);if(ol){c.lineJoin='round';c.strokeStyle=ink===N?mixH(k.d,B,.45):'#f6f4ee';c.lineWidth=ol*2/z;c.strokeText(s,0,0)}c.fillStyle=ink;c.fillText(s,0,0);c.restore()};
+    if(name)T(String(name).toUpperCase(),84,212,27,0);if(no)T(String(no),206,176,158,3.200)}
+  c.setTransform(1,0,0,1,0,0);c.imageSmoothingQuality='high';c.globalCompositeOperation='multiply';c.drawImage(CLOTH.mul,0,0,W,H);c.globalCompositeOperation='screen';c.drawImage(CLOTH.hi,0,0,W,H);c.globalCompositeOperation='destination-in';c.drawImage(CLOTH.cut,0,0,W,H);return cv};
+const kitUrl=(k,gk)=>CLOTH.url[k.s+k.d]||(CLOTH.url[k.s+k.d]=shirtCv(k,gk,186).toDataURL('image/webp',.94));
+const kit=(id,gk)=>{const t=clubT(id),k=gk?teamGk(t):teamKit(t);return CLOTH.ok?`<img class="kit" alt="" draggable="false" src="${kitUrl(k,gk)}">`:`<svg class="kit" viewBox="0 0 48 44" style="${tintK(k).vars}" aria-hidden="true"><use href="#kit"/></svg>`};
+// the back of a player's shirt with his name and number: painted when it comes near the screen
+const back=(id,gk,name,no)=>{const t=tintK(gk?teamGk(clubT(id)):teamKit(clubT(id))),w=String(name).toUpperCase();return CLOTH.ok?`<canvas class="back" width="620" height="523" data-bk="${esc([id,gk?1:0,no,name].join('|'))}"></canvas>`
+  :`<svg class="back" viewBox="0 0 240 240" style="${t.vars}" aria-hidden="true"><use href="#back"/><text class="bn" x="120" y="66" text-anchor="middle" font-size="${Math.min(27,262/w.length).toFixed(1)}" fill="${t.on}">${esc(w)}</text><text class="bd" x="120" y="166" text-anchor="middle" fill="${t.on}">${no}</text></svg>`};
+const hang=cv=>{const [id,g,no,...n]=cv.dataset.bk.split('|'),k=g==='1'?teamGk(clubT(id)):teamKit(clubT(id)),W=Math.min(620,Math.max(240,Math.round((cv.clientWidth||190)*Math.min(2.500,devicePixelRatio||1)))),key=cv.dataset.bk+W+k.s;let b=CLOTH.big.get(key);if(!b){b=shirtCv(k,g==='1',W,n.join('|'),no);if(CLOTH.big.size>40)CLOTH.big.delete(CLOTH.big.keys().next().value);CLOTH.big.set(key,b)}cv.width=b.width;cv.height=b.height;cv.getContext('2d').drawImage(b,0,0)};
+const near=window.IntersectionObserver?new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){near.unobserve(e.target);hang(e.target)}},{rootMargin:'300px 420px'}):null;
+const dress=box=>box.querySelectorAll('canvas.back').forEach(c=>{if(c._on)return;c._on=1;near?near.observe(c):hang(c)});
+{const im=new Image();im.onload=async()=>{try{await Promise.race([document.fonts.load('800 90px "Barlow Condensed"','HYPO 0123456789'),new Promise(r=>setTimeout(r,1200))])}catch(e){}
+  try{const mk=f=>{const c=document.createElement('canvas');c.width=620;c.height=523;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);if(f){const d=x.getImageData(0,0,620,523);for(let i=0;i<d.data.length;i+=4){const v=f(d.data[i]);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0)}return c};
+    CLOTH.cut=mk();CLOTH.mul=mk(v=>255*Math.min(1,v/186)**1.55);CLOTH.hi=mk(v=>Math.max(0,(v-186)/69)**1.2*118);CLOTH.ok=1;if(!cur)return;document.querySelectorAll('#teams button').forEach(b=>{b.firstElementChild.outerHTML=kit(b.dataset.id)});render();drawHome();if(!$('v-stats').hidden)drawCards();if(window.__ON)drawPlay();if(!$('v-account').hidden)drawAccount()}catch(e){console.warn('shirts stay drawn',e)}};im.src='ui/shirt.webp'}
 const top90=v=>v>=90?' g90':'';
 // ---- the lawn: seen from high behind our own goal, with the 5.5 m mowing bands and the greens of the 3D pitch.
 // far: how wide the far end is compared with the near end. Measured in metres on 73 x 110 (2.5 m of grass round the lines).
@@ -602,8 +638,6 @@ const hexP=(cx,cy,r,k)=>{const a=(k*60-120)*Math.PI/180;return (cx+Math.cos(a)*r
 const hexSVG=(v,lab,was)=>{const R=80,cx=171,cy=100,sh=w=>w.map((x,k)=>hexP(cx,cy,R*Math.max(.1,(x-20)/80),k)).join(' '),at=[[18,28,'start'],[324,28,'end'],[324,102,'end'],[324,176,'end'],[18,176,'start'],[18,102,'start']];
   return `<svg class="hex" viewBox="0 0 342 206" role="img" aria-label="${lab.map((l,k)=>l+' '+v[k]).join(', ')}">${[1,.7,.4].map(q=>`<polygon class="gr" points="${v.map((_,k)=>hexP(cx,cy,R*q,k)).join(' ')}"/>`).join('')}<path class="gr" d="${v.map((_,k)=>`M${cx} ${cy}L${hexP(cx,cy,R,k)}`).join('')}"/>${was?`<polygon class="was" points="${sh(was)}"/>`:''}<polygon class="sh" points="${sh(v)}"/>${v.map((x,k)=>{const [X,Y,a]=at[k];return `<text x="${X}" y="${Y}" text-anchor="${a}"><tspan class="v${was?' off':''}">${x}</tspan><tspan class="l" x="${X}" dy="17">${lab[k]}</tspan></text>`}).join('')}</svg>`};
 const pips=n=>`<span class="pips" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(i=>`<i${i<=n?' class="on"':''}></i>`).join('')}</span>`;
-// ---- the back of a player's own shirt, with name and number
-const back=(t,name,no)=>{const w=String(name).toUpperCase();return `<svg class="back" viewBox="0 0 240 240" style="${t.vars}" aria-hidden="true"><use href="#back"/><text class="bn" x="120" y="66" text-anchor="middle" font-size="${Math.min(27,262/w.length).toFixed(1)}" fill="${t.on}">${esc(w)}</text><text class="bd" x="120" y="166" text-anchor="middle" fill="${t.on}">${no}</text></svg>`};
 const GKN=['Diving','Handling','Kicking','Reflexes','Speed','Position'];
 const drawCards=()=>{
   let ids=S.map((_,i)=>i);
@@ -614,10 +648,10 @@ const drawCards=()=>{
   if(!S.length){car.innerHTML='<p class="none">No players in this squad yet.</p>';$('cmp').innerHTML='';return}
   const slots=F[st.f].slots;
   car.innerHTML=ids.map(i=>{const p=S[i],[pos,v0,foot,wf,sm]=PRO[i],gk=pos==='GK',xi=st.xi.indexOf(i),at=xi>=0?slots[xi].p:null,d=at?drop(i,at):0,e=at?eff(i,at):OVR[i],v=d?v0.map(x=>Math.max(20,Math.round(x*e/OVR[i]))):v0,t=(gk?tintGk:tintOf)(TM.id),sp=e>=90,name=p[2]||p[0];
-    return `<article class="pc${gk?' g':''}${d?' outp':''}${sp?' sp':''}" data-p="${i}" style="--c1:${t.acc};--ct:${t.on};--rl:${sp?'var(--gold)':t.l};--rd:${sp?'var(--gold)':t.d}"><div class="top"><span class="big">${e}</span><span class="pos">${pos}</span><span class="alt">${ALT[i].join(', ')}</span><span class="clb">${esc(TM.name)}</span>${back(t,p[0],noOf(i))}</div>
+    return `<article class="pc${gk?' g':''}${d?' outp':''}${sp?' sp':''}" data-p="${i}" style="--c1:${t.acc};--ct:${t.on};--rl:${sp?'var(--gold)':t.l};--rd:${sp?'var(--gold)':t.d}"><div class="top"><span class="big">${e}</span><span class="pos">${pos}</span><span class="alt">${ALT[i].join(', ')}</span><span class="clb">${esc(TM.name)}</span>${back(TM.id,gk,p[0],noOf(i))}</div>
       <div class="who2"><div><h3${name.length>13?' class="long"':''}>${esc(name)}</h3><p>${at?(d?`<span class="warn">Out of position: ${FULL[at]}, ${OVR[i]-e} less</span>`:'Plays '+FULL[at].toLowerCase()):'On the bench'}</p></div>${i===CAP?'<span class="cap2">Captain</span>':''}</div>
       ${hexSVG(v,gk?GKN:OUT,d?v0:null)}<div class="meta"><span>Foot<b>${foot}</b></span><span>Weak foot${pips(wf)}</span><span>Skills${pips(sm)}</span></div></article>`}).join('');
-  car.scrollLeft=0;
+  car.scrollLeft=0;dress(car);
   // the whole squad side by side; a tap on a row brings up that player's card
   const on=SK[sortBy],line=i=>`<tr><th scope="row"><button type="button" data-card="${i}"><span class="o${top90(OVR[i])}">${OVR[i]}</span><span>${esc(S[i][0])}<small>${PRO[i][0]}</small></span></button></th>${PRO[i][1].map((x,k)=>`<td class="${x>=80?'hi':''}${k===on?' on':''}">${x}</td>`).join('')}</tr>`,of=ids.filter(i=>PRO[i][0]!=='GK'),gk=ids.filter(i=>PRO[i][0]==='GK'),hd=(a,l)=>`<tr><th scope="col">${l}</th>${a.map((x,k)=>`<th scope="col"${k===on&&l==='Player'?' class="on"':''}><abbr title="${x}">${x.slice(0,3)}</abbr></th>`).join('')}</tr>`;
   $('cmp').innerHTML=`<h2>Compare</h2><table><thead>${hd(OUT,'Player')}</thead><tbody>${of.map(line).join('')}</tbody></table>${gk.length?`<table><thead>${hd(GKN,'Goalkeeper')}</thead><tbody>${gk.map(line).join('')}</tbody></table>`:''}`;
@@ -1733,12 +1767,12 @@ const nextUp=()=>{const l=LBY(),f=l&&myFx(),o=f&&f.b?(f.a===meId()?f.b:f.a):null
   return ['STARTING','IN_MATCH'].includes(l.status)?['Go to the match','#play',v||'A match is on.']:f&&f.st==='pending'?['Get ready','#play',v]:['Open your lobby','#play','The other clubs are getting ready.']};
 let wantCard=null;
 const drawHome=()=>{if($('v-home').hidden||!cur)return;const t=clubT(cur),p=profile(cur),nos=shirtNos(t),no=q=>nos[q[7]||q[0]]||'',cap=t.players[p.cap]||t.players[0],i=t.name.indexOf(' '),[lab,href,say]=nextUp(),best=t.players.map((q,k)=>[q,k]).sort((a,b)=>b[0][1]-a[0][1]).slice(0,3);
-  put($('hm'),`<section class="hero"><div class="hero-k">${cap?back((cap[2]==='GK'?tintGk:tintOf)(cur),cap[0],no(cap)):kit(cur)}</div>
+  if(put($('hm'),`<section class="hero"><div class="hero-k">${cap?back(cur,cap[2]==='GK',cap[0],no(cap)):kit(cur)}</div>
     <div class="hero-t"><h2><b>${esc(t.name.slice(0,i))}</b><span>${esc(t.name.slice(i+1))}</span></h2><p>${[cap&&'Captain '+esc((cap[7]||cap[0])),t.mgr&&'manager '+esc(t.mgr)].filter(Boolean).join(', ')}</p></div>
     <dl class="hero-f"><div><dt>Rating</dt><dd class="${top90(p.ovr)}">${p.ovr}</dd></div><div><dt>Attack</dt><dd>${Math.round(p.att)}</dd></div><div><dt>Defence</dt><dd>${Math.round(p.def)}</dd></div><div><dt>Formation</dt><dd>${p.form}</dd></div></dl></section>
     <div class="go2"><a class="pbtn pri big wide" href="${href}">${lab}</a><p>${escA(say)}</p></div>
-    <section class="hs"><div class="hs-h"><h2>Best players</h2><a href="#${cur}-stats">Whole squad</a></div><div class="kp">${best.map(([q,k])=>`<button type="button" data-star="${k}"><span class="kp-s">${back((q[2]==='GK'?tintGk:tintOf)(cur),q[0],no(q))}</span><span class="r${top90(q[1])}">${q[1]}</span><span class="n">${esc(q[0])}<small>${q[2]}</small></span></button>`).join('')}</div></section>
-    <section class="hs"><div class="hs-h"><h2>All clubs</h2></div><ol class="cl">${TEAMS.filter(x=>x.players.length>=11).map(x=>[x,profile(x.id)]).sort((a,b)=>b[1].ovr-a[1].ovr||b[1].att+b[1].def-a[1].att-a[1].def).map(([x,q])=>`<li><a href="#${x.id}-home"${x.id===cur?' aria-current="true"':''}>${kit(x.id)}<span class="n">${esc(x.name)}<small>${x.mgr?'Manager '+esc(x.mgr):''}</small></span><span class="f">${q.form}</span><span class="r${top90(q.ovr)}">${q.ovr}</span></a></li>`).join('')}</ol></section>`)};
+    <section class="hs"><div class="hs-h"><h2>Best players</h2><a href="#${cur}-stats">Whole squad</a></div><div class="kp">${best.map(([q,k])=>`<button type="button" data-star="${k}"><span class="kp-s">${back(cur,q[2]==='GK',q[0],no(q))}</span><span class="r${top90(q[1])}">${q[1]}</span><span class="n">${esc(q[0])}<small>${q[2]}</small></span></button>`).join('')}</div></section>
+    <section class="hs"><div class="hs-h"><h2>All clubs</h2></div><ol class="cl">${TEAMS.filter(x=>x.players.length>=11).map(x=>[x,profile(x.id)]).sort((a,b)=>b[1].ovr-a[1].ovr||b[1].att+b[1].def-a[1].att-a[1].def).map(([x,q])=>`<li><a href="#${x.id}-home"${x.id===cur?' aria-current="true"':''}>${kit(x.id)}<span class="n">${esc(x.name)}<small>${x.mgr?'Manager '+esc(x.mgr):''}</small></span><span class="f">${q.form}</span><span class="r${top90(q.ovr)}">${q.ovr}</span></a></li>`).join('')}</ol></section>`))dress($('hm'))};
 $('hm').addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(b){wantCard=+b.dataset.star;location.hash=cur+'-stats'}});
 // the page wears the colours of the club on it; on the play and manager pages that is the club you manage
 const paintNow=()=>{const v=document.body.dataset.v;paintClub(CLOUD.me&&['play','account','match'].includes(v)?CLOUD.me.club:cur||'purahan')};
