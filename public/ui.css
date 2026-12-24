@@ -192,7 +192,7 @@ select option{background:var(--panel);color:var(--ink)}
 .go2{margin-top:16px}.go2 p{margin-top:8px;color:var(--mute);font-size:14px;text-align:center}
 .hs{margin-top:32px}
 .hs-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.hs-h a{padding:8px 0;font-size:14px;font-weight:700}
+.hs-h a{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;font-size:14px;font-weight:700}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .kp button{position:relative;display:grid;align-content:end;height:188px;padding:0 10px 10px;border:0;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,var(--st2),var(--st));color:var(--st-ink);text-align:start;transition:transform .12s var(--ease)}
 .kp button:active{transform:scale(.98)}
@@ -232,7 +232,7 @@ select option{background:var(--panel);color:var(--ink)}
 .ov.g90{color:var(--st-gold)}.ov.g90::before{box-shadow:inset 0 -1.5px 0 var(--st-gold)}
 /* out of position: another colour and a small arrow down */
 .ov.off{color:var(--st-warn)}.ov.off::after{content:"";width:0;height:0;margin-left:-2px;border:3.5px solid transparent;border-top:5px solid currentColor;border-bottom:0}
-.nm{max-width:66px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px/1.15 var(--num);text-shadow:0 0 3px rgba(8,16,6,.85),0 1px 2px rgba(8,16,6,.8)}
+.nm{max-width:76px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 14px/1.15 var(--num);text-shadow:0 0 3px rgba(8,16,6,.85),0 1px 2px rgba(8,16,6,.8)}
 .shirt.empty .kit{filter:none;color:#fff;opacity:.85}
 .tok::before{content:"";position:absolute;left:50%;top:-8px;width:58px;height:52px;margin-left:-29px;border:2px solid currentColor;border-radius:50%;opacity:0;transform:scale(.8);transition:opacity .14s,transform .2s var(--ease);pointer-events:none}
 .tok.sel::before,.tok.over::before{opacity:1;transform:none}
