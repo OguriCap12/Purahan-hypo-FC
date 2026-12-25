@@ -16,7 +16,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css?v=934b1cf061"><link rel="stylesheet" href="match.css?v=934b1cf061"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css?v=338c761695"><link rel="stylesheet" href="match.css?v=338c761695"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -163,7 +163,7 @@
 </div>
 </div>
 
-<script src="tv.js?v=934b1cf061"></script>
+<script src="tv.js?v=338c761695"></script>
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
@@ -1007,10 +1007,10 @@ const sizeCv=()=>{const w=cv.clientWidth;if(!w)return;const h=FS.on?cv.clientHei
 // drawings made for the 105 x 68 board sit in the middle of a wider picture
 const flat=f=>{if(FLAT){f();return}cx.save();FLAT=1;if(CW>PW+.5){cx.fillStyle='#0b0b14';cx.fillRect(-1,-1,CW+2,PH+2);cx.translate((CW-PW)/2,0);cx.beginPath();cx.rect(0,0,PW,PH);cx.clip()}try{f()}finally{FLAT=0;cx.restore()}};
 // full screen: the picture fills the phone held sideways; where a browser has no full screen, it fills the page instead
-const FS={on:false,box:null,
+const FS={on:false,box:null,cover:0,
   async enter(){const b=FS.box=document.querySelector('.cvw');if(FS.on)return;FS.on=true;b.classList.add('fs');b.append($('shout'));try{if(b.requestFullscreen)await b.requestFullscreen({navigationUI:'hide'});else if(b.webkitRequestFullscreen)b.webkitRequestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}FS.fit()},
   exit(){if(!FS.on)return;FS.on=false;const b=FS.box;b.classList.remove('fs','rot','sh');$('mpctrl').before($('shout'));try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen();else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}FS.fit()},
-  fit(){if(FS.box)FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&!document.body.classList.contains('mpmode')&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
+  fit(){if(FS.box){FS.box.classList.toggle('rot',FS.on&&innerHeight>innerWidth*1.05);FS.cover=FS.on&&FS.box.classList.contains('sh')?$('shout').offsetHeight/FS.box.clientHeight:0}const u=$('fsb');if(u){u.setAttribute('aria-label',FS.on?'Leave full screen':'Watch in full screen');u.setAttribute('aria-pressed',FS.on)}sizeCv();if(!live&&!FS.on&&!document.body.classList.contains('mpmode')&&typeof drawMatch==='function'&&!$('v-match').hidden)try{drawMatch()}catch(e){}}};
 document.addEventListener('fullscreenchange',()=>{if(FS.on&&!document.fullscreenElement)FS.exit();else FS.fit()});
 const drawPitch=()=>{for(let i=0;i<10;i++){cx.fillStyle=i%2?'#3F672B':'#385D26';cx.fillRect(i*10.5,0,10.6,PH)}
   cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=.3;cx.strokeRect(1,1,PW-2,PH-2);cx.beginPath();cx.moveTo(PW/2,1);cx.lineTo(PW/2,PH-1);cx.stroke();
@@ -1081,6 +1081,7 @@ const cutTo=(L,f)=>{L.wp={t:0,f}};
 // 3D: the players play by themselves (cine/src/mind.js). The page tells them which moment of the match engine comes next, and takes over once the play has led there.
 const brainOf=L=>{const lv=L.v3&&CINE.E&&CINE.E.lv;return lv&&lv.ready&&lv.mind?lv:null};
 const play3=(L,lv,ts,over)=>{
+  if(lv.seen<0)return; // a scene was on: first the picture is set up again from what the page knows, not the other way round
   if(L.mp&&L.pickE!==L.evs){L.pickE=L.evs;[L.show,L.told]=pickMp(L.evs,L.P)}
   const u=over?null:L.mp?L.evs.find(e=>L.show.has(e)&&!L.done.has(e)):upNext(L),e=u&&(L.mp?!L.P.some(p=>p.at>L.now&&p.at<u.tm):L.htS||u.m<=45)?u:null;if(e&&L.dueE!==e){L.dueE=e;L.due=L.now+e.tm-leadMp(L.evs,e)-mtOf(L)}
   // (nothing from after a stop, the break above all, is played out before it)
@@ -1274,7 +1275,7 @@ const setPiece=(L,e,ts)=>{
     const done=hold=>{feed();
       if(e.res==='goal'){if(!L.mp){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb}pst(e.side,nm,'g');if(tk)pst(e.side,nm2(tk),'a');say(e.txt,'goal');L.poss=1-e.side;L.reset=true;if(!hold)L.next={type:'celebrate',side:e.side,name:nm,from:'sp',taunt:e.tn||0}}
       else if(e.res==='clear'){say(e.txt,'def');const d=nearestOn(opp,{x:e.side?12:PW-12,y:PH/2});pst(1-e.side,nm2(opp[d]),'tk');L.poss=1-e.side;L.hold=d;L.ball={x:opp[d].x,y:opp[d].y}}
-      else{if(e.res==='save')pst(1-e.side,nm2(gk),'sv');say(e.txt,e.res==='save'?'save':'miss');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.ball={x:gk.x,y:gk.y}}};
+      else{if(e.res==='save')pst(1-e.side,nm2(gk),'sv');say(e.txt,e.res==='save'?'save':'miss');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.ball={x:gk.x,y:gk.y};L.wide=e.res!=='save'}};
     const scene=t=>startScene(L,{type:e.k,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?nm2(tk):'',res:e.res,done:()=>done()},t);
     // a corner is taken in the running match; the picture only wipes to the corner flag
     if(e.k==='corner'&&in3D()&&!L.mpQuiet){const gl=e.res==='goal';let seen=0;const over=()=>{if(seen)return;seen=1;SND.plain('goal',nm,L,e.side);done(1)};cutTo(L,()=>{if(!stage3(L,'corner',{side:e.side,taker:e.ti,head:e.pi,res:e.res,name:nm,over:gl?over:null,till:gl&&L.mp?()=>L.now>=e.tm:null},()=>{
@@ -1671,7 +1672,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=33a6c2a75c';
+CINE.url='./cine/cine.js?v=2f1690d2a3';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;SPEED.t0=performance.now();SPEED.who();
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -1748,7 +1749,7 @@ addEventListener('pagehide',()=>SPEED.send());
   document.querySelector('#mc .score').addEventListener('pointerdown',tap);$('cv').parentNode.addEventListener('pointerdown',tap)}
 // ----- recordings from real stadiums and two invented commentators (sound.js); they arrive in the background after the first tap -----
 const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.level,unlock:AUD.unlock},want:false,
-  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=934b1cf061').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
+  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=338c761695').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
   hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/^(.+) takes on /.exec(t))D.ev('take',m[1]);else if(/through ball|into space for/.test(t))D.ev('thru');else if(/hits it long/.test(t))D.ev('long');else if(/ crosses /.test(t))D.ev('cross');else if(/slides in/.test(t))D.ev('slide');else if(/offside/i.test(t))D.ev('off');else if(/throw-in|throws it/i.test(t))D.ev('throwin');else if(/goal kick/i.test(t))D.ev('goalkick');else if(m=/passes to (.+)$|(?:finds|plays it to) (.+)$/.exec(t)){const n=m[1]||m[2];D.ev(live&&live.T2&&live.T2.some(X=>X[0]&&X[0].p.name===n)?'back0':'pass',n)}else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
@@ -1816,7 +1817,7 @@ CINE.play=(L,ts)=>{if(CINE.state!=='ready'||L.no3||!CINE.E||!CINE.E.live)return 
   if(CINE.lvL!==L){CINE.lvL=L;const run=CINE.run;CINE.warmed=Promise.resolve(CINE.warmed).then(()=>{if(run===CINE.run&&live===L&&CINE.E)CINE.E.openLive(L,{teams:[sceneTeam(L,0).team,sceneTeam(L,1).team],nos:[shirtNos(L.A.t),shirtNos(L.B.t)],mgrs:[L.A.t.mgr||'',L.B.t.mgr||''],feet:[feetOf(L.A.t),feetOf(L.B.t)],hook:{say:(t,k)=>{if(live===L&&!L.scene)say(t,k)},book:(k,sd,i)=>{const q=L.T2[sd][i];if(live!==L||!q)return;if(k==='fail')L.pf[sd]++;else{if(k==='pass')L.pc[sd]++;pst(sd,q.p.name,k==='pass'?'ps':'tk')}}}})}).catch(()=>{})}
   try{CAPS.begin();if(!CINE.E.live(L,ts/1000,CAPS,cv.clientWidth,cv.clientHeight))return false}catch(e){console.warn('live view switched off for this match',e);L.no3=1;L.v3=0;try{CINE.E.closeLive()}catch(x){}return false}
   L.v3=1;return true};
-const view=(L,ts)=>{const was=CINE.on;if(CINE.play(L,ts)){if(!was)CINE.show();if(!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});if(L.cap3&&ts-L.cap3.at<3600)CAPS.card(L.cap3.k,L.cap3.c,L.cap3.t);if(FS.on)CAPS.sub($('cap').textContent)}return true}
+const view=(L,ts)=>{const was=CINE.on;if(CINE.E&&CINE.E.lv)CINE.E.lv.cover=FS.cover;if(FS.on&&FS.scn!==!!L.scene)FS.box.classList.toggle('scn',FS.scn=!!L.scene);if(CINE.play(L,ts)){if(!was)CINE.show();if(!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});if(L.cap3&&ts-L.cap3.at<3600)CAPS.card(L.cap3.k,L.cap3.c,L.cap3.t);if(FS.on)CAPS.sub($('cap').textContent)}return true}
   L.v3=0;CINE.hide();draw2D(L,ts);if(FS.on&&!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});CAPS.sub($('cap').textContent)}return false};
 const tick=ts=>{
   const L=live;if(!L)return;CINE.dress(L);
@@ -2687,7 +2688,7 @@ const mpPause=(L,M,ts)=>{const p=L.P[M.pi];
   if(L.mpSkip===M.pi&&L.mpPi===M.pi){if(L.scene){CINE.hide();L.scene=null}if(L.mpRev!==L.mpHas){L.mpRev=L.mpHas;L.mpShown=-1}L.mp.ht=p.items.some(x=>x.type==='break');view(L,ts);const ftp=p.items.some(x=>x.type==='whistle'&&x.ft),g=L.mpGoals||[0,0];banner(ftp?'FULL-TIME':L.mp.ht?'HALF TIME':'PLAY RESUMES SOON','#ffd23f',ftp?`${L.A.t.name} ${g[0]}–${g[1]} ${L.B.t.name}`:`Back to the match in ${Math.max(1,Math.ceil((p.dur-M.into)/1000))}s`);return true}
   if(L.mpPi!==M.pi){L.mpPi=M.pi;L.mpHas=new Set(p.items.filter(x=>x.ei!=null).map(x=>x.ei));L.mpQuiet=true;
     for(const e of L.evs){if(e.tm>p.at)break;if(L.done.has(e))continue;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);
-      else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}else{const o=L.T2[1-e.side],gk=o.find(q=>!q.off&&q.p.role==='GK')||o[0];L.poss=1-e.side;L.hold=o.indexOf(gk);L.ball={x:gk.x,y:gk.y}}}}
+      else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}else{const o=L.T2[1-e.side],gk=o.find(q=>!q.off&&q.p.role==='GK')||o[0];L.poss=1-e.side;L.hold=o.indexOf(gk);L.ball={x:gk.x,y:gk.y};L.wide=e.k==='miss'||e.res==='wide'}}}
     mpFlush(L);L.mpQuiet=false;L.act=null;L.pause=0}
   let off=M.into,i=0;for(;i<p.items.length-1;i++){const d=cutMs(p.items[i],L.cutPct);if(off<d)break;off-=d}
   const it=p.items[i];L.mpRev=new Set(p.items.slice(0,i).map(x=>x.ei));if(/^celebrate/.test(it.type))L.mpRev.add(it.ei);else if(it.ei!=null&&!L.r.ev[it.ei].g)L.mpRev.add(it.ei);L.mp.ht=it.type==='break';if(L.mpRK!==M.pi+':'+i){L.mpRK=M.pi+':'+i;L.mpShown=-1;mpBoard(L)}
@@ -2785,7 +2786,7 @@ const lateFor=(o,L)=>nowMin(L)>=o.mt.end_min-3;
 const putKeep=(el,html,row)=>{const r=el.querySelector(row),x=r?r.scrollLeft:0;put(el,html);const q=el.querySelector(row);if(q&&x&&q!==r)q.scrollLeft=x};
 const drawShout=(o,L)=>{const el=$('shout');el.hidden=!L;if(!L)return;const c=ordersOf(o),late=lateFor(o,L),pend=o.mt.tl[o.side].filter(x=>x[0]>Math.floor(nowMin(L))).pop();
   putKeep(el,`<button type="button" class="sho-t" data-sho aria-label="Orders to your team">${TVG.icon('tac')}</button><div class="sho-r" role="group" aria-label="Calls to your team">${SHOUT.map(([n,k],i)=>{const on=Object.entries(k).every(([a,b])=>c[a]===b),t={...c};for(const a in k)t[a]=on?0:k[a];
-    return `<button type="button" data-shout="${i}" aria-pressed="${on}" ${late?'disabled':''}><b>${n}</b>${on?`<small><i>${pend?`From ${pend[0]}'`:'On now'}</i><i>Tap to stop</i></small>`:effHTML(effOf(L,o.side,{tx:t},c))}</button>`}).join('')}</div><p class="sho-m" role="status">${escA(late?'It is too late for changes in this match.':ON.mpMsg||'Tap a call: your players follow it about 3 match minutes later.')}</p>`,'.sho-r')};
+    return `<button type="button" data-shout="${i}" aria-pressed="${on}" ${late?'disabled':''}><b>${n}</b>${on?`<small><i>${pend?`From ${pend[0]}'`:'On now'}</i><i>Tap to stop</i></small>`:effHTML(effOf(L,o.side,{tx:t},c))}</button>`}).join('')}</div><p class="sho-m" role="status">${escA(late?'It is too late for changes in this match.':(ON.mpAt==null||nowMin(L)<ON.mpAt)&&ON.mpMsg||'Tap a call: your players follow it about 3 match minutes later.')}</p>`,'.sho-r')};
 // shots of both sides before and since your last order: what it really did so far
 const sinceHTML=(L,sd)=>{const seen=L.r.ev.filter(e=>e.m*L.msMin<=L.now),t=seen.filter(e=>e.side===sd&&(e.k==='tac'||e.k==='sub')).pop();if(!t||nowMin(L)-t.m<6)return '';
   const n=(s,a,b)=>seen.filter(e=>e.side===s&&e.m>=a&&e.m<b&&(e.g||['save','post','miss','fk','pen'].includes(e.k)||(e.k==='corner'&&e.res!=='clear'))).length;
@@ -2814,13 +2815,13 @@ function drawMpCtl(now){const o=ON.live,el=$('mpctl');if(!o||!el)return;const L=
     <section class="ord"><h2>All team instructions</h2><div class="txp">${TXK.map(([k,lab,opts,off])=>`<div class="tr" role="group" aria-label="${lab}"><span>${lab}</span><div class="sg">${opts.map((x,i)=>`<button type="button" data-mk="${k}" data-mv="${i+off}" aria-pressed="${c[k]===i+off}" ${late?'disabled':''}>${x}</button>`).join('')}</div></div>`).join('')}</div></section>`,'.bn')}
 // every order goes to the server at once. Taps made while one is on its way go together right after it
 const order=o=>{const L=ON.live;if(!L||!live||lateFor(L,live))return;const q=ON.q=ON.q||{};if(o.tx)q.tx={...ordersOf(L),...o.tx};if(o.f!=null)q.f=o.f;if(o.pi)q.pi={...q.pi,...o.pi};if(o.sw)q.sw=[...(q.sw||[]),...o.sw];if(o.sub)(q.subs=q.subs||[]).push(o.sub);if(!ON.busy)sendOrders()};
-const sendOrders=async()=>{const o=ON.live,q=ON.q;ON.q=null;if(!o||!q)return;ON.busy=true;ON.sentTx=q.tx||null;ON.mpMsg='Sending…';drawMpCtl();let j=null;
+const sendOrders=async()=>{const o=ON.live,q=ON.q;ON.q=null;if(!o||!q)return;ON.busy=true;ON.sentTx=q.tx||null;ON.mpAt=null;ON.mpMsg='Sending…';drawMpCtl();let j=null;
   const {subs,...x}=q,bodies=[...(Object.keys(x).length?[{kind:'tx',entry:x.tx||ordersOf(o),...(x.f!=null?{f:x.f}:{}),...(x.pi?{pi:x.pi}:{}),...(x.sw?{sw:x.sw}:{})}]:[]),...(subs||[]).map(entry=>({kind:'sub',entry}))];
   for(const b of bodies){const t0=Date.now();j=await lapi('change',{match:o.id,...b});if(!j.ok)break;syncClock(j.now,t0,Date.now());applyState(j)}
   ON.busy=false;ON.sentTx=null;const mt=ON.live&&ON.live.mt,a=mt&&(bodies.some(b=>b.kind==='tx')?mt.tl:mt.subs)[o.side],e=a&&a[a.length-1];
-  ON.mpMsg=j.ok?(e?bodies.some(b=>b.kind==='tx')?`Your players follow it from ${e[0]}'.`:`The substitution is made at ${e[0]}'.`:'Done.'):j.error||'That did not work';if(ON.q)sendOrders();else drawMpCtl()};
+  ON.mpAt=j.ok&&e?e[0]:null;ON.mpMsg=j.ok?(e?bodies.some(b=>b.kind==='tx')?`Your players follow it from ${e[0]}'.`:`The substitution is made at ${e[0]}'.`:'Done.'):j.error||'That did not work';if(ON.q)sendOrders();else drawMpCtl()};
 document.addEventListener('click',e=>{const b=e.target.closest('#shout button,#mpctl button'),o=ON.live;if(!b||!o||!live)return;const d=b.dataset,P=o.side?o.PB:o.PA,at=()=>stateAt(P,live.r,o.side,Math.floor(nowMin(live))+1).xi[ON.sel],pi=(k,v)=>{const p=at();if(!p)return;const x={d:p.d||0,sh:p.sh||0,tk:p.tk||0,ri:p.ri||0,[k]:v};order({pi:{[p.pid]:[x.d,x.sh,x.tk,x.ri]}})};
-  if('sho' in d)b.closest('.cvw').classList.toggle('sh');
+  if('sho' in d){b.closest('.cvw').classList.toggle('sh');FS.fit()}
   else if(d.shout){const [,k]=SHOUT[+d.shout],on=b.getAttribute('aria-pressed')==='true';order({tx:Object.fromEntries(Object.entries(k).map(([a,v])=>[a,on?0:v]))})}
   else if(d.mk)order({tx:{[d.mk]:+d.mv}});
   else if(d.man){const i=+d.man;   // place 0 is the goal: a goalkeeper changes places with nobody

@@ -23,7 +23,7 @@
 .fsb{position:absolute;right:2px;bottom:2px;z-index:3;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:#fff;filter:drop-shadow(0 0 3px rgba(4,8,16,.9))}
 .fsb .mi{width:22px;height:22px;stroke-width:2.2}
 .fsb:focus-visible{outline-color:#fff;outline-offset:-6px}
-.cvw.fs{position:fixed;inset:0;z-index:9999;margin:0;background:#000}
+.cvw.fs{position:fixed;inset:0;z-index:9999;display:block;margin:0;padding:0;background:#000}.cvw.fs::before{content:none}.cvw.fs.scn .sho{visibility:hidden}
 .cvw.fs .cv{width:100%;height:100%;aspect-ratio:auto}
 .cvw.fs.rot{inset:auto;left:0;top:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:rotate(90deg) translateY(-100%);transform-origin:0 0}
 .cvw.fs .fsb{right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom))}
@@ -106,7 +106,7 @@
 .sho-r button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}.sho-r button[aria-pressed=true] small{color:inherit}
 .sho-r button:active{transform:translateY(1px)}.sho-r button:disabled{opacity:.5}
 .sho-m{margin:2px 0 8px;color:var(--mute);font-size:14px;line-height:1.35}
-.cvw.fs .sho{position:absolute;z-index:4;inset:auto 0 0;padding:0 60px max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));pointer-events:none}.cvw.fs .sho>*{pointer-events:auto}
+.cvw.fs .sho{position:absolute;z-index:4;inset:auto 0 0;padding:0 calc(54px + max(6px,env(safe-area-inset-right))) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));pointer-events:none}.cvw.fs .sho>*{pointer-events:auto}
 .cvw.fs .sho-t{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:#fff;filter:drop-shadow(0 0 3px rgba(4,8,16,.9))}.sho-t .mi{width:24px;height:24px}
 .cvw.fs:not(.sh) :is(.sho-r,.sho-m){display:none}.cvw.fs .sho-r{margin:0;padding-inline:6px}.cvw.fs .sho-r button{box-shadow:0 2px 10px rgba(4,8,16,.5)}.cvw.fs .sho-m{margin:0 6px;color:#fff;text-shadow:0 1px 3px #000}
 
