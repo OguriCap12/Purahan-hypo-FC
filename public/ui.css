@@ -626,6 +626,11 @@ body.mpmode .legal,body:not([data-v=home]) .intro{display:none}
 @media (min-width:900px){.au{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:0 28px}.au>*{grid-column:2}.au-hall{grid-column:1;grid-row:1/40;height:calc(100vh - 170px);margin-inline:0}.au-clk{margin-inline:0}}
 @media (prefers-reduced-motion:reduce){.au-sold{animation:none}}
 
+.au-xi{position:relative;height:0;padding-bottom:min(118%,560px);margin:8px 0;border-radius:4px;background:#1d5a34;overflow:hidden}.au-xi svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.34);stroke-width:.5}
+.au-xi ul{position:absolute;inset:0;margin:0;padding:0;list-style:none}.au-xi li{position:absolute;width:72px;margin:0;transform:translate(-50%,-50%);color:#fff;text-align:center}
+.au-xi b{display:grid;place-items:center;width:36px;height:36px;margin:0 auto 2px;border:2px solid #fff;border-radius:50%;background:var(--k);color:var(--kt);font:800 18px/1 var(--num)}.au-xi b.g90{border-color:#ffd23f}.au-xi li.no b{border-style:dashed;background:none;color:#fff}
+.au-xi span{display:block;overflow:hidden;font:700 13px/1.15 var(--txt);text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}.au-xi small{display:block;font-size:11px;line-height:1.1;text-shadow:0 1px 2px #000}
+
 /* ---------- after a match: big moments, ratings, clips ---------- */
 .am{margin-top:26px}.am>h2{margin-bottom:12px}.am .pbtn.wide{margin-bottom:6px}
 .am-l li{border-top:1px solid var(--line)}.am-l li:first-child{border-top:0}
@@ -646,3 +651,7 @@ body.mpmode .legal,body:not([data-v=home]) .intro{display:none}
 .hlv-p{display:flex;align-items:center;gap:8px;width:min(100%,560px);min-height:78px;padding:8px var(--gut) calc(12px + var(--safe))}.hlv-p .pbtn{min-width:52px;border-color:#3a4860;color:var(--st-ink)}.hlv-p .pbtn.pri{flex:1;border-color:var(--acc);color:var(--on-acc)}.hlv-p .pbtn.big{min-height:54px;padding:0 14px}.hlv-p .pbtn:disabled{opacity:.4}
 .hlv-w{flex:1;font-size:14px;line-height:1.35}.hlv-r{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 @media (max-width:899px) and (orientation:landscape){.hlv[open]{grid-template:1fr auto auto/auto 1fr;align-items:center}.hlv-b{grid-row:1/4;width:calc(100dvh*.5625)}.hlv-t{align-self:end}}
+
+/* ---------- saved matches ---------- */
+.fav{margin:0 0 16px}.fav .ic{fill:none;stroke:currentColor}.fav[aria-pressed=true] .ic{fill:currentColor}
+.fav-l{margin:0;padding:0;list-style:none}.fav-l li{border-top:1px solid var(--line)}.fav-l button{display:flex;align-items:center;gap:8px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;text-align:left}.fav-l b{font:800 20px/1 var(--num);white-space:nowrap}.fav-l span:not(.badge){flex:1;min-width:0;font-size:15px}.fav-l small{display:block;color:var(--mute);font-size:13px}

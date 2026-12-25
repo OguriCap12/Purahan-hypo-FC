@@ -48,12 +48,12 @@ export default async function handler(req, res) {
         if (token) await rpc('acct_logout', { token });
         clearSession(res);
         return res.status(200).json({ ok: true });
-      case 'data':   // the account's Hypo League (tournament stats, fixtures, results): read, or save a new copy
+      case 'data':   // the account's Hypo League (tournament stats, fixtures, results) or its saved matches: read, or save a new copy
         if (!token) return res.status(200).json({ ok: false, error: 'Log in first' });
-        if (b.key !== 'tour') return res.status(400).json({ ok: false, error: 'Bad request' });
+        if (b.key !== 'tour' && b.key !== 'fav') return res.status(400).json({ ok: false, error: 'Bad request' });
         if (b.data !== undefined && (!b.data || typeof b.data !== 'object' || Array.isArray(b.data) || JSON.stringify(b.data).length > 240000))
           return res.status(200).json({ ok: false, error: 'Too large' });
-        return reply(await rpc('acct_data', { token, key: 'tour', ...(b.data !== undefined ? { data: b.data } : {}) }));
+        return reply(await rpc('acct_data', { token, key: b.key, ...(b.data !== undefined ? { data: b.data } : {}) }));
       case 'admin':
         if (!token) return res.status(200).json({ ok: false, error: 'Log in first' });
         return reply(await rpc('acct_admin', { token, op: b.op, account: typeof b.account === 'string' ? b.account : undefined, club: typeof b.club === 'string' ? b.club : undefined }));

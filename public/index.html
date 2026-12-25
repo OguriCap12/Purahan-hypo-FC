@@ -16,7 +16,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css?v=20de470b45"><link rel="stylesheet" href="match.css?v=20de470b45"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css?v=03992a87d6"><link rel="stylesheet" href="match.css?v=03992a87d6"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
 <symbol id="i-ord" viewBox="0 0 24 24"><path d="M4 6.500h7M16 6.500h4M4 12h2.500M11.500 12H20M4 17.500h9M18 17.500h2"/><circle cx="13.500" cy="6.500" r="2.300"/><circle cx="9" cy="12" r="2.300"/><circle cx="15.500" cy="17.500" r="2.300"/></symbol>
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M5 21V3M5 4l11 3.500L5 11.500"/><path d="M14 21a7 7 0 0 1 7-7"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2 18.500 12 8 18.800z" fill="currentColor"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900L6.700 20l1.100-6L3.400 9.800l6-.8z"/></symbol>
 <symbol id="i-again" viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4.500v4h4"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -162,7 +163,7 @@
 </div>
 </div>
 
-<script src="tv.js?v=20de470b45"></script>
+<script src="tv.js?v=03992a87d6"></script>
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
@@ -586,8 +587,22 @@ const strength=xi=>{
 // players for the auction only: no club has them. Same form as in a club's list:
 // ['Name', overall, 'POS', [pace, shooting, passing, dribbling, defending, physical], 'Right' or 'Left', weak foot 1-5, skill moves 1-5],
 // a goalkeeper's six are [diving, handling, kicking, reflexes, speed, positioning]; alt: other positions somebody can play
-const ONLY={id:'only',name:'Auction only',alt:{SJ:'CM CF'},players:[
-['SJ',95,'CAM',[87,92,96,96,52,73],'Right',5,5]]};
+const ONLY={id:'only',name:'Auction only',alt:{SJ:'CM CF RW',Ginishka:'RWB RM','Avika Bansal':'RWB CB','Hana Umar':'LWB LM',Priyanshi:'LWB CB',Lipika:'CDM',Babli:'CM CB',Priyanka:'ST CAM',Bhums:'LM RW'},players:[
+['SJ',95,'CAM',[87,92,96,96,52,73],'Right',5,5],
+['Priyanka',90,'CF',[89,91,85,91,44,77],'Right',4,4],
+['Ginishka',89,'RB',[91,62,82,84,87,83],'Right',3,3],
+['Trisha',88,'GK',[88,85,79,89,56,86],'Right',3,1],
+['Hana Umar',88,'LB',[90,60,83,83,86,80],'Left',3,3],
+['Lipika',87,'CB',[78,50,74,70,88,88],'Right',3,2],
+['Avika Bansal',86,'RB',[87,58,79,81,85,80],'Right',3,3],
+['Babli',86,'CDM',[74,68,84,79,86,85],'Right',3,3],
+['Harshita',85,'GK',[85,81,76,86,54,83],'Right',3,1],
+['Priyanshi',85,'LB',[86,56,80,80,83,78],'Left',3,3],
+['Bhums',85,'LW',[92,78,78,87,41,64],'Right',3,4]]};
+// more places somebody can play without losing anything, the same in every club: on top of what the club's own list (alt) says. Not for keepers
+const ALSO={Raphinha:'RW ST CF',Lamine:'LW CAM','Mbappé':'LW RW CF',Haaland:'CF',Doku:'RW LM',Semenyo:'LW ST',Cherki:'RW CM',Diomande:'RW LW LM',Valverde:'CDM RM RB',Rodri:'CM CB',Pedri:'CAM CDM','Fermín':'CAM LW',Anderson:'CM',Bouaddi:'CDM',Khusanov:'RB','Cubarsí':'CDM',
+  Sophs:'LW CAM',Sunya:'CF LW',Nyons:'CF CAM',Naryani:'CF RW',Inju:'RW',Manya:'RW',Kashvi:'CAM',Anushka:'LB',Somz:'RB CDM',Anshi:'LB',Yamz:'CB RB CDM',Keva:'RB',Khanak:'RB','Aadya A.':'CF LW',Daksh:'CF RW'};
+for(const t of TEAMS){const o={...t.alt};for(const p of t.players)if(ALSO[p[0]]&&p[2]!=='GK')o[p[0]]=[...new Set(`${o[p[0]]||''} ${ALSO[p[0]]}`.split(' '))].filter(q=>q&&q!==p[2]).join(' ');t.alt=o}
 const homeOf=id=>id==='only'?ONLY:TEAMS.find(t=>t.id===id);
 // the best eleven of any squad for formation f (places in the squad's list, slot by slot) and what they are worth there: start with whoever fits
 // a place best, then change two places, or one with the bench, as long as that helps
@@ -595,7 +610,7 @@ const bestXI=(t,f)=>{const pl=t.players,sl=F[f].slots.map(x=>x.p),own=pl.map(p=>
   for(const s of [...sl.keys()].sort((a,b)=>(sl[b]==='GK')-(sl[a]==='GK'))){const i=[...free].sort((a,b)=>V[b][s]-V[a][s])[0];xi[s]=i;free.delete(i)}
   for(let go=1;go;){go=0;for(let a=0;a<11;a++){for(let b=a+1;b<11;b++)if(V[xi[b]][a]+V[xi[a]][b]>V[xi[a]][a]+V[xi[b]][b]){[xi[a],xi[b]]=[xi[b],xi[a]];go=1}for(const i of [...free])if(V[i][a]>V[xi[a]][a]){free.add(xi[a]);free.delete(i);xi[a]=i;go=1}}}
   return {xi,sum:xi.reduce((s,i,k)=>s+V[i][k],0)}};
-const bestSetup=t=>{const q=F.map((x,f)=>x.slots[0].p==='GK'?{f,...bestXI(t,f)}:null).filter(Boolean).sort((a,b)=>b.sum-a.sum||a.f-b.f)[0];return {t:0,f:q.f,xi:q.xi,bench:[...t.players.keys()].filter(i=>!q.xi.includes(i))}};
+const bestSetup=t=>{const q=F.map((x,f)=>x.slots[0].p==='GK'?{f,...bestXI(t,f)}:null).filter(Boolean),top=Math.max(...q.map(x=>x.sum)),w=x=>{const p=profileOf(t,{t:0,f:x.f,xi:x.xi,e:2});return p.att+p.def},b=q.filter(x=>x.sum===top).map(x=>({...x,w:w(x)})).sort((a,b)=>b.w-a.w||a.f-b.f)[0];return {t:0,f:b.f,xi:b.xi,bench:[...t.players.keys()].filter(i=>!b.xi.includes(i))}};
 // a club with the players it bought in an auction: sq is a list of [club, place in that club's list]
 const squadTeam=(t,sq)=>{if(!Array.isArray(sq)||!sq.length)return t;const alt={},players=[];for(const [c,i] of sq){const h=homeOf(c),p=h&&h.players[i];if(!p)continue;players.push(p);if((h.alt||{})[p[0]])alt[p[0]]=h.alt[p[0]]}
   return {...t,players,alt,cap:(players.filter(p=>p[2]!=='GK').sort((a,b)=>b[1]-a[1])[0]||players[0]||[''])[0]}};
@@ -868,8 +883,8 @@ const AUC={ROLES:['GK','DEF','MID','ATT'],P:null,
   // everybody once: who is in several clubs comes with the best version, whole as it is
   pool(){if(AUC.P)return AUC.P;const M=new Map();for(const t of [...TEAMS,ONLY])t.players.forEach((p,i)=>{const o=M.get(p[0]),q={c:t.id,i,p,also:[]};if(!o)M.set(p[0],q);else if(p[1]>o.p[1]){q.also=[...o.also,o.c];M.set(p[0],q)}else o.also.push(t.id)});return AUC.P=[...M.values()]},
   man:l=>homeOf(l[0]).players[l[1]],role:l=>ROLE(AUC.man(l)[2]),
-  // how many players each of n managers buys: 11 to 16, and about a tenth of all outfield players stays free. 0: too many managers for the players there are
-  size(n,fast){const P=AUC.pool(),g=P.filter(x=>x.p[2]==='GK').length,s=Math.min(16,Math.floor(.9*(P.length-g)/n)+1);return n<2||g<n||s<11?0:fast?11:s},
+  // how many players each of n managers buys: 11 to 16, and at least 7% of all outfield players stay free. 0: too many managers for the players there are
+  size(n,fast){const P=AUC.pool(),g=P.filter(x=>x.p[2]==='GK').length,s=Math.min(16,Math.floor(.93*(P.length-g)/n)+1);return n<2||g<n||s<11?0:fast?11:s},
   most(){let n=2;while(AUC.size(n+1))n++;return n},
   open(cl,o,seed,now){const n=AUC.size(cl.length,o.fast);if(!n)return null;const m=cl.length,tok=o.tok||100,R=mulberry32(seed),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
     const P=AUC.pool().slice().sort((a,b)=>b.p[1]-a.p[1]||(a.p[0]<b.p[0]?-1:1)),N={GK:0,DEF:0,MID:0,ATT:0},out=P.filter(x=>x.p[2]!=='GK'),top=new Set(out.slice(0,Math.round(out.length*.1))),S={GK:[],TOP:[],DEF:[],MID:[],ATT:[]};
@@ -1621,7 +1636,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=090722139a';
+CINE.url='./cine/cine.js?v=c7bf9ec3c0';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;SPEED.t0=performance.now();SPEED.who();
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -1698,7 +1713,7 @@ addEventListener('pagehide',()=>SPEED.send());
   document.querySelector('#mc .score').addEventListener('pointerdown',tap);$('cv').parentNode.addEventListener('pointerdown',tap)}
 // ----- recordings from real stadiums and two invented commentators (sound.js); they arrive in the background after the first tap -----
 const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.level,unlock:AUD.unlock},want:false,
-  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=20de470b45').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
+  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=03992a87d6').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
   hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/^(.+) takes on /.exec(t))D.ev('take',m[1]);else if(/through ball|into space for/.test(t))D.ev('thru');else if(/hits it long/.test(t))D.ev('long');else if(/ crosses /.test(t))D.ev('cross');else if(/slides in/.test(t))D.ev('slide');else if(/offside/i.test(t))D.ev('off');else if(/throw-in|throws it/i.test(t))D.ev('throwin');else if(/goal kick/i.test(t))D.ev('goalkick');else if(m=/passes to (.+)$|(?:finds|plays it to) (.+)$/.exec(t)){const n=m[1]||m[2];D.ev(live&&live.T2&&live.T2.some(X=>X[0]&&X[0].p.name===n)?'back0':'pass',n)}else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
@@ -1715,7 +1730,7 @@ const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],
   SKIN_OF={Nyons:'#dcab86',Veshali:'#e0b08c',Inju:'#6a4229',Ojasvi:'#e4ba96',Shambhuvi:'#694129',Nishta:'#5f3c28',Ananya:'#6b432a',Tanz:'#62402a',Battu:'#5d3a26',Khanak:'#674029',
     Haaland:'#f0c9a9',Doku:'#5a3a28',Cherki:'#c38f6b',Semenyo:'#5c3a29',Donnarumma:'#e6bb98',Khusanov:'#e2b998',Anderson:'#eec6a7',Bouaddi:'#c4926e',
     'Mbappé':'#8a5a3e',Valverde:'#dcad89',Diomande:'#5b3a2a',Pedri:'#dfb491',Rodri:'#e9c3a3','Fermín':'#dbac88',Raphinha:'#b07a55',Lamine:'#a06a48','Cubarsí':'#ecc5a5','Joan García':'#e6bd9b',
-    Prachi:'#e8c3a0',Namz:'#e3b38f',Maneesh:'#e6bb98',Saransh:'#e2b591',Nevil:'#5e3b27',Naryani:'#e8c3a0',Manya:'#e6bd9b',Tanvi:'#e9c4a2',Nanu:'#e2b591',Aarna:'#e8c09c',Nidikha:'#e6bb98',Advik:'#e3b38f',Samz:'#e8c3a0',Anshi:'#e6bd9b',SJ:'#efcdb2'},
+    Prachi:'#e8c3a0',Namz:'#e3b38f',Maneesh:'#e6bb98',Saransh:'#e2b591',Nevil:'#5e3b27',Naryani:'#e8c3a0',Manya:'#e6bd9b',Tanvi:'#e9c4a2',Nanu:'#e2b591',Aarna:'#e8c09c',Nidikha:'#e6bb98',Advik:'#e3b38f',Samz:'#e8c3a0',Anshi:'#e6bd9b',SJ:'#efcdb2',Harshita:'#ecc7a9','Avika Bansal':'#efcfb5',Priyanshi:'#eac4a6','Hana Umar':'#7d4f35',Babli:'#74482f',Ginishka:'#4e2f20',Lipika:'#553423',Trisha:'#4a2c1e',Bhums:'#583726',Priyanka:'#50311f'},
   skinOf=n=>SKIN_OF[n]||SKINS[hashN(n||'')%SKINS.length];
 const hashN=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
 const MALE=new Set();for(const t of TEAMS){for(const n of t.male||[])MALE.add(n);if(t.mgrMale&&t.mgr)MALE.add(t.mgr)}const isMale=n=>MALE.has(n);const pron=n=>isMale(n)?'he':'she';
@@ -2272,6 +2287,11 @@ const auVoice=(d,o)=>{if(!o||o.ver===d.ver)return;const club=k=>'n.'+shortClub(c
   if(d.ph==='bid'&&o.w>=0&&d.w!==o.w&&d.cl[o.w]===meId()&&d.i===o.i){snack(`${nmS(d.cl[d.w])} bids ${d.p}. You are outbid.`);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}
   if(d.ph==='sold'&&o.ph!=='sold'&&d.cl[d.w]===meId())snack(`${AUC.man(d.lots[d.i])[0]} is yours for ${d.p}.`)};
 const auPos=(q,cls='')=>`<span class="p ${cls}">${q}</span>`;
+// the strongest eleven of what somebody has bought so far: the same rule that picks the line-up after the auction. Places nobody fills yet stay empty
+const auXI=(d,k)=>{const sq=AUC.got(d,k).map(x=>d.lots[x[0]].slice(0,2)),t=squadTeam(tOf(d.cl[k]),sq),n=t.players.length;if(!n||!sq.length)return null;const pl=t.players.slice();if(!pl.some(p=>p[2]==='GK'))pl.push(['',75,'GK',[1,1,1,1,1,1]]);if(n<11||pl.length>n)while(pl.length<11+n)pl.push(['',40,'CM',[1,1,1,1,1,1]]);
+  const q=bestSetup({...t,players:pl}),S=F[q.f].slots.map((s,i)=>{const p=pl[q.xi[i]];return p[0]&&(p[2]==='GK')===(s.p==='GK')?{s,p,e:Math.max(40,p[1]-dropP([p[2],...((t.alt||{})[p[0]]||'').split(' ').filter(Boolean)],s.p))}:{s}}),on=S.filter(x=>x.p);return {f:F[q.f].n,S,on:on.length,ovr:Math.round(on.reduce((a,x)=>a+x.e,0)/on.length),rest:t.players.filter(p=>!on.some(x=>x.p===p))}};
+const auPitch=(d,k)=>{const x=auXI(d,k);if(!x)return '<p class="none">Nobody yet. The first players bought appear here.</p>';
+  return `<p class="sub">${x.f}, ${x.on<11?`${x.on} of 11 places filled, `:''}average rating ${x.ovr}</p><div class="au-xi" style="--k:${escA(kitOf(d.cl[k]))};--kt:${tintOf(d.cl[k]).on}"><svg viewBox="0 0 68 86" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h66v84H1zM1 43h66M21 1v9h26V1M21 85v-9h26v9M26 43a8 8 0 0 0 16 0 8 8 0 0 0-16 0"/></svg><ul>${x.S.map(({s,p,e})=>`<li style="left:${(8+s.x*.84).toFixed(1)}%;top:${(s.p==='GK'?92:4+s.y*.87).toFixed(1)}%" class="${p?'':'no'}"><b class="${p?top90(e):''}">${p?e:'–'}</b><span>${p?escA(p[0]):'Empty'}</span><small>${s.p}</small></li>`).join('')}</ul></div>${x.rest.length?`<p class="sub">On the bench: ${x.rest.map(p=>`${escA(p[0])} ${p[1]}`).join(', ')}</p>`:''}`};
 const auSquad=(d,k)=>{const L=AUC.got(d,k).map(x=>({x,m:auMan(d,x[0])})),H=AUC.have(d,k);return `<p class="sub">${H.n} of ${d.n} players, ${d.t[k]} tokens left${H.n?`, average rating ${Math.round(L.reduce((s,q)=>s+q.m.ovr,0)/H.n)}`:''}</p>${AUC.ROLES.map(r=>{const q=L.filter(z=>AUC.role(z.m.l)===r).sort((a,b)=>b.m.ovr-a.m.ovr),need=Math.max(0,d.min[r]-q.length);return `<h4>${SETN[r]}${need?` <small>${need} more needed</small>`:''}</h4>${q.length?`<ul class="au-l">${q.map(z=>`<li>${auPos(z.m.pos)}<span class="n">${escA(z.m.full)}</span><b class="${top90(z.m.ovr)}">${z.m.ovr}</b><small>${z.x[3]?'given, ':''}${z.x[2]}</small></li>`).join('')}</ul>`:'<p class="none">Nobody yet</p>'}`}).join('')}`};
 function drawAuction(box,conn){
   const l=LBY(),d=auD(),me=d.cl.indexOf(meId()),host=l.host===meId(),fresh=!box.firstChild;
@@ -2286,7 +2306,7 @@ function drawAuction(box,conn){
   put($('au-pr'),d.ph==='done'?`<b>Line-ups open in ${cdOf(d.end)}</b>`:d.ph==='hello'?`<b>The auction starts in ${cdOf(d.end)}</b><small>${d.tok} tokens each, ${d.n} players for every squad</small>`:d.ph==='set'?`<b>Next: ${set}</b>`:!m?'':W?`<span class="au-w">${smb(W)}<span><small>${d.ph==='sold'?'Sold to':'Highest bid'}</small><b>${W===meId()?'You':nmS(W)}</b></span></span><strong>${d.p}</strong>`:d.ph==='unsold'?`<b>${d.rd>1?'No bids':'No bids. Back again at the end'}</b>`:`<span><small>Nobody has bid yet</small><b>From ${AUC.first(d)}</b></span>`);
   put($('au-card'),!m||d.ph==='set'?'':`<div class="au-card"><div class="au-f">${auPos(m.pos)}${m.alt.map(a=>auPos(a,'alt')).join('')}<span>${m.p[4]} foot</span><span>Weak foot ${m.p[5]}</span><span>Skills ${m.p[6]}</span></div><div class="au-st">${m.p[3].map((v,i)=>`<div class="${cls(v)}"><span>${m.lab[i]}</span><b class="${top90(v)}">${v}</b><i><s style="transform:scaleX(${v/99})"></s></i></div>`).join('')}</div>${best?`<p class="sub">Your best ${SETN[AUC.role(m.l)].toLowerCase().replace(/s$/,'')} now: ${escA(best.n)}, ${best.ovr}</p>`:''}</div>`);
   put($('au-riv'),d.cl.map((c,k)=>{const H=AUC.have(d,k),mm=mOf(c),aw=d.aw.includes(k);return `<button type="button" data-ausq="${k}" class="${k===d.w&&d.ph==='bid'?'lead':''}${d.out.includes(k)&&d.ph==='bid'?' out':''}" aria-pressed="${AUV.tab===k}" style="--k:${escA(kitOf(c))}">${smb(c)}<span>${c===meId()?'You':nmS(c)}<small>${aw?(mm&&mm.ai?'Computer':'Away, computer bids'):d.out.includes(k)&&d.ph==='bid'?'Out':`${H.n}/${d.n}${H.GK?'':', no keeper'}`}</small></span><b>${d.t[k]}</b></button>`}).join(''));
-  put($('au-sq'),`<h2>${d.cl[AUV.tab]===meId()?'Your squad':escA(clubName(d.cl[AUV.tab]))}</h2>${auSquad(d,AUV.tab)}`);
+  put($('au-sq'),`<h2>${d.cl[AUV.tab]===meId()?'Your squad':escA(clubName(d.cl[AUV.tab]))}</h2><div class="lgv" role="tablist"><button type="button" role="tab" data-auv="" aria-selected="${!AUV.xi}">All players</button><button type="button" role="tab" data-auv="1" aria-selected="${!!AUV.xi}">Strongest 11</button></div>${AUV.xi?auPitch(d,AUV.tab):auSquad(d,AUV.tab)}`);
   const nx=d.ph==='done'?[]:d.ord.slice(d.j+1),last=d.r.filter(x=>x[1]>=0).slice(-6).reverse(),row=(x,e)=>{const q=auMan(d,x);return `<li>${auPos(q.pos)}<span class="n">${escA(q.full)}</span><b class="${top90(q.ovr)}">${q.ovr}</b>${e}</li>`};
   put($('au-nx'),`${nx.length?`<h2>Up next</h2><ul class="au-l">${nx.slice(0,6).map(x=>row(x,'<small></small>')).join('')}</ul>${nx.length>6?`<details class="fold"><summary><b>All ${nx.length} to come</b></summary><ul class="au-l">${nx.slice(6).map(x=>row(x,'<small></small>')).join('')}</ul></details>`:''}`:''}${last.length?`<h2>Last sold</h2><ul class="au-l">${last.map(x=>row(x[0],`<small>${nmS(d.cl[x[1]])} ${x[2]}</small>`)).join('')}</ul>`:''}<p class="sub">Tokens are play money. They have no real value and end with this auction.</p>`);
   put($('au-end'),`${host&&d.ph!=='done'?`<button type="button" class="pbtn sm" data-au="${d.pau!=null?'resume':'pause'}">${d.pau!=null?'Go on':'Pause'}</button>`:''}<button type="button" class="pbtn sm ghost" id="pl-leave">Leave</button>`);
@@ -2299,21 +2319,21 @@ function auBid(d,me){const b=$('au-bid'),x=d.i>=0?AUC.next(d):0;b.hidden=me<0||d
 const auMax=(d,x,cap,dis)=>d.mine?`<p class="au-why sm">Your secret maximum: ${d.mine}. It bids for you, one step at a time.</p>`:cap>=x?`<form class="au-m" id="au-m"><label for="au-max">Secret maximum</label><input id="au-max" class="inp" type="number" inputmode="numeric" min="${x}" max="${cap}" placeholder="${x}–${cap}"><button class="pbtn sm"${dis}>Set</button></form>`:'';
 // after the matches: who was worth the tokens (match ratings of this competition)
 const aucReport=()=>{const d=auD(),S=HIST.st,l=LBY();if(!d||!d.sq)return '';const B=d.r.filter(x=>x[1]>=0).map(x=>({m:auMan(d,x[0]),c:d.cl[x[1]],p:x[2],q:S&&HIST.key.split(':')[0]===l.id?S.P.find(z=>z.n===auMan(d,x[0]).n&&z.t===d.cl[x[1]]):null})),P=B.slice().sort((a,b)=>b.p-a.p),R=B.filter(b=>b.q&&b.q.ok),mid=P[P.length>>1].p,good=R.filter(b=>b.p<=mid).sort((a,b)=>b.q.avg-a.q.avg||a.p-b.p)[0],bad=R.filter(b=>P.slice(0,Math.max(5,d.cl.length*2)).includes(b)).sort((a,b)=>a.q.avg-b.q.avg)[0],li=(t,b)=>b?`<li><span class="n"><small>${t}</small>${escA(b.m.full)}<small>${nmS(b.c)}${b.q&&b.q.rn?`, average rating ${b.q.avg.toFixed(2)}`:''}</small></span><b>${b.p}</b></li>`:'';
-  return `<ul class="au-l rep">${li('Dearest player',P[0])}${li('Best buy',good)}${li('Worst buy',bad)}</ul>${d.cl.map((c,k)=>`<details class="fold"><summary><b>${escA(clubName(c))}</b></summary>${auSquad(d,k)}</details>`).join('')}`};
+  return `<ul class="au-l rep">${li('Dearest player',P[0])}${li('Best buy',good)}${li('Worst buy',bad)}</ul>${d.cl.map((c,k)=>`<details class="fold"><summary><b>${escA(clubName(c))}</b></summary><h4>Strongest 11</h4>${auPitch(d,k)}${auSquad(d,k)}</details>`).join('')}`};
 // ---- after a match: its big moments to watch again and to send as a clip, the best player, everybody's rating. All of it is worked out
 // again from the stored match, so every phone shows the same
 const AM={raw:null,key:'',by:new Map(),m:new Map(),sd:0};
 // the moments worth a second look, with the cutscenes they had: its [[place in the match, cutscene]], a and b the score before and after
 const momentsOf=r=>{const by={},g=[0,0],M=[];cutPlan(r,{msMin:2000,htMs:0}).forEach((p,k)=>p.items.forEach((it,i)=>{if(it.ei!=null&&!['foul','sub','knock','stretcher','drama'].includes(it.type))(by[it.ei]=by[it.ei]||[]).push([k+':'+i,it])}));
   r.ev.forEach((e,ei)=>{const a=g.slice();if(e.g)g[e.side]++;if(by[ei]&&(e.g||e.k==='red'||e.two||e.k==='pen'||e.k==='post'||e.ct==='bike'))M.push({e,its:by[ei],a,b:g.slice()})});return M};
-const amOf=(id,PA,PB,r,fmt)=>{const o={id,PA,PB,r,fmt,M:momentsOf(r),...ratePlayers([PA,PB],r)};AM.m.set(id,o);return o};
+const amOf=(id,PA,PB,r,fmt,mt)=>{const o={id,PA,PB,r,fmt,mt,M:momentsOf(r),...ratePlayers([PA,PB],r)};AM.m.set(id,o);return o};
 const amLoad=async f=>{const l=LBY(),id=[l.id,f.r,f.a,f.b].join('|');if(AM.by.has(id))return AM.by.get(id);const k=l.id+':'+doneLeague(l).length;
   if(AM.key!==k){const j=await lapi('history',{lobby:l.id});if(!j.ok)throw new Error(j.error);AM.raw=j.matches||[];AM.key=k}
   const mt=AM.raw.find(m=>m.round===f.r&&m.home===f.a&&m.away===f.b),A=mt&&tOf(mt.home),B=mt&&tOf(mt.away);if(!A||!B)return null;let o=null;
-  try{const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,{...mt,seed:+mt.seed}),q=mt.result||{};if(q.ga===r.ga&&q.gb===r.gb)o=amOf(id,PA,PB,r,l.format)}catch(e){console.warn('match again',e)}AM.by.set(id,o);return o};
+  try{const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,{...mt,seed:+mt.seed}),q=mt.result||{};if(q.ga===r.ga&&q.gb===r.gb)o=amOf(id,PA,PB,r,l.format,mt)}catch(e){console.warn('match again',e)}AM.by.set(id,o);return o};
 const amBits=q=>[q.g&&(q.g>1?q.g+' goals':'1 goal'),q.a&&(q.a>1?q.a+' assists':'1 assist'),q.sv&&(q.sv>1?q.sv+' saves':'1 save'),q.cs&&'no goal against',q.rc?'sent off':q.yc&&'yellow card',q.from>0?`on from ${q.from}'`:q.to!=null&&!q.rc&&q.min<90?`off at ${q.to}'`:''].filter(Boolean).join(', ');
 const amHTML=o=>{const T=[o.PA.t,o.PB.t],nos=T.map(shirtNos),p=o.potm,n=o.M.length;
-  return `${p?stage(p.t,p.n,nos[p.sd][p.n]||'',p.n,'Player of the match',`Rating ${p.rt.toFixed(1)}${amBits(p)?', '+amBits(p):''}`):''}
+  return `${favBtn(o)}${p?stage(p.t,p.n,nos[p.sd][p.n]||'',p.n,'Player of the match',`Rating ${p.rt.toFixed(1)}${amBits(p)?', '+amBits(p):''}`):''}
   <section class="am"><h2>Watch again</h2>${n?`${n>1?`<button type="button" class="pbtn big wide" data-hl="${escA(o.id)}|0|1">${ic('play')}${n===2?'Play both moments':`Play all ${n} moments`}</button>`:''}<ol class="am-l">${o.M.map((m,i)=>`<li><button type="button" data-hl="${escA(o.id)}|${i}"><b>${evMin(m.e)}</b><i class="s${m.e.side}">${TVG.icon(evIcon(m.e))}</i><span>${evText(m.e)}</span>${m.e.g?`<em>${m.b.join(' – ')}</em>`:''}${ic('play')}</button></li>`).join('')}</ol>`:'<p class="none">No goals, penalties or red cards in this match.</p>'}</section>
   <section class="am"><h2>Player ratings</h2><div class="lgv" role="tablist">${T.map((t,sd)=>`<button type="button" role="tab" data-ams="${escA(o.id)}|${sd}" aria-selected="${sd===AM.sd}">${escA(shortClub(t.name))}</button>`).join('')}</div>
   <ol class="lgl">${o.all.filter(q=>q.sd===AM.sd).sort((a,b)=>(b.rt||0)-(a.rt||0)).map(q=>`<li><span class="rk">${nos[q.sd][q.n]||''}</span>${smb(q.t)}<span class="lgn">${escA(q.n)}<small>${amBits(q)||'played the whole match'}</small></span>${q.rt!=null?rtB(q.rt,1):'<b class="none">–</b>'}</li>`).join('')}</ol><p class="lgnote">Everybody starts at 6.5. Goals, assists, saves and clean sheets add points; cards, fouls and goals against take them away.</p></section>`};
@@ -2322,6 +2342,27 @@ const amShow=(el,o)=>{el.dataset.am=o.id;put(el,amHTML(o));dress(el)};
 const amInto=(el,f)=>{const k=[LBY().id,f.r,f.a,f.b].join('|');if(el._am===k)return;el._am=k;el._h=null;el.innerHTML='<p class="none">Loading the match…</p>';
   amLoad(f).then(o=>{if(el._am!==k)return;if(o)amShow(el,o);else el.innerHTML='<p class="none">This match was played with older player ratings, so it cannot be shown again.</p>'}).catch(()=>{if(el._am===k){el._am='';el.innerHTML='<p class="none">The match could not be loaded. Trying again…</p>'}})};
 const amOpen=f=>{const d=$('after'),b=$('after-b');b.innerHTML=`${fix({id:f.a},{id:f.b},scoreOf(f),'sc')}<div id="after-m"></div>`;if(!d.open)d.showModal();d.scrollTop=0;amInto($('after-m'),f)};
+// ---- saved matches: every account keeps its own. A saved match holds both squads as they were, both setups, the seed and all changes, so it
+// can be watched again when the lobby is long gone or somebody's rating has changed
+const FAV={d:null,acct:null,busy:0,max:30},favOn=()=>!!CLOUD.acct,
+  favPull=async()=>{const me=CLOUD.acct,j=await aapi({action:'data',key:'fav'});if(!j.ok||me!==CLOUD.acct)return false;FAV.acct=me;FAV.d=j.data&&Array.isArray(j.data.m)?j.data.m:[];return true},
+  favList=()=>FAV.acct===CLOUD.acct&&FAV.d||[],favHas=id=>favList().some(x=>x.id===id),
+  favDay=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),
+  favBtn=o=>favOn()&&o.mt?`<button type="button" class="pbtn wide fav" data-fav="${escA(o.id)}" aria-pressed="${favHas(o.id)}">${ic('star')}<span>${favHas(o.id)?'Saved. Tap to remove':'Save this match'}</span></button>`:'';
+// the record of one match, small enough that thirty fit
+const favOf=o=>{const side=(P,s)=>{const {sq,...z}=s||{},t=P.t;return {s:z,p:t.players,alt:t.alt||{},cap:t.cap}},mt=o.mt,pens=o.fmt==='knockout'&&o.r.ga===o.r.gb?shootout(+mt.seed,o.r):null;
+  return {id:o.id,at:Date.now(),fmt:o.fmt,auc:mt.home_setup&&mt.home_setup.sq?1:0,a:mt.home,b:mt.away,ga:o.r.ga,gb:o.r.gb,pens,seed:mt.seed,tl:mt.tl,subs:mt.subs,A:side(o.PA,mt.home_setup),B:side(o.PB,mt.away_setup),g:o.r.ev.filter(e=>e.g).map(e=>[e.m,e.side,evText(e).replace(/<[^>]*>/g,'')])}};
+// the list is read again just before it is changed, so a second phone on the same account loses nothing
+const favSet=async(id,o)=>{if(FAV.busy)return;FAV.busy=1;try{if(!await favPull())return snack('Could not reach your saved matches. Try again.',1);const on=!favHas(id);let m=favList().filter(x=>x.id!==id);
+    if(on){if(!o)return;if(m.length>=FAV.max)return snack(`You have ${FAV.max} saved matches. Remove one first.`,1);m=[favOf(o),...m]}
+    const j=await aapi({action:'data',key:'fav',data:{m}});if(!j.ok)return snack(j.error||'That did not work. Try again.',1);FAV.d=m;snack(on?'Match saved. Find it under Play, Saved matches.':'Removed from your saved matches.')}
+  finally{FAV.busy=0;for(const b of document.querySelectorAll('[data-fav]')){const on=favHas(b.dataset.fav);b.setAttribute('aria-pressed',on);b.lastElementChild.textContent=on?'Saved. Tap to remove':'Save this match';const h=b.closest('[data-am]');if(h)h._h=null}drawFav()}};
+const favGame=x=>{if(AM.m.has(x.id))return AM.m.get(x.id);const t=(c,k)=>({...tOf(c),players:k.p,alt:k.alt,cap:k.cap});
+  try{const PA=profileOf(t(x.a,x.A),x.A.s),PB=profileOf(t(x.b,x.B),x.B.s),mt={home:x.a,away:x.b,seed:x.seed,tl:x.tl,subs:x.subs,home_setup:{...x.A.s,...(x.auc?{sq:1}:{})},away_setup:x.B.s},r=mpRun(PA,PB,{...mt,seed:+x.seed});if(r.ga===x.ga&&r.gb===x.gb)return amOf(x.id,PA,PB,r,x.fmt,mt)}catch(e){console.warn('saved match',e)}return null};
+const favOpen=id=>{const x=favList().find(q=>q.id===id);if(!x)return;const d=$('after'),b=$('after-b');b.innerHTML=`${fix({id:x.a},{id:x.b},scoreOf({ga:x.ga,gb:x.gb,...(x.pens?{pa:x.pens[0],pb:x.pens[1]}:{})}),'sc')}<p class="sub">${favWhat(x)}, saved ${favDay(x.at)}</p><div id="after-m"></div>`;if(!d.open)d.showModal();d.scrollTop=0;
+  setTimeout(()=>{const o=favGame(x),el=$('after-m');if(!el)return;if(o)amShow(el,o);else el.innerHTML=`${favBtn({id:x.id,mt:1})}<p class="none">The game has changed since this match, so its scenes cannot be played again. These were the goals:</p><ol class="am-l">${x.g.map(([m,,n])=>`<li><p><b>${m}'</b> ${escA(n)}</p></li>`).join('')}</ol>`},30)};
+const favWhat=x=>(x.auc?'Auction, ':'')+(x.fmt==='league'?'league match':x.fmt==='knockout'?'knockout match':'single match');
+const drawFav=()=>{const el=$('pl-fav');if(!el)return;const L=favList();put(el,!favOn()?'':`<details class="fold favs"${el.querySelector('details[open]')?' open':''}><summary><b>Saved matches</b><small>${FAV.acct===CLOUD.acct&&FAV.d?L.length||'None yet':''}</small></summary>${L.length?`<ul class="fav-l">${L.map(x=>`<li><button type="button" data-favopen="${escA(x.id)}">${smb(x.a)}<b>${x.ga} – ${x.gb}</b>${smb(x.b)}<span>${escA(shortClub(clubName(x.a)))} v ${escA(shortClub(clubName(x.b)))}<small>${favWhat(x)}, ${favDay(x.at)}</small></span>${ic('play')}</button></li>`).join('')}</ul>`:'<p class="none">Open a finished match and tap “Save this match”. It stays here even after the lobby is closed.</p>'}</details>`);if(favOn()&&FAV.acct!==CLOUD.acct&&!FAV.busy){FAV.busy=1;favPull().finally(()=>{FAV.busy=0;if(FAV.acct===CLOUD.acct)drawFav()})}};
 const amClose=()=>{const d=$('after');if(d.open)d.close()};
 // the player: the same cutscenes with the same people, upright on the whole screen. A clip is the same picture, recorded while it plays
 const HL={on:0,all:0,o:null,i:0,k:0,el:0,last:0,st:'',L:null,Q:[],raf:0,rec:null,file:null,caps:null,cx:null,W:0};
@@ -2365,6 +2406,7 @@ HL.draw=()=>{const M=HL.o.M,m=M[HL.i],n=M.length,rec=HL.st==='rec',file=HL.st===
     :`<button type="button" class="pbtn" data-hv="prev" aria-label="Moment before" ${HL.i?'':'disabled'}>${ic('left')}</button><button type="button" class="pbtn" data-hv="again" aria-label="Watch again">${ic('again')}</button><button type="button" class="pbtn" data-hv="next" aria-label="Next moment" ${HL.i<n-1?'':'disabled'}>${ic('right')}</button>${HL.can()?`<button type="button" class="pbtn pri big" data-hv="rec">Make a clip</button>`:''}`)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.after){const [r,a,c]=d.after.split('|'),l=LBY(),f=l&&l.fixtures.find(x=>x.r===+r&&x.a===a&&x.b===c);if(f)amOpen(f)}
+  else if(d.fav)favSet(d.fav,AM.m.get(d.fav));else if(d.favopen)favOpen(d.favopen);
   else if(d.hl){const p=d.hl.split('|'),all=p.length>5?1:0,k=p.slice(0,4).join('|');HL.start(k,+p[4],all)}
   else if(d.ams){const p=d.ams.split('|');AM.sd=+p.pop();const o=AM.m.get(p.join('|')),el=b.closest('[data-am]');if(o&&el)amShow(el,o)}
   else if(b.id==='after-x')amClose();else if(b.id==='hl-x')HL.close();
@@ -2387,11 +2429,11 @@ function drawPlay(){
   if(key==='login'){put(box,`<h2 class="pt">Play</h2>${fix({id:cur,f:factsOf(cur,1)},open1)}<p class="lead">Two managers, one live match. You both pick your team, press Ready and watch the same match on your own phones.</p>${ON.pendJoin?`<p class="connbar">You are invited to lobby ${escA(ON.pendJoin)}. Log in and you will join it.</p>`:''}<a class="pbtn pri big wide" href="#account">Log in to play</a>`);return}
   if(key==='hub'){
     if(!box.firstChild)box.innerHTML=`<h2 class="pt">Play</h2><div id="pl-fix"></div><div id="pl-invin"></div><button type="button" class="pbtn pri big wide" id="pl-create">Create a match</button><button type="button" class="pbtn big wide" id="pl-auc">Start a player auction</button><p class="sub au-hint">Everybody gets the same tokens and bids for the players of all clubs. Then your new squads play each other.</p>
-      <form class="or" id="pl-join"><h3>Got a code from a friend?</h3><div class="join"><input type="text" class="inp code-in" name="c" maxlength="8" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escA(ON.pendJoin)}"><button class="pbtn big">Join</button></div></form><div id="pl-msg"></div>
+      <form class="or" id="pl-join"><h3>Got a code from a friend?</h3><div class="join"><input type="text" class="inp code-in" name="c" maxlength="8" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escA(ON.pendJoin)}"><button class="pbtn big">Join</button></div></form><div id="pl-msg"></div><div id="pl-fav"></div>
       <details class="fold"><summary><b>How it works</b></summary><ol class="steps"><li>One of you creates a match and sends the code.</li><li>The others join with their own club.</li><li>Everybody sets up a team: formation, players, tactics, set pieces.</li><li>Press Ready. The match starts when everybody is ready or the clock runs out. Nobody waits for somebody who is away.</li><li>In a league or knockout the next match comes by itself.</li></ol></details>`;
     put($('pl-fix'),fix({id:me,f:factsOf(me,1)},open1));
     put($('pl-invin'),(ON.inv||[]).length?`<div class="inv">${ON.inv.map(i=>`<div class="prow">${smb(i.by)}<span><b>${escA(i.by_name||i.by)}</b> wants to play you</span><button type="button" class="pbtn sm pri" data-joincode="${escA(i.code)}">Join</button></div>`).join('')}</div>`:'');
-    $('pl-create').disabled=$('pl-auc').disabled=ON.busy;put($('pl-msg'),msgHTML());return}
+    drawFav();$('pl-create').disabled=$('pl-auc').disabled=ON.busy;put($('pl-msg'),msgHTML());return}
   const head=`<div class="lhead"><p class="lcode"><small>Lobby code</small><b>${escA(l.code)}</b></p><div class="prow"><button type="button" class="pbtn sm" id="pl-share">${ic('share')}Share</button><button type="button" class="pbtn sm" id="pl-copy">${ic('copy')}Copy code</button></div></div>`;
   const odev=ON.otherDev?`<p class="connbar odev" role="status">Your club is open on another device, so this one can only watch. <button type="button" class="pbtn sm" id="od-claim">Use this device</button></p>`:'';
   const conn=odev+(ON.fails?'<p class="connbar" role="status">Connection lost. Reconnecting. Your place in the lobby is kept.</p>':'');
@@ -2475,6 +2517,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   if(id==='pl-auc')lact('create',{},()=>lact('settings',{format:'league',max:AUC.most(),auc:{tok:100,fast:false}}));
   else if(b.dataset.bid)lact('auction',{op:'bid',a:+b.dataset.bid});
   else if(b.dataset.au)lact('auction',{op:b.dataset.au});
+  else if(b.dataset.auv!=null){AUV.xi=b.dataset.auv?1:0;drawPlay()}
   else if(b.dataset.ausq){AUV.tab=+b.dataset.ausq;drawPlay();$('au-sq').scrollIntoView({block:'nearest'})}
   else if(id==='pl-create'||id==='ac-create')lact('create',{},()=>{if(location.hash!=='#play')location.hash='#play'});
   else if(id==='pl-share'||id==='pl-copy'){const c=LBY().code,url=location.origin+location.pathname+'#join-'+c;
@@ -2615,7 +2658,7 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;SPEED.send
   let txt=ga>gb?`<b>${escA(A.name)}</b> win ${ga}–${gb}.`:gb>ga?`<b>${escA(B.name)}</b> win ${gb}–${ga}.`:`It's a <b>${ga}–${gb} draw</b>.`;
   if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed,L.r);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
-  {const r=mpRun(o.PA,o.PB,o.mt),q=amOf([LBY()?LBY().id:'',o.mt.round,o.mt.home,o.mt.away].join('|'),o.PA,o.PB,r,L.mp.fmt);AM.by.set(q.id,q);AM.sd=o.side===1?1:0;$('rep')._h=null;amShow($('rep'),q);if(q.potm)setTimeout(()=>{if(!live&&!HL.on&&SND.D&&AUD.on())SND.D.potm(q.potm.n)},1200)}
+  {const r=mpRun(o.PA,o.PB,o.mt),q=amOf([LBY()?LBY().id:'',o.mt.round,o.mt.home,o.mt.away].join('|'),o.PA,o.PB,r,L.mp.fmt,o.mt);AM.by.set(q.id,q);AM.sd=o.side===1?1:0;$('rep')._h=null;amShow($('rep'),q);if(q.potm)setTimeout(()=>{if(!live&&!HL.on&&SND.D&&AUD.on())SND.D.potm(q.potm.n)},1200)}
   // the same match, played again without this manager's changes: what they did to the result
   if(o.side>=0){const mt=o.mt,k=o.side,n=mt.tl[k].length+mt.subs[k].length,z=a=>a.map((x,i)=>i===k?[]:x);if(n){const r=mpRun(o.PA,o.PB,{...mt,tl:z(mt.tl),subs:z(mt.subs)});$('rep').insertAdjacentHTML('beforeend',`<p class="sub">Without your ${n===1?'change':n+' changes'} this same match ends ${r.ga}–${r.gb}.</p>`)}}
   for(const x of $('mpfeed').querySelectorAll('.now'))x.classList.remove('now');
