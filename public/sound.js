@@ -12,7 +12,7 @@ class Pack {
   load(i = 0) {
     if (!this.urls[i]) return Promise.resolve(this);
     return this.p[i] || (this.p[i] = grab(this.urls[i]).then(b => {
-      const v = new DataView(b); if (v.getUint32(0) !== 0x48595031) throw new Error('sound file'); const n = v.getUint32(4), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); for (const k in x) x[k] = [8 + n + x[k][0], x[k][1], b]; this.ix = Object.assign(this.ix || {}, x); return this;
+      const v = new DataView(b); if (v.getUint32(0, true) !== 0x48595031) throw new Error('sound file'); const n = v.getUint32(4, true), x = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); for (const k in x) x[k] = [8 + n + x[k][0], x[k][1], b]; this.ix = Object.assign(this.ix || {}, x); return this;
     }).catch(e => { this.p[i] = null; throw e }));
   }
   has(id) { return !!(this.ix && this.ix[id]) }
@@ -31,6 +31,9 @@ export function create(ctx, base = 'audio/') {
   S.ready = () => !!fx.ix; S.load = () => fx.load().then(() => { for (const k of ['kick0', 'whistle', 'cheer0', 'rise']) fx.get(ctx, k).catch(() => 0) }); S.loadVoice = () => vo.load();
   // everything that is not needed before kick-off
   S.rest = () => Promise.all([fx.load(1), S.voiceOn() ? vo.load(1) : 0]).catch(() => 0);
+  // ---- the auctioneer: his own small file, words put together (name, 'from', number). A new call cuts the old one short
+  const DK = new Pack([base + 'auc.bin']); let desk = [], dn = 0;
+  S.desk = (parts, o = {}) => { const my = ++dn; for (const s of desk) try { s.stop() } catch (e) { } desk = []; if (!parts.length || ctx.state !== 'running') return; DK.load().then(() => Promise.all(parts.filter(k => DK.has(k)).map(k => DK.get(ctx, k)))).then(B => { if (my !== dn) return; let t = now() + (o.at || .02); for (const b of B) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus.voice); s.start(t); t += b.duration + .02; desk.push(s) } }).catch(() => 0) };
   // ---- one-shots. info.left: seconds until the picture's own hit, so a build-up always ends exactly on it
   const N = { cheer: 3, ooh: 2, boo: 2, clap: 2, firework: 3, kick: 3, thud: 2, net: 2, swell: 2, groan: 2 }, last = {}, GAIN = { kick: .8, thud: .75, whistle: .7, longwhistle: .7, firework: .7, cheer: .95, clap: .8, ooh: .9, boo: .8, swell: .8, groan: .85, jeer: .6 }, CROWD = /^(cheer|ooh|boo|clap|swell|groan|jeer)/;
   const vary = k => { let n = N[k]; if (!n) return k; while (n > 1 && !fx.has(k + (n - 1))) n--; let i = Math.floor(rnd() * n); if (i === last[k]) i = (i + 1) % n; last[k] = i; return k + i };

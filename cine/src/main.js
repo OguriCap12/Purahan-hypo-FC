@@ -7,6 +7,7 @@ import { clearPaint } from './paint.js';
 import { rng } from './math.js';
 import { Show, Wardrobe, looks } from './show.js';
 import { Live } from './live.js';
+import { Hall } from './hall.js';
 import { DIRECT } from './scenes.js';
 import './scenes2.js';
 import './scenes3.js';
@@ -25,6 +26,10 @@ export async function create({ canvas, tier = 'balanced', cfg, play, level, calm
   e.evening = seed => { const w = cfg.weather ? cfg.weather() : 'auto', r = rng((seed ^ 0x3ad5f1) >>> 0), q = r(), k = w === 'dry' ? 0 : w === 'rain' ? .75 : q < .34 ? .35 + .6 * r() : 0; stage.wear.reset(); if (k !== (stage.wetK || 0)) stage.weather(k); return k; };
   e.openLive = (L, o) => { if (e.lv) e.lv.close(); const v = e.lv = new Live(e); e.evening(L && L.r && L.r.seed || 1); e.colors(); v.L = L; v.boot = v.open(L, o || {}).catch(x => { v.err = x; console.warn('live view', x); }); return v; };
   e.weather = k => stage.weather(k);
+  // the auction before the matches
+  e.openHall = o => { e.closeHall(); e.stop(); const h = e.hl = new Hall(e, o); e.evening(1); h.boot = h.open().catch(x => { h.err = x; console.warn('auction', x); }); return h; };
+  e.closeHall = () => { if (e.hl) { e.hl.close(); e.hl = null; e.ck = ''; stage.screen({ msg: '' }); e.ward.trim(new Set()); } };
+  e.hall = (now, w, h) => { const q = e.hl; if (!q) return false; if (q.err) throw q.err; if (!q.ready) return false; stage.size(w, h); stage.cam.near = .08; if (e.auto !== false) beat(); q.run(now); return true; };
   e.closeLive = () => { if (e.lv) { e.lv.close(); e.lv = null; } };
   e.live = (L, now, ui, w, h) => { const v = e.lv; if (!v || v.L !== L && !v.ready) return false; if (v.err) throw v.err; if (!v.ready || !stage.fx.u.tA.value && !stage.fx.off) return false; rest(); stage.size(w, h); if (e.cur) e.stop(); if (e.auto !== false) beat(); for (const s of e.shows.values()) if (s.A) for (const a of s.A) a.per.group.visible = false; { const g = L.mp && L.mpGoals || [L.ga, L.gb], m = Math.max(0, Math.floor((L.now - (L.lag || 0)) / (L.msMin || 1000))), Q = stage.scQ || {}; if (g[0] !== Q.ga || g[1] !== Q.gb || Q.msg || Math.abs(m - (Q.min || 0)) >= 5) stage.screen({ ga: g[0] | 0, gb: g[1] | 0, min: m, msg: '' }); } v.frame(L, now, ui); return true; };
   // keep it fluid: when frames take too long, draw fewer pixels first, then leave out finishing touches; try again later
@@ -43,6 +48,6 @@ export async function create({ canvas, tier = 'balanced', cfg, play, level, calm
   // dress the players of a match one by one while nothing else is happening, then compile the surfaces
   e.warm = async (list, nos) => { const s = new Show(e, { type: 'warm', name: '', side: 0, dur: 1000, teams: cfg.teams ? cfg.teams() : [], nos }); for (const d of list) { if (e.dead) return; try { const sp = s.spec(d); if (sp.outfit === 'kit' && !sp.plain) sp.num = s.num(d.name, d.side || 0); if (sp.outfit === 'gk') sp.num = 1; await e.ward.get(sp, true); await e.ward.get(sp, false); } catch (x) { } await new Promise(r => setTimeout(r, 24)); } };
   e.compile = async () => { const s = new Show(e, { type: 'warm', name: 'a', side: 0, dur: 1000 }); const A = await s.cast([{ name: 'warm-a', male: true, skin: '#dfb491', side: 0, hero: 1, both: 1 }, { name: 'warm-b', male: false, skin: '#e8c3a0', side: 1, role: 'gk', hero: 1, both: 1 }, { name: 'warm-c', male: true, skin: '#c98b62', role: 'mgr', side: 0, hero: 1, both: 1 }, { name: 'warm-d', male: true, skin: '#c98b62', role: 'med', side: 0, hero: 1, both: 1 }]); A.forEach((a, i) => { a.tr.idle('idle', -1, 52 + i * .6, 34, 0, 0); a.per.group.visible = true; a.update(0); if (a.per.far) a.per.far.visible = true; }); stage.cam.position.set(52.5, 1.5, 38); stage.cam.lookAt(52.5, 1.2, 34); stage.aim(52.5, 34, 4); stage.size(64, 40); if (stage.R.compileAsync) await stage.R.compileAsync(stage.sc, stage.cam); if (e.dead) return null; stage.render({ focus: 4, blur: .5 }); const r = stage.probe(); s.close(); return r; };
-  e.dispose = () => { e.dead = true; e.stop(); e.closeLive(); e.ward.clear(); clearPaint(); stage.dispose(); };
+  e.dispose = () => { e.dead = true; e.stop(); e.closeHall(); e.closeLive(); e.ward.clear(); clearPaint(); stage.dispose(); };
   return e;
 }
