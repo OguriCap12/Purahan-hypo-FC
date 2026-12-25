@@ -11,15 +11,17 @@ const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
 const PREP1_S = +process.env.LOBBY_PREP1_S || 180;    // round 1 kicks off after three minutes at the latest, ready or not
+const AUC_PCT = +process.env.LOBBY_AUC_PCT || 100;    // the auction's clock at its full length (tests shorten it)
 const PREP_S = +process.env.LOBBY_PREP_S || 60;       // every later round one minute after the round before it
-const ACTIONS = new Set(['hold', 'addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
+const ACTIONS = new Set(['auction', 'hold', 'addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// a lineup sent by a manager, checked against their club's real squad and rebuilt from scratch (nothing else is kept)
-export function cleanSetup(E, club, d) {
-  const t = E.TEAMS.find(x => x.id === club);
-  if (!t) return { error: 'Unknown club' };
+// a lineup sent by a manager, checked against their club's real squad (sq: the one it bought in this lobby's auction) and rebuilt from scratch (nothing else is kept)
+export function cleanSetup(E, club, d, sq) {
+  const t0 = E.TEAMS.find(x => x.id === club);
+  if (!t0) return { error: 'Unknown club' };
+  const t = E.squadTeam(t0, sq);
   const n = t.players.length, isP = v => Number.isInteger(v) && v >= 0 && v < n;
   if (!d || typeof d !== 'object') return { error: 'Not a valid lineup' };
   if (!Number.isInteger(d.f) || !E.F[d.f]) return { error: 'Pick a formation' };
@@ -35,7 +37,7 @@ export function cleanSetup(E, club, d) {
   const gi = E.F[d.f].slots.findIndex(x => x.p === 'GK');
   if (gi >= 0 && !isGK(d.xi[gi])) return { error: 'Put your goalkeeper in goal before pressing READY' };
   if (d.xi.some((pid, i) => i !== gi && isGK(pid))) return { error: 'A goalkeeper cannot start in an outfield position' };
-  const s = { e: 2, t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice() };   // e: the match engine's version these line-ups play with
+  const s = { e: 2, t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice(), ...(sq ? { sq } : {}) };   // e: the match engine's version these line-ups play with
   if (d.tx && typeof d.tx === 'object') { s.tx = E.txFix(d.tx); if (d.txc) s.txc = 1; }
   for (const k of ['cap', 'pk', 'fk', 'ck']) if (d[k] != null) { if (!isP(d[k])) return { error: 'Choose a player from your squad' }; s[k] = d[k]; }
   if (d.pi && typeof d.pi === 'object') {
@@ -101,14 +103,14 @@ export function nextRound(lobby) {
   return win.length > 1 ? pairRound(r + 1, win) : [];
 }
 
-// tell every device in the lobby that something changed (Supabase Realtime broadcast). It carries no data:
-// devices then ask /api/lobby, which checks their club code. If it fails, the devices still poll every 2 seconds.
-async function notify(id) {
+// tell every device in the lobby that something changed (Supabase Realtime broadcast). It carries no data (in an auction: what
+// everybody in the room can see anyway, so that a bid shows at once): devices then ask /api/lobby, which checks their club code. If it fails, the devices still poll every 2 seconds.
+async function notify(id, payload = {}) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
   if (!id || !/^https:/.test(url || '')) return;
   try {
     await fetch(`${url}/realtime/v1/api/broadcast`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ topic: 'hypo-' + id, event: 'changed', payload: {} }] }), signal: AbortSignal.timeout(1500) });
+      body: JSON.stringify({ messages: [{ topic: 'hypo-' + id, event: 'changed', payload }] }), signal: AbortSignal.timeout(1500) });
   } catch { /* polling covers it */ }
 }
 
@@ -181,9 +183,12 @@ export default async function handler(req, res) {
       return send(await rpc({ ...base, action, text: b.text }));
     }
     if (action === 'remove') return send(await rpc({ ...base, action, target: String(b.target || '') }));
-    if (action === 'settings') return send(await rpc({ ...base, action, max: Number.isInteger(b.max) ? b.max : undefined, format: ['single', 'knockout', 'league'].includes(b.format) ? b.format : undefined }));
+    if (action === 'settings') return send(await rpc({ ...base, action, max: Number.isInteger(b.max) ? b.max : undefined, format: ['single', 'knockout', 'league'].includes(b.format) ? b.format : undefined,
+      ...(b.auc === undefined ? {} : { auc: b.auc ? { tok: [50, 100, 200].includes(b.auc.tok) ? b.auc.tok : 100, fast: b.auc.fast ? 1 : 0 } : null }) }));
+    if (action === 'auction') return res.status(200).json({ ...(await auction(E, base, b)), engine: E.id });
     if (action === 'prep' || action === 'ready') {
-      const c = cleanSetup(E, club, b.data);
+      // after an auction the squad comes from the auction itself, not from the page (the database checks that nobody leaves it out)
+      const a = b.auc ? (await rpc(base, 'auction_load')).d : null, c = cleanSetup(E, club, b.data, a && a.ph === 'done' ? E.AUC.squad(a, a.cl.indexOf(club)) : undefined);
       if (c.error) return send({ ok: false, error: c.error });
       return send(await rpc({ ...base, action, data: c.setup }));
     }
@@ -224,7 +229,7 @@ export default async function handler(req, res) {
         }
         // new individual instructions for players of this club: [role, shooting, tackling, instruction]
         if (b.pi !== undefined) {
-          const t = E.TEAMS.find(x => x.id === club), n = t ? t.players.length : 0, pi = {};
+          const t = E.TEAMS.find(x => x.id === club), n = t ? E.squadTeam(t, (side ? mt.away_setup : mt.home_setup).sq).players.length : 0, pi = {};
           if (!b.pi || typeof b.pi !== 'object' || Array.isArray(b.pi) || Object.keys(b.pi).length > 11) return send({ ok: false, error: 'Not valid player instructions' });
           for (const [k, v] of Object.entries(b.pi)) {
             const pid = Number(k);
@@ -261,6 +266,49 @@ export default async function handler(req, res) {
   }
 }
 
+// ---------- the auction (rules: AUC in the match engine, lock and version: db/015_auction.sql) ----------
+// One request looks at the auction as it is now, does what is due and what this manager wants, and saves it only if nobody was quicker.
+// Otherwise it looks again: a bid that is too low by then comes back with the new price.
+const OPS = { bid: (A, d, k, b, now) => A.bid(d, k, b.a, now), pass: (A, d, k) => A.pass(d, k), auto: (A, d, k, b) => A.auto(d, k, b.a) };
+export async function auction(E, base, b) {
+  const A = E.AUC;
+  for (let n = 0; n < 6; n++) {
+    const s = await rpc(base, 'auction_load'); if (!s.ok) return s;
+    const d = s.d; if (!d) return { ok: false, error: 'There is no auction in this lobby' };
+    const was = JSON.stringify(d), k = d.cl.indexOf(base.club), view = async e => { const j = await rpc({ ...base, action: 'state' }); return e && j.ok ? { ...j, ok: false, error: e } : j; };
+    if (d.ph === 'done') return view();
+    // the computer bids for its own clubs, for those who left, and for a manager nobody has seen for 40 seconds, until he is back
+    d.aw = d.cl.map((c, i) => [i, s.members.find(m => m.club === c)]).filter(([, m]) => !m || m.ai || !m.active || m.seen > 40).map(([i]) => i);
+    A.run(d, s.now);
+    let error = '';
+    if (b.op === 'pause' || b.op === 'resume') {
+      if (s.host !== base.club && s.host_here) error = 'Only the host can do that';
+      else if (b.op === 'pause') { if (d.pau == null) d.pau = Math.max(2000, d.end - s.now); }
+      else if (d.pau != null) { d.end = s.now + d.pau; d.pau = null; d.sec.nb = 0; }
+    } else if (OPS[b.op]) error = k < 0 ? 'You are watching this auction' : OPS[b.op](A, d, k, b, s.now);
+    A.run(d, s.now);
+    if (JSON.stringify(d) === was) return view(error);
+    const end = d.ph === 'done', sq = end ? Object.fromEntries(d.cl.map((c, i) => [c, A.squad(d, i)])) : null;
+    const j = await rpc({ ...base, id: s.id, ver: s.ver, d, sq, ...(end ? { prep: Object.fromEntries(d.aw.map(i => [d.cl[i], autoSetup(E, d.cl[i], sq[d.cl[i]])])) } : {}) }, 'auction_save');
+    if (j.again) continue;
+    if (j.ok) await notify(s.id, j.auction && { ...j.auction, mine: null });
+    return error && j.ok ? { ...j, ok: false, error } : j;
+  }
+  return { ok: false, error: 'Too many bids at the same moment. Try again' };
+}
+async function auctionStart(E, base, s) {
+  const cl = s.members.filter(m => m.active && !m.watch).map(m => m.club), o = s.lobby.auc || {};
+  if (cl.length < 2) return { ok: false, error: 'You need at least one more club for an auction' };
+  const d = E.AUC.open(cl, { tok: o.tok, fast: !!o.fast, pct: AUC_PCT }, crypto.randomInt(0, 2 ** 32), s.now);
+  if (!d) return { ok: false, error: `There are ${E.AUC.pool().length} different players: enough for ${E.AUC.most()} clubs, and you are ${cl.length}` };
+  d.aw = s.members.filter(m => m.ai).map(m => cl.indexOf(m.club)); E.AUC.run(d, s.now);
+  const j = await rpc({ ...base, id: s.lobby.id, d }, 'auction_save');
+  if (j.again) return rpc({ ...base, action: 'state' });   // somebody was quicker, or a club came or went: the button is still there
+  return j;
+}
+// the strongest line-up of a squad that was bought, for the computer and for managers who are away
+const autoSetup = (E, club, sq) => cleanSetup(E, club, { ...E.bestSetup(E.squadTeam(E.TEAMS.find(x => x.id === club), sq)) }, sq).setup;
+
 // a club's lineup saved online, checked like any manager's; without a usable one the club's default lineup
 async function savedSetup(E, club) {
   const t = E.TEAMS.find(x => x.id === club);
@@ -278,6 +326,9 @@ async function savedSetup(E, club) {
 async function prepare(E, base, s) {
   const L = s.lobby;
   if (L.status !== 'OPEN') return s;
+  // an auction comes first. The host starts it, or anybody when the host is away or has not said wait for 15 seconds (then the database agrees below)
+  if (L.auc && !s.auction && (L.host === base.club || s.flow.host_away || s.flow.at && s.now >= s.flow.at)) return auctionStart(E, base, s);
+  if (s.auction && !s.auction.sq) return s;
   const clubs = s.members.filter(m => m.active && !m.watch).map(m => m.club);
   if (clubs.length < 2) return { ok: false, error: 'You need at least one more club to play' };
   return rpc({ ...base, action: 'prepare', clubs, prep_s: PREP1_S, fixtures: drawFixtures(L.format === 'single' && clubs.length > 2 ? 'league' : L.format, clubs) });
@@ -292,7 +343,7 @@ async function start(E, base, s, round) {
   });
   // a manager who never opened the tactical room has no lineup in this lobby yet: their club's own saved one plays
   const fill = {};
-  for (const c of due.flatMap(f => [f.a, f.b])) if (!(s.members.find(m => m.club === c) || {}).prepared) fill[c] = await savedSetup(E, c);
+  for (const c of due.flatMap(f => [f.a, f.b])) if (!(s.members.find(m => m.club === c) || {}).prepared) fill[c] = s.auction ? autoSetup(E, c, s.auction.sq[c]) : await savedSetup(E, c);
   return rpc({ ...base, action: 'start', round, matches, fill, ms_min: MS_MIN, ht_ms: HT_MS, delay_ms: DELAY_MS, cut_pct: CUT_PCT });
 }
 
@@ -305,6 +356,11 @@ async function upkeep(E, base, s) {
   if (l2 && ['PREPARING', 'READY_CHECK', 'STARTING', 'IN_MATCH'].includes(l2.status) && l2.round > 0
       && !l2.fixtures.some(f => f.r === l2.round && (f.st === 'pending' || f.st === 'live')))
     { s = await rpc({ ...base, action: 'advance', lobby: l2.id, round: l2.round, prep_s: PREP_S, next: nextRound(l2) }); await notify(l2.id); }
+  if (s.ok && s.lobby && s.lobby.status === 'OPEN' && s.auction) {
+    // the auction's clock runs while somebody looks; when it is over the squads stay on the screen for a moment, then the line-ups open
+    if (!s.auction.sq) { if (s.auction.nx && s.now >= s.auction.nx) { const j = await auction(E, base, {}); if (j.ok && j.lobby) s = j; } }
+    else if (s.now >= s.auction.end) { const j = await prepare(E, base, s); if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); } else console.error('lobby after the auction', j.error); }
+  }
   if (s.ok && s.lobby && s.flow && s.flow.at && s.now >= s.flow.at && ['OPEN', 'PREPARING', 'READY_CHECK'].includes(s.lobby.status)) {
     const j = await (s.lobby.status === 'OPEN' ? prepare(E, base, s) : start(E, base, s, s.lobby.round));
     if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); } else console.error('lobby countdown', j.error);

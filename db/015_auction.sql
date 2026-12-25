@@ -1,0 +1,58 @@
+-- The auction of a lobby: the page's server (api/lobby.js) works out what happens with the rules of the match engine (AUC in public/index.html);
+-- here are only the lock and the proof of who is asking. ver makes sure that of two bids at the same moment the first one counts and the second
+-- one is looked at again with the new price.
+create or replace function public.auction_load(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me text := p->>'club'; chk jsonb; L public.lobbies%rowtype; a public.lobby_auctions%rowtype;
+begin
+  chk := public.code_check(me, p->>'code', p->>'ip');
+  if not coalesce((chk->>'ok')::boolean, false) then return chk; end if;
+  select o.* into L from public.lobbies o join public.lobby_members m on m.lobby_id = o.id where m.club = me and m.active and not m.ai;
+  if L.id is null then return jsonb_build_object('ok', false, 'error', 'You are not in a lobby'); end if;
+  update public.lobby_members set last_seen = now() where lobby_id = L.id and club = me and active and not ai;
+  select * into a from public.lobby_auctions where lobby_id = L.id;
+  return jsonb_build_object('ok', true, 'now', round(extract(epoch from clock_timestamp()) * 1000), 'id', L.id, 'status', L.status, 'host', L.host, 'auc', L.auc, 'ver', a.ver, 'd', a.d,
+    'host_here', public.lobby_here(L.id, L.host, 30),
+    'members', (select jsonb_agg(jsonb_build_object('club', m.club, 'ai', m.ai, 'active', m.active, 'seen', round(extract(epoch from (now() - m.last_seen)))) order by m.joined_at, m.club)
+                from public.lobby_members m where m.lobby_id = L.id and not m.watch and m.status in ('JOINED','READY','LEFT')));
+end $$;
+
+-- ver: the version the new state was worked out from (none: the auction begins). done: the squads, and the line-ups of the computer's clubs
+create or replace function public.auction_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me text := p->>'club'; chk jsonb; L public.lobbies%rowtype; n int; body text;
+begin
+  chk := public.code_check(me, p->>'code', p->>'ip');
+  if not coalesce((chk->>'ok')::boolean, false) then return chk; end if;
+  select * into L from public.lobbies o where o.id = (p->>'id')::uuid and exists (select 1 from public.lobby_members m where m.lobby_id = o.id and m.club = me and m.active and not m.ai) for update;
+  if L.id is null then return jsonb_build_object('ok', false, 'error', 'You are not in this lobby'); end if;
+  if L.status <> 'OPEN' then return public.lobby_view(L.id, me); end if;
+  if p->>'ver' is null then
+    if L.auc is null then return jsonb_build_object('ok', false, 'error', 'This lobby has no auction'); end if;
+    -- exactly the clubs that are here now take part; nobody can be added after this
+    if (select coalesce(jsonb_agg(m.club order by m.club), '[]'::jsonb) from public.lobby_members m where m.lobby_id = L.id and m.active and not m.watch)
+       <> (select jsonb_agg(v order by v) from jsonb_array_elements_text(p->'d'->'cl') v) then return jsonb_build_object('ok', false, 'again', true); end if;
+    insert into public.lobby_auctions(lobby_id, d) values (L.id, p->'d') on conflict (lobby_id) do nothing;
+    get diagnostics n = row_count;
+    if n = 0 then return jsonb_build_object('ok', false, 'again', true); end if;
+    update public.lobbies set go_at = null, go_by = null where id = L.id;
+  else
+    update public.lobby_auctions set d = p->'d', ver = ver + 1, updated_at = now(), sq = nullif(p->'sq', 'null'::jsonb)
+     where lobby_id = L.id and ver = (p->>'ver')::bigint and sq is null;
+    get diagnostics n = row_count;
+    if n = 0 then return jsonb_build_object('ok', false, 'again', true); end if;
+  end if;
+  if jsonb_typeof(p->'sq') = 'object' then
+    -- the line-ups from before the auction are of no use now; the computer's clubs have theirs already
+    update public.lobby_members m set prep = p->'prep'->m.club, status = case when m.ai then 'READY' else 'JOINED' end, ready_at = case when m.ai then now() end
+     where m.lobby_id = L.id and m.active;
+  end if;
+  update public.lobbies set ver = ver + 1, updated_at = now() where id = L.id;
+  return public.lobby_view(L.id, me);
+end $$;
+revoke all on function public.auction_load(jsonb), public.auction_save(jsonb) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.auction_load(jsonb), public.auction_save(jsonb) to service_role;
+  end if;
+end $$;

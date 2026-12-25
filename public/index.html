@@ -151,7 +151,7 @@
 <label class="gq">Picture quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
 <label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short highlights, about 3 minutes</option><option value="normal">Normal, about 5 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
 <label class="gq">Sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
-<label class="gq">Commentary <select id="vox"><option value="on">On</option><option value="off">Off</option></select></label>
+<label class="gq">Commentary <select id="vox"><option value="on">English</option><option value="hi">हिन्दी</option><option value="off">Off</option></select></label>
 <label class="gq gr">Crowd <input type="range" id="vcr" min="0" max="1" step=".05"></label><label class="gq gr">Kicks and effects <input type="range" id="vfx" min="0" max="1" step=".05"></label><label class="gq gr">Voices <input type="range" id="vvo" min="0" max="1" step=".05"></label><div id="mlv"></div></div></details>
 </div>
 <section data-solo class="live-lb" id="livelb" aria-live="polite"></section>
@@ -580,8 +580,23 @@ const strength=xi=>{
   let ad=0,tk=0;for(const p of xi)if(p.role!=='GK'){if(p.d)ad+=p.d;if(p.tk)tk+=p.tk}
   return {att:att+.25*ad,def:def-.25*ad+.12*tk}};
 // a team's match profile from a saved setup s (formation f, tactic t, xi, bench, tx, captain, set-piece takers, player instructions)
-const profileOf=(t,s0)=>{
-  const pl=t.players,n=pl.length;
+// players for the auction only: no club has them. Same form as in a club's list:
+// ['Name', overall, 'POS', [pace, shooting, passing, dribbling, defending, physical], 'Right' or 'Left', weak foot 1-5, skill moves 1-5],
+// a goalkeeper's six are [diving, handling, kicking, reflexes, speed, positioning]; alt: other positions somebody can play
+const ONLY={id:'only',name:'Auction only',alt:{},players:[]};
+const homeOf=id=>id==='only'?ONLY:TEAMS.find(t=>t.id===id);
+// the best eleven of any squad for formation f (places in the squad's list, slot by slot) and what they are worth there: start with whoever fits
+// a place best, then change two places, or one with the bench, as long as that helps
+const bestXI=(t,f)=>{const pl=t.players,sl=F[f].slots.map(x=>x.p),own=pl.map(p=>[p[2],...((t.alt||{})[p[0]]||'').split(' ').filter(Boolean)]),V=pl.map((p,i)=>sl.map(q=>Math.max(40,p[1]-dropP(own[i],q)))),xi=Array(11).fill(null),free=new Set(pl.keys());
+  for(const s of [...sl.keys()].sort((a,b)=>(sl[b]==='GK')-(sl[a]==='GK'))){const i=[...free].sort((a,b)=>V[b][s]-V[a][s])[0];xi[s]=i;free.delete(i)}
+  for(let go=1;go;){go=0;for(let a=0;a<11;a++){for(let b=a+1;b<11;b++)if(V[xi[b]][a]+V[xi[a]][b]>V[xi[a]][a]+V[xi[b]][b]){[xi[a],xi[b]]=[xi[b],xi[a]];go=1}for(const i of [...free])if(V[i][a]>V[xi[a]][a]){free.add(xi[a]);free.delete(i);xi[a]=i;go=1}}}
+  return {xi,sum:xi.reduce((s,i,k)=>s+V[i][k],0)}};
+const bestSetup=t=>{const q=F.map((x,f)=>x.slots[0].p==='GK'?{f,...bestXI(t,f)}:null).filter(Boolean).sort((a,b)=>b.sum-a.sum||a.f-b.f)[0];return {t:0,f:q.f,xi:q.xi,bench:[...t.players.keys()].filter(i=>!q.xi.includes(i))}};
+// a club with the players it bought in an auction: sq is a list of [club, place in that club's list]
+const squadTeam=(t,sq)=>{if(!Array.isArray(sq)||!sq.length)return t;const alt={},players=[];for(const [c,i] of sq){const h=homeOf(c),p=h&&h.players[i];if(!p)continue;players.push(p);if((h.alt||{})[p[0]])alt[p[0]]=h.alt[p[0]]}
+  return {...t,players,alt,cap:(players.filter(p=>p[2]!=='GK').sort((a,b)=>b[1]-a[1])[0]||players[0]||[''])[0]}};
+const profileOf=(t0,s0)=>{
+  const t=squadTeam(t0,s0&&s0.sq),pl=t.players,n=pl.length;
   const alt=pl.map(p=>((t.alt||{})[p[0]]||'').split(' ').filter(Boolean));
   let s={t:0,f:t.fm||0,xi:fitXI(pl.map(p=>p[2]),Math.min(n,11),t.fm||0)};
   if(s0&&s0.xi&&s0.xi.length===11&&F[s0.f])s=s0;
@@ -782,6 +797,32 @@ const stateAt=(X,r,side,m)=>{const xi=X.xi.map(p=>({...p})),used=new Set();let s
     if((e.k==='sub'||e.k==='inj')&&e.sub){xi[e.pi]=e.sub;used.add(e.sub.pid);subs++}
     else if((e.k==='inj'&&e.severe)||e.k==='red'||(e.k==='card'&&e.two))xi[e.pi]={...xi[e.pi],off:true}}
   return {xi,bench:X.bench.filter(b=>!used.has(b.pid)),subs,fi}};
+// how well everybody played, counted from the events of a match
+// Rating: 6.5 + 0.05 x points (weights from the Premier League's published Bonus Points System), 3.0 to 10.0.
+const RPTS={g:{ATT:24,MID:18,DEF:12,GK:12},a:9,ot:2,miss:-1,sv:2,cs:12,con:-4,fo:-1,fw:1,yc:-3,rc:-9,pm:-6};
+const ratePlayers=(PR,r)=>{
+  const ap=[[],[]],sl=PR.map((X,sd)=>X.xi.map(p=>{const o={n:p.name,pid:p.pid,role:p.role,sd,from:0,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};if(p.name!=='Empty')ap[sd].push(o);return o}));
+  const by=(sd,n)=>ap[sd].find(o=>o.n===n&&o.to==null)||ap[sd].find(o=>o.n===n),gkOf=sd=>sl[sd].find(o=>o.role==='GK'&&o.to==null)||ap[sd].find(o=>o.role==='GK');
+  const on=(sd,i,np,m)=>{const old=sl[sd][i];if(old)old.to=m;const o={n:np.name,pid:np.pid,role:np.role||(old&&old.role)||'MID',sd,from:m,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};sl[sd][i]=o;ap[sd].push(o)};
+  const off=(o,m)=>{if(o&&o.to==null)o.to=m};
+  for(const e of r.ev){const sd=e.side,X=sl[sd]||[];
+    if(e.k==='sub'&&e.sub){on(sd,e.pi,e.sub,e.m);continue}
+    if(e.k==='inj'&&e.severe){if(e.sub)on(sd,e.pi,e.sub,e.m);else off(X[e.pi],e.m);continue}
+    if(e.g){const sc=e.pi>=0?X[e.pi]:null;if(sc){sc.g++;sc.pts+=RPTS.g[sc.role]||18}
+      if(e.an&&(!sc||e.an!==sc.n)){const as=by(sd,e.an);if(as){as.a++;as.pts+=RPTS.a}}
+      for(const o of ap[1-sd])if((o.role==='GK'||o.role==='DEF')&&o.from<=e.m&&(o.to==null||o.to>e.m))o.pts+=RPTS.con;continue}
+    const sh=e.pi>=0?X[e.pi]:null;
+    if(e.k==='save'||(['pen','fk','corner'].includes(e.k)&&e.res==='save')){if(sh)sh.pts+=RPTS.ot;const gk=gkOf(1-sd);if(gk){gk.sv++;gk.pts+=RPTS.sv}if(e.k==='pen'&&sh)sh.pts+=RPTS.pm;continue}
+    if(e.k==='miss'||(e.k==='pen'&&!e.g)){if(sh)sh.pts+=e.k==='pen'?RPTS.pm:RPTS.miss;continue}
+    if(e.k==='foul'){const f=by(sd,e.pn),v=by(1-sd,e.vn);if(f)f.pts+=RPTS.fo;if(v)v.pts+=RPTS.fw;continue}
+    if(e.k==='card'){const o=by(sd,e.pn);if(o){o.yc++;o.pts+=RPTS.yc;if(e.two){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}}continue}
+    if(e.k==='red'){const o=by(sd,e.pn);if(o){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}continue}}
+  const conc=[r.gb,r.ga],end=r.end||90,all=[];
+  for(const sd of [0,1])for(const o of ap[sd]){const min=(o.to==null?end:o.to)-o.from;o.min=min;
+    if(!conc[sd]&&min>=60&&(o.role==='GK'||o.role==='DEF')){o.cs=1;o.pts+=RPTS.cs}else o.cs=0;
+    o.rt=min>=10?Math.round(Math.max(3,Math.min(10,6.5+.05*o.pts))*10)/10:null;o.t=PR[sd].t.id;all.push(o)}
+  const won=r.ga>r.gb?0:r.gb>r.ga?1:-1,potm=all.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt||(b.sd===won)-(a.sd===won)||(b.g+b.a)-(a.g+a.a)||b.g-a.g||a.n.localeCompare(b.n))[0];
+  return {all,potm}};
 // Online cutscenes: every match event gets its cutscenes, and the match clock stops while they play. The list and
 // the length of each one come only from the match itself, so the server and every device stop and restart the clock
 // at exactly the same moments (a 3D cutscene and its 2D fallback last the same time).
@@ -813,6 +854,75 @@ const cutPlan=(r,o)=>{const P=[],pct=o.pct||100,add=(at,items)=>{if(!items.lengt
 const cutAt=(P,w)=>{let wall=0,mt=0;for(let i=0;i<P.length;i++){const p=P[i],seg=p.at-mt;if(w<wall+seg)return {now:mt+w-wall,pi:-1};wall+=seg;mt=p.at;if(w<wall+p.dur)return {now:mt,pi:i,into:w-wall};wall+=p.dur}return {now:mt+w-wall,pi:-1}};
 // wall time from the walk-out to the end of the final-whistle cutscene
 const cutEnd=P=>{let wall=0,mt=0;for(const p of P){wall+=p.at-mt+p.dur;mt=p.at}return wall};
+//</engine>
+//<engine>
+// ---------- the auction: the same tokens for everybody, every player comes up once, the squads that come out of it play each other ----------
+// d.q: how long everything takes (1: twelve seconds for the first bid, ten more after every bid)
+// Pure rules. The server alone decides with them; the page uses them to know what can be bid. All times are the database's clock in ms.
+// d.lots: [club, place in its list, opening price, set] in the order of the first round; d.r: results [lot, buyer (-1 nobody), price, 1 = given at the end]
+const AUC={ROLES:['GK','DEF','MID','ATT'],P:null,
+  // everybody once: who is in several clubs comes with the best version, whole as it is
+  pool(){if(AUC.P)return AUC.P;const M=new Map();for(const t of [...TEAMS,ONLY])t.players.forEach((p,i)=>{const o=M.get(p[0]),q={c:t.id,i,p,also:[]};if(!o)M.set(p[0],q);else if(p[1]>o.p[1]){q.also=[...o.also,o.c];M.set(p[0],q)}else o.also.push(t.id)});return AUC.P=[...M.values()]},
+  man:l=>homeOf(l[0]).players[l[1]],role:l=>ROLE(AUC.man(l)[2]),
+  // how many players each of n managers buys: 11 to 16, and about a tenth of all outfield players stays free. 0: too many managers for the players there are
+  size(n,fast){const P=AUC.pool(),g=P.filter(x=>x.p[2]==='GK').length,s=Math.min(16,Math.floor(.9*(P.length-g)/n)+1);return n<2||g<n||s<11?0:fast?11:s},
+  most(){let n=2;while(AUC.size(n+1))n++;return n},
+  open(cl,o,seed,now){const n=AUC.size(cl.length,o.fast);if(!n)return null;const m=cl.length,tok=o.tok||100,R=mulberry32(seed),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+    const P=AUC.pool().slice().sort((a,b)=>b.p[1]-a.p[1]||(a.p[0]<b.p[0]?-1:1)),N={GK:0,DEF:0,MID:0,ATT:0},out=P.filter(x=>x.p[2]!=='GK'),top=new Set(out.slice(0,Math.round(out.length*.1))),S={GK:[],TOP:[],DEF:[],MID:[],ATT:[]};
+    P.forEach((x,i)=>{const r=ROLE(x.p[2]),q=i/P.length,b=Math.max(1,Math.round((q<.1?5:q<.3?3:q<.6?2:1)*tok/100)),s=top.has(x)?'TOP':r;N[r]++;S[s].push([x.c,x.i,b,s])});
+    const lots=Object.values(S).flatMap(mix),need=(r,k)=>Math.min(k,Math.floor(.8*N[r]/m));
+    return {cl,tok,fast:o.fast?1:0,n,gk:Math.min(2,Math.floor(N.GK/m)),min:{GK:1,DEF:need('DEF',3),MID:need('MID',3),ATT:need('ATT',1)},q:(o.fast?.55:1)*(o.pct||100)/100,seed,t:cl.map(()=>tok),lots,ord:lots.map((l,i)=>i),j:-1,i:-1,rd:1,
+      ph:'hello',at:now,end:now+Math.round(9000*(o.fast?.55:1)*(o.pct||100)/100),p:0,w:-1,out:[],log:[],r:[],aw:[],pau:null,sec:{}}},
+  got:(d,k)=>d.r.filter(x=>x[1]===k),
+  have(d,k){const H={GK:0,DEF:0,MID:0,ATT:0,n:0};for(const x of d.r)if(x[1]===k){H[AUC.role(d.lots[x[0]])]++;H.n++}return H},
+  step:(p,tok)=>Math.max(1,Math.round((p<.1*tok?1:p<.3*tok?2:5)*tok/100)),
+  ms:(d,t)=>Math.round(t*d.q),first:d=>d.rd>1?1:d.lots[d.i][2],next:d=>d.w<0?AUC.first(d):d.p+AUC.step(d.p,d.tok),
+  // the most a manager can bid: one token stays for every other empty place, so nobody ends without a full squad
+  cap(d,k){const e=d.n-AUC.have(d,k).n;return e<1?0:d.t[k]-(e-1)},
+  // players of a kind who are still to come (the one on the block, the ones after him and, in the first round, those who come back)
+  left(d,r){const L=new Set([...d.ord.slice(Math.max(0,d.j)),...(d.rd<2?d.r.filter(x=>x[1]<0).map(x=>x[0]):[])]);let n=0;for(const l of L)if(AUC.role(d.lots[l])===r)n++;return n},
+  // why manager k cannot bid a for the player on the block ('' = he can)
+  why(d,k,a){if(d.ph!=='bid')return 'Bidding is closed';if(d.pau!=null)return 'The auction is paused';if(d.w===k)return 'You have the highest bid';if(d.out.includes(k))return 'You are out for this player';
+    const H=AUC.have(d,k),r=AUC.role(d.lots[d.i]),e=d.n-H.n,W={GK:'goalkeeper',DEF:'defender',MID:'midfielder',ATT:'forward'};if(e<1)return 'Your squad is full';
+    if(r==='GK'&&H.GK>=d.gk)return d.gk>1?'You have two goalkeepers already':'You have your goalkeeper already';
+    if(H[r]>=d.min[r]&&AUC.left(d,r)<=d.cl.reduce((s,c,j)=>s+(j===k?0:Math.max(0,d.min[r]-AUC.have(d,j)[r])),0))return `Others still need this ${W[r]}`;
+    const u=AUC.ROLES.filter(q=>d.min[q]-H[q]-(q===r?1:0)>0);if(u.reduce((s,q)=>s+d.min[q]-H[q]-(q===r?1:0),0)>e-1)return 'Keep your last places: you still need a '+u.map(q=>W[q]).join(' and a ');
+    const m=d.t[k]-(e-1),x=AUC.next(d);if(x>m)return `You can bid up to ${m}: one token stays for each empty place`;if(a>m)return `Your highest bid now is ${m}: one token stays for each empty place`;if(!Number.isInteger(a)||a<x)return `The next bid is ${x}`;return ''},
+  able:(d,k)=>!AUC.why(d,k,AUC.next(d)),
+  bid(d,k,a,now){const w=now>=d.end?'Too late, the hammer is down':AUC.why(d,k,a);if(w)return w;d.p=a;d.w=k;d.log=[...d.log.slice(-7),[k,a]];d.end=now+AUC.ms(d,1e4);return ''},
+  pass(d,k){if(d.ph!=='bid'||d.pau!=null)return 'Bidding is closed';if(d.w===k)return 'You have the highest bid';if(!d.out.includes(k))d.out.push(k);return ''},
+  // a manager's secret highest bid for this player: raised step by step, only when somebody bids more
+  auto(d,k,x){const m=AUC.cap(d,k);if(!Number.isInteger(x)||x<AUC.next(d))return `The next bid is ${AUC.next(d)}`;if(x>m)return `Your highest bid now is ${m}: one token stays for each empty place`;const w=d.w===k?'':AUC.why(d,k,AUC.next(d));if(w)return w;(d.sec.auto=d.sec.auto||{})[k]=x;return ''},
+  autos(d,now){if(d.ph==='bid')for(let g=0;g<200;g++){const n=AUC.next(d),k=Object.keys(d.sec.auto||{}).map(Number).find(k=>k!==d.w&&d.sec.auto[k]>=n&&AUC.able(d,k));if(k==null||AUC.bid(d,k,n,now))return}},
+  // ---- the computer bids for clubs without a manager here (d.aw)
+  hash(d,k,s){let h=(d.seed^Math.imul(k+7,2654435761)^Math.imul(d.i+3,40503)^Math.imul(s+1,69069))>>>0;return mulberry32(h)()},
+  worth(d,k){const ov=l=>AUC.man(d.lots[l])[1],l=d.lots[d.i],r=AUC.role(l),H=AUC.have(d,k),rest=d.ord.slice(d.j).map(ov).sort((a,b)=>b-a),emp=d.cl.map((c,j)=>d.n-AUC.have(d,j).n),need=emp.reduce((a,b)=>a+b,0),low=rest[Math.min(need,rest.length)-1]||0,w=o=>Math.pow(Math.max(0,o-low)+.5,1.5);
+    const spare=d.cl.map((c,j)=>Math.max(0,d.t[j]-emp[j])),all=spare.reduce((a,b)=>a+b,0),avg=all/d.cl.length||1,W=rest.slice(0,need).reduce((s,o)=>s+w(o),0)||1,st=Math.floor(AUC.hash({...d,i:0},k,9)*3),big=l[3]==='TOP';
+    return Math.min(AUC.cap(d,k),Math.round(1+all*w(ov(d.i))/W*Math.sqrt(Math.max(.15,spare[k]/avg))*(H[r]<{GK:1,DEF:4,MID:3,ATT:3}[r]?r==='GK'?1.7:1.2:.55)*[.85,big?1.3:.85,1][st]*(.88+.24*AUC.hash(d,k,1))))},
+  robots(d,now){const s=d.sec,B=d.ph==='bid'&&d.pau==null?d.aw.filter(k=>k!==d.w&&AUC.able(d,k)):[];if(!B.length){s.nb=0;return}
+    if(!s.nb){s.nb=now+AUC.ms(d,(d.w<0?2200:1100)+2300*AUC.hash(d,d.p,2));return}if(now<s.nb)return;s.nb=0;
+    const x=AUC.next(d),V=B.map(k=>[AUC.worth(d,k),k]);for(const [v,k] of V)if(v<x)d.out.push(k);const C=V.filter(v=>v[0]>=x);if(C.length)AUC.bid(d,C[Math.floor(AUC.hash(d,d.p,3)*C.length)][1],x,now)},
+  // ---- the clock
+  short:d=>d.cl.some((c,k)=>AUC.have(d,k).n<d.n),
+  go(d,now){const was=d.i>=0?d.rd>1?'LAST':d.lots[d.i][3]:'';d.p=0;d.w=-1;d.out=[];d.log=[];d.sec={};
+    for(;;){d.j++;if(d.j>=d.ord.length){const U=d.r.filter(x=>x[1]<0).map(x=>x[0]);if(d.rd<2&&U.length&&AUC.short(d)){d.rd=2;d.r=d.r.filter(x=>x[1]>=0);d.ord=U.sort((a,b)=>AUC.man(d.lots[b])[1]-AUC.man(d.lots[a])[1]);d.j=-1;continue}return AUC.stop(d,now)}
+      d.i=d.ord[d.j];d.ph='bid';if(d.cl.some((c,k)=>AUC.able(d,k)))break;d.r.push([d.i,-1,0])}
+    const set=d.rd>1?'LAST':d.lots[d.i][3];d.at=now;if(set!==was){d.ph='set';d.end=now+AUC.ms(d,3600)}else d.end=now+AUC.ms(d,12e3)},
+  // who is still short gets the best players left for a token each, first the kind he needs; no luck in it: most empty places first, then fewer tokens
+  stop(d,now){for(let g=0;g<200;g++){const K=d.cl.map((c,k)=>({k,H:AUC.have(d,k)})).filter(x=>x.H.n<d.n).sort((a,b)=>a.H.n-b.H.n||d.t[a.k]-d.t[b.k]||a.k-b.k)[0];if(!K)break;
+      const S=new Set(d.r.filter(x=>x[1]>=0).map(x=>x[0])),F=d.lots.map((l,i)=>i).filter(i=>!S.has(i)&&(AUC.role(d.lots[i])!=='GK'||!K.H.GK)).sort((a,b)=>AUC.man(d.lots[b])[1]-AUC.man(d.lots[a])[1]);if(!F.length)break;
+      const q=AUC.ROLES.find(r=>K.H[r]<d.min[r]&&F.some(i=>AUC.role(d.lots[i])===r)),i=q?F.find(i=>AUC.role(d.lots[i])===q):F.find(i=>AUC.role(d.lots[i])!=='GK')??F[0],pr=Math.min(1,d.t[K.k]);d.r=d.r.filter(x=>x[0]!==i);d.t[K.k]-=pr;d.r.push([i,K.k,pr,1])}
+    d.ph='done';d.i=-1;d.at=now;d.end=now+AUC.ms(d,25e3);d.sec={}},
+  // everything that is due by now; true when something changed. Called after every bid and whenever a phone looks
+  run(d,now){const was=JSON.stringify(d);AUC.robots(d,now);AUC.autos(d,now);
+    if(d.ph==='bid'&&d.pau==null&&!d.cl.some((c,k)=>k!==d.w&&AUC.able(d,k)))d.end=Math.min(d.end,now+AUC.ms(d,d.w<0?500:1200));
+    if(d.ph!=='done'&&d.pau==null&&now>=d.end){
+      if(d.ph==='bid'){d.at=now;d.sec={};if(d.w>=0){d.r.push([d.i,d.w,d.p]);d.t[d.w]-=d.p;d.ph='sold';d.end=now+AUC.ms(d,4200)}else{d.r.push([d.i,-1,0]);d.ph='unsold';d.end=now+AUC.ms(d,1900)}}
+      else if(d.ph==='set'){d.ph='bid';d.at=now;d.end=now+AUC.ms(d,12e3)}else AUC.go(d,now)}
+    if(d.ph==='bid'&&!d.sec.nb)AUC.robots(d,now);
+    d.nx=d.pau!=null||d.ph==='done'?null:Math.min(d.end,d.sec.nb||Infinity);return JSON.stringify(d)!==was},
+  // the squad of manager k as a list the match engine takes: goalkeepers first, then by line and rating
+  squad:(d,k)=>AUC.got(d,k).map(x=>d.lots[x[0]]).sort((a,b)=>AUC.ROLES.indexOf(AUC.role(a))-AUC.ROLES.indexOf(AUC.role(b))||AUC.man(b)[1]-AUC.man(a)[1]).map(l=>[l[0],l[1]])};
 //</engine>
 const profile=id=>{const t=TEAMS.find(x=>x.id===id),key=t.id==='purahan'?'lineup-board-v3':'lineup-board-'+t.id;let s=null;try{s=JSON.parse(localStorage.getItem(key))}catch(e){}return profileOf(t,s&&{...s,e:2})};
 let MA='purahan',MB='atharv',timer=null;
@@ -1087,7 +1197,7 @@ const tacOn=(L,e)=>{const X=L.T2[e.side],as=(q,pos)=>({...q.p.re(pos),since:q.p.
   if(e.xy)X.forEach((q,i)=>{if(!e.xy[i])return;const b=toPitch({p:e.pos[i],x:e.xy[i][0],y:e.xy[i][1]},e.side);q.bx=b.x;q.by=b.y;if(q.p&&q.p.re&&!q.off)q.p=as(q,e.pos[i])});
   for(const [i,j] of e.sw||[]){const a=X[i],b=X[j],pa=a.p.pos;a.p=as(a,b.p.pos);b.p=as(b,pa);[a.bx,b.bx]=[b.bx,a.bx];[a.by,b.by]=[b.by,a.by];X[i]=b;X[j]=a;if(L.poss===e.side)L.hold=L.hold===i?j:L.hold===j?i:L.hold}
   for(const k in e.pis||{}){const q=X.find(q=>q.p.pid===+k&&!q.off);if(q){const [d,sh,tk,ri]=e.pis[k];q.p={...q.p,d,sh,tk,ri}}}
-  if(e.tx){L.tx=L.tx||[L.A.tx,L.B.tx];L.tx[e.side]=e.tx}
+  if(e.tx){L.tx=L.tx||[L.A.tx,L.B.tx];SND.order(L.tx[e.side]||{},e.tx);L.tx[e.side]=e.tx}
   const lv=brainOf(L);if(lv)lv.orders(L,e.side,e.sw)};
 const setPiece=(L,e,ts)=>{
   L.done.add(e);L.cur=e;const brief=!L.mp&&L.len==='quick'&&in3D();const X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
@@ -1585,12 +1695,15 @@ const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.lev
   load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=9f807e53c0').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
-  hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/passes to (.+)$|(?:finds|plays it to|through ball to) (.+)$/.exec(t))D.ev('pass',m[1]||m[2]);else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
-  scene(S,t){if(SND.D&&AUD.on())SND.D.scene(S,t)},plain(k,n,L){if(SND.D&&AUD.on())SND.D.plain(k,n,[L.ga,L.gb])},stop(){if(SND.D)SND.D.stop()},go(k){if(SND.D&&AUD.on())SND.D.go(k)}};
+  hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/^(.+) takes on /.exec(t))D.ev('take',m[1]);else if(/through ball|into space for/.test(t))D.ev('thru');else if(/hits it long/.test(t))D.ev('long');else if(/ crosses /.test(t))D.ev('cross');else if(/slides in/.test(t))D.ev('slide');else if(/offside/i.test(t))D.ev('off');else if(/throw-in|throws it/i.test(t))D.ev('throwin');else if(/goal kick/i.test(t))D.ev('goalkick');else if(m=/passes to (.+)$|(?:finds|plays it to) (.+)$/.exec(t)){const n=m[1]||m[2];D.ev(live&&live.T2&&live.T2.some(X=>X[0]&&X[0].p.name===n)?'back0':'pass',n)}else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
+  scene(S,t){if(SND.D&&AUD.on())SND.D.scene(S,t)},plain(k,n,L){if(SND.D&&AUD.on())SND.D.plain(k,n,[L.ga,L.gb])},stop(){if(SND.D)SND.D.stop()},go(k){if(SND.D&&AUD.on())SND.D.go(k)},
+  order(o,n){if(SND.D&&AUD.on())SND.D.order((n.ment||0)-(o.ment||0),(n.press||0)-(o.press||0))},
+  // tells the stands and the commentators which match this is and how late it is
+  time(L,m){const D=SND.D;if(!D||!AUD.on())return;if(SND.L!==L){SND.L=L;D.match(L.A.t.id,L.B.t.id,{wet:!!(CINE.E&&CINE.E.stage&&CINE.E.stage.wetK>.05),final:!!(L.mp&&L.mp.final)});if(SND.S)setTimeout(()=>SND.S.rest(),L.now>0?200:9000)}const k=Math.floor(m);if(k!==SND.m){SND.m=k;D.clock(k)}}};
 AUD.unlock=()=>{SND.old.unlock();SND.load()};
 AUD.play=(k,i={})=>{if(!AUD.ctx||!AUD.on())return;const S=SND.S;if(k.startsWith('live:')){if(!SND.on())return;const q=k.slice(5);if(q==='tackle')S.play('thud',{gain:.42});else S.play('kick',{gain:q==='kick'?.55:Math.min(.4,.16+(i.L||10)*.008)});return}if(!(S&&S.play(k,i)))SND.old.play(k);if(SND.D)SND.D.cue(k)};
 AUD.crowd=on=>{SND.want=!!on;if(SND.on())SND.S.crowd(!!on);else SND.old.crowd(on)};
-AUD.level=x=>{if(SND.on())SND.S.level(x);else SND.old.level(x)};
+AUD.level=x=>{if(SND.on()){SND.S.level(x);if(SND.D)SND.D.tick(x)}else SND.old.level(x)};
 // who looks like what: skin tones asked for by Atharv; real players as in public photos and broadcasts
 const SKINS=['#c98b62','#b97a52','#d9a07a','#8d5a3b','#e3b38f','#a86b45'],
   SKIN_OF={Nyons:'#dcab86',Veshali:'#e0b08c',Inju:'#6a4229',Ojasvi:'#e4ba96',Shambhuvi:'#694129',Nishta:'#5f3c28',Ananya:'#6b432a',Tanz:'#62402a',Battu:'#5d3a26',Khanak:'#674029',
@@ -1680,7 +1793,7 @@ const tick=ts=>{
   const dt=L.now-(L.lastT||0);L.lastT=L.now;if(!L.mp&&L.r.pm&&L.r.pm.length){const n=Math.max(1,Math.min(L.r.pm.length,Math.floor(min)+1));let a=0;for(let i=0;i<n;i++)a+=L.r.pm[i];L.pt=[a,n-a]}else if(dt>0&&dt<1000)L.pt[L.poss]+=dt;
   if(L.now-L.shape>(lv?13000:7000)&&!L.act&&!L.st3){L.shape=L.now;const d=1-L.poss,w=lv?lv.mind.word(d):Math.random()<.5?'drop into a compact defensive block':'close the gaps and guard the pockets between the lines';if(w)say(`${tname(d)} ${w}`,'def')}
   if(!L.mp&&(L.n=(L.n||0)+1)%15===0){const tp=L.pt[0]+L.pt[1]||1;const pa=L.pt[0]+L.pt[1]>0?Math.round(L.pt[0]/tp*100):50;put($('mst'),statRow('Possession, %',pa,100-pa)+statRow('Shots',L.sh[0],L.sh[1])+statRow('On target',L.ot[0],L.ot[1])+statRow('Corners',L.co[0],L.co[1])+statRow('Fouls',L.fo[0],L.fo[1]))}
-  if(!L.mp)$('clk').textContent=clockOf(L,min);
+  if(!L.mp){$('clk').textContent=clockOf(L,min);SND.time(L,min)}
   if(!L.ht&&min>=45&&(L.mp||!left(45)&&!L.cur)){L.ht=true;$('feed').insertAdjacentHTML('afterbegin',`<li class="brk"><span>Half time ${L.ga} – ${L.gb}</span></li>`)}
   if(L.reset&&!L.act&&!(L.pause>0)){L.reset=false;const t=L.T2[L.poss];let bi=1;t.forEach((q,i)=>{if(q.p.role!=='GK'&&dist(q,{x:PW/2,y:PH/2})<dist(t[bi],{x:PW/2,y:PH/2}))bi=i});L.hold=bi;L.ball={x:PW/2,y:PH/2};if(lv&&Math.hypot(lv.bp[0]-PW/2,lv.bp[2]-PH/2)>1)lv.place(L);say('Kick off again','info');SND.go('restart')}
   if(L.act){const a=L.act,k=Math.min(1,(L.now-a.s)/a.dur);L.ball={x:a.from.x+(a.to.x-a.from.x)*k,y:a.from.y+(a.to.y-a.from.y)*k};if(k>=1){L.act=null;const pp=L.poss,ph=L.hold;a.after();L.last=L.now;if(a.kind==='pass'){L.lp=(L.poss===pp&&L.hold!==ph)?{side:pp,i:ph}:null;if(L.lp){L.pc[pp]++;pst(pp,L.T2[pp][ph].p.name,'ps')}else if(L.poss!==pp)L.pf[pp]++}else if(L.poss!==pp)L.lp=null}}
@@ -1719,7 +1832,7 @@ $('kick').addEventListener('click',startMatch);
   const gqw=()=>{let w=$('gqw');if(!w){w=document.createElement('small');w.id='gqw';w.className='sub';w.style.display='block';gq.closest('label').after(w)}const ph=Math.min(screen.width,screen.height)<700;w.textContent=gq.value==='ultra'&&ph?'Ultra is made for strong computers. On a phone it can get hot and slow; Medium or Auto plays smoother.':'';w.hidden=!w.textContent};gqw();
   gq.addEventListener('change',()=>{gqw();try{localStorage.setItem('cine-quality',gq.value)}catch(e){}CINE.release();CINE.state='off';CINE.init()})}
 {const sn=$('snd');sn.value=AUD.on()?'on':'off';sn.addEventListener('change',()=>{try{localStorage.setItem('cine-sound',sn.value)}catch(e){}if(sn.value==='off'){AUD.crowd(false);SND.stop()}else{AUD.unlock();if(live)AUD.crowd(true)}});
-  const vx=$('vox'),ml=$('mlen');vx.value=(()=>{try{return localStorage.getItem('cine-voice')||'on'}catch(e){return 'on'}})();vx.addEventListener('change',()=>{try{localStorage.setItem('cine-voice',vx.value)}catch(e){}if(SND.S){SND.S.setVoice(vx.value==='on');if(vx.value==='on')SND.S.loadVoice().catch(()=>0)}});
+  const vx=$('vox'),ml=$('mlen');vx.value=(()=>{try{return localStorage.getItem('cine-voice')||'on'}catch(e){return 'on'}})();vx.addEventListener('change',()=>{try{localStorage.setItem('cine-voice',vx.value)}catch(e){}if(SND.S)SND.S.setVoice(vx.value)});
   for(const [id,k,d] of [['vcr','crowd','.85'],['vfx','fx','.85'],['vvo','voice','1']]){const r=$(id);r.value=(()=>{try{return localStorage.getItem('snd-'+k)||d}catch(e){return d}})();r.addEventListener('input',()=>{try{localStorage.setItem('snd-'+k,r.value)}catch(e){}if(SND.S)SND.S.volume(k,+r.value)})}
   ml.value=(()=>{try{return localStorage.getItem('match-length')||'normal'}catch(e){return 'normal'}})();ml.addEventListener('change',()=>{try{localStorage.setItem('match-length',ml.value)}catch(e){}})}
 $('fsb').addEventListener('click',e=>{e.stopPropagation();AUD.unlock();FS.on?FS.exit():FS.enter()});
@@ -2088,35 +2201,13 @@ const tableHTML=()=>`<table class="ltab"><thead><tr><th>Club</th><th><abbr title
 // from its stored seed, setups, instructions and substitutions (exactly what the server played), and the stats are
 // counted from its events. A match whose replay does not give the stored score (for example a match played before
 // the player ratings were changed) is left out and said so, never guessed.
-// Rating: 6.5 + 0.05 x points (weights from the Premier League's published Bonus Points System), 3.0 to 10.0.
-const RPTS={g:{ATT:24,MID:18,DEF:12,GK:12},a:9,ot:2,miss:-1,sv:2,cs:12,con:-4,fo:-1,fw:1,yc:-3,rc:-9,pm:-6};
 const HIST={key:'',busy:0,at:0,st:null,tab:'g',view:''};
 const doneLeague=l=>l.fixtures.filter(f=>f.st==='done'&&f.b);
 const calcLeague=ms=>{const P={},MT=[];let used=0,bad=0;
   for(const mt of ms){const T=[tOf(mt.home),tOf(mt.away)];if(!T[0]||!T[1]){bad++;continue}let PR,r;
     try{PR=[profileOf(T[0],mt.home_setup),profileOf(T[1],mt.away_setup)];r=mpRun(PR[0],PR[1],{...mt,seed:+mt.seed})}catch(e){bad++;continue}
     const res=mt.result||{};if(res.ga==null||res.ga!==r.ga||res.gb!==r.gb){bad++;continue}used++;
-    const ap=[[],[]],sl=PR.map((X,sd)=>X.xi.map(p=>{const o={n:p.name,role:p.role,sd,from:0,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};if(p.name!=='Empty')ap[sd].push(o);return o}));
-    const by=(sd,n)=>ap[sd].find(o=>o.n===n&&o.to==null)||ap[sd].find(o=>o.n===n),gkOf=sd=>sl[sd].find(o=>o.role==='GK'&&o.to==null)||ap[sd].find(o=>o.role==='GK');
-    const on=(sd,i,np,m)=>{const old=sl[sd][i];if(old)old.to=m;const o={n:np.name,role:np.role||(old&&old.role)||'MID',sd,from:m,to:null,pts:0,g:0,a:0,sv:0,yc:0,rc:0};sl[sd][i]=o;ap[sd].push(o)};
-    const off=(o,m)=>{if(o&&o.to==null)o.to=m};
-    for(const e of r.ev){const sd=e.side,X=sl[sd]||[];
-      if(e.k==='sub'&&e.sub){on(sd,e.pi,e.sub,e.m);continue}
-      if(e.k==='inj'&&e.severe){if(e.sub)on(sd,e.pi,e.sub,e.m);else off(X[e.pi],e.m);continue}
-      if(e.g){const sc=e.pi>=0?X[e.pi]:null;if(sc){sc.g++;sc.pts+=RPTS.g[sc.role]||18}
-        if(e.an&&(!sc||e.an!==sc.n)){const as=by(sd,e.an);if(as){as.a++;as.pts+=RPTS.a}}
-        for(const o of ap[1-sd])if((o.role==='GK'||o.role==='DEF')&&o.from<=e.m&&(o.to==null||o.to>e.m))o.pts+=RPTS.con;continue}
-      const sh=e.pi>=0?X[e.pi]:null;
-      if(e.k==='save'||(['pen','fk','corner'].includes(e.k)&&e.res==='save')){if(sh)sh.pts+=RPTS.ot;const gk=gkOf(1-sd);if(gk){gk.sv++;gk.pts+=RPTS.sv}if(e.k==='pen'&&sh)sh.pts+=RPTS.pm;continue}
-      if(e.k==='miss'||(e.k==='pen'&&!e.g)){if(sh)sh.pts+=e.k==='pen'?RPTS.pm:RPTS.miss;continue}
-      if(e.k==='foul'){const f=by(sd,e.pn),v=by(1-sd,e.vn);if(f)f.pts+=RPTS.fo;if(v)v.pts+=RPTS.fw;continue}
-      if(e.k==='card'){const o=by(sd,e.pn);if(o){o.yc++;o.pts+=RPTS.yc;if(e.two){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}}continue}
-      if(e.k==='red'){const o=by(sd,e.pn);if(o){o.rc++;o.pts+=RPTS.rc;off(o,e.m)}continue}}
-    const conc=[r.gb,r.ga],end=r.end||90,all=[];
-    for(const sd of [0,1])for(const o of ap[sd]){const min=(o.to==null?end:o.to)-o.from;o.min=min;
-      if(!conc[sd]&&min>=60&&(o.role==='GK'||o.role==='DEF')){o.cs=1;o.pts+=RPTS.cs}else o.cs=0;
-      o.rt=min>=10?Math.round(Math.max(3,Math.min(10,6.5+.05*o.pts))*10)/10:null;o.t=sd?mt.away:mt.home;all.push(o)}
-    const won=r.ga>r.gb?0:r.gb>r.ga?1:-1,potm=all.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt||(b.sd===won)-(a.sd===won)||(b.g+b.a)-(a.g+a.a)||b.g-a.g||a.n.localeCompare(b.n))[0];
+    const {all,potm}=ratePlayers(PR,r);
     MT.push({id:mt.id,round:mt.round,home:mt.home,away:mt.away,potm:potm?{n:potm.n,t:potm.t,rt:potm.rt}:null});
     for(const o of all){const k=o.t+'|'+o.n,q=P[k]||(P[k]={n:o.n,t:o.t,gk:0,mp:0,g:0,a:0,sv:0,cs:0,yc:0,rc:0,rs:0,rn:0,potm:0});
       q.mp++;q.g+=o.g;q.a+=o.a;q.sv+=o.sv;q.yc+=o.yc;q.rc+=o.rc;if(o.role==='GK'){q.gk=1;q.cs+=o.cs}if(o.rt!=null){q.rs+=o.rt;q.rn++}if(potm&&o===potm)q.potm++}}
@@ -2352,7 +2443,7 @@ const lineHTML=(L,vis)=>{const X=[L.A,L.B],mk=[{},{}],out=[[],[]],add=(sd,n,k)=>
   return `${head(1)}<div class="lup"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16M25 2v5.500h18V2M25 103v-5.500h18v5.500"/></svg><ol>${L.T2[1].map(q=>man(q,1)).join('')}${L.T2[0].map(q=>man(q,0)).join('')}</ol></div>${head(0)}<div class="lfs">${foot(0)}${foot(1)}</div>`};
 const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
   const s=ga+' – '+gb;if($('sc').textContent!==s)$('sc').textContent=s;L.mpGoals=[ga,gb];
-  const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Walk-out in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':L.mpPi===0&&L.now===0?'Walk-out':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";if($('clk').textContent!==c)$('clk').textContent=c;
+  const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Walk-out in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':L.mpPi===0&&L.now===0?'Walk-out':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";SND.time(L,mn);if($('clk').textContent!==c)$('clk').textContent=c;
   if(vis.length===L.mpShown)return;L.mpShown=vis.length;
   const z=()=>({g:0,sh:0,ot:0,co:0,fo:0,yc:0,rc:0,sv:0,pk:0,sb:0}),q=[z(),z()];
   for(const e of vis){const t=q[e.side];if(!t)continue;

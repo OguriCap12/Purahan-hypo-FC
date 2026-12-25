@@ -19,6 +19,17 @@ alter table public.lobbies add column if not exists host0 text;              -- 
 alter table public.lobbies add column if not exists next_id uuid;            -- "play again": the lobby that follows this one
 alter table public.lobby_members add column if not exists watch boolean not null default false;  -- here to watch, without a place
 
+-- An auction before the matches (015_auction.sql): everybody buys a squad for this lobby only. Clubs, their players and saved lineups stay as they are.
+alter table public.lobbies add column if not exists auc jsonb;               -- null: the clubs' own squads; else what the auction is played with: {tok, fast}
+create table if not exists public.lobby_auctions(
+  lobby_id uuid primary key references public.lobbies(id) on delete cascade,
+  ver bigint not null default 1,
+  d jsonb not null check (jsonb_typeof(d) = 'object' and pg_column_size(d) < 60000),   -- the whole auction; d.sec (secret highest bids) never leaves the server
+  sq jsonb,                                                                 -- club -> the squad it bought, once the auction is over
+  updated_at timestamptz not null default now());
+alter table public.lobby_auctions enable row level security;
+revoke all on public.lobby_auctions from anon, authenticated;
+
 -- 004 runs again on every deploy and would bring back its old rule "one active row per club". That fails, and stops the
 -- deploy, while an AI plays a club that is active in a second lobby. So its index name is taken here by the rule of 009.
 create unique index if not exists lobby_members_one_active on public.lobby_members(club) where active and not ai;
@@ -94,8 +105,9 @@ begin
   end if;
   if l.status = 'OPEN' then
     if l.go_at < now() - interval '20 seconds' then update public.lobbies set go_at = null, go_by = null where id = l.id; end if;
-    -- free places go to those who are watching, first come first served
+    -- free places go to those who are watching, first come first served (not once the auction has begun: they have no squad)
     update public.lobby_members m set watch = false where m.lobby_id = l.id and m.active and m.watch
+      and not exists (select 1 from public.lobby_auctions a where a.lobby_id = l.id)
       and (select count(*) from public.lobby_members o where o.lobby_id = l.id and o.active and (not o.watch or o.joined_at < m.joined_at)) < l.max_players;
   elsif l.status in ('PREPARING','READY_CHECK') then
     if l.prep_until is null or least(l.go_at, l.prep_until) < now() - interval '20 seconds' then
@@ -143,7 +155,9 @@ language sql stable security definer set search_path = '' as $$
     'now', round(extract(epoch from now()) * 1000),
     'me', p_me,
     'lobby', jsonb_build_object('id', l.id, 'code', l.code, 'host', l.host, 'host0', l.host0, 'status', l.status, 'format', l.format,
-               'max', l.max_players, 'round', l.round, 'fixtures', l.fixtures, 'ver', l.ver),
+               'max', l.max_players, 'round', l.round, 'fixtures', l.fixtures, 'ver', l.ver, 'auc', l.auc),
+    'auction', (select a.d - 'sec' || jsonb_build_object('ver', a.ver, 'sq', a.sq, 'mine', a.d #> array['sec', 'auto', (select (e.o - 1)::text from jsonb_array_elements_text(a.d->'cl') with ordinality e(c, o) where e.c = p_me)])
+               from public.lobby_auctions a where a.lobby_id = l.id),
     'flow', public.lobby_flow(l.id, p_me),
     'members', coalesce((select jsonb_agg(jsonb_build_object('club', m.club, 'name', c.name, 'short', c.short, 'manager', c.manager, 'ai', m.ai, 'watch', m.watch,
                  'status', m.status, 'active', m.active, 'seen', round(extract(epoch from (now() - m.last_seen))),
@@ -241,7 +255,7 @@ begin
     if ms = 'REMOVED' then return jsonb_build_object('ok', false, 'error', 'The host removed your club from this lobby'); end if;
     -- too late for a place, or the lobby is full: in to watch. A manager whose club the AI plays here takes it over instead
     select count(*) into n from public.lobby_members m where m.lobby_id = X.id and m.active and not m.watch and m.club <> me;
-    side := case when X.status = 'OPEN' then case when n >= X.max_players then 1 else 0 end
+    side := case when X.status = 'OPEN' then case when n >= X.max_players or exists (select 1 from public.lobby_auctions a where a.lobby_id = X.id) then 1 else 0 end
       when exists (select 1 from jsonb_array_elements(X.fixtures) e(f) where f->>'st' in ('pending','live') and me in (f->>'a', f->>'b')
         and exists (select 1 from public.lobby_members m where m.lobby_id = X.id and m.club = me and m.active)) then 0 else 1 end;
     begin
@@ -272,11 +286,11 @@ begin
       end loop;
       update public.lobbies set code = c where id = L.id;
       tclub := coalesce(L.host0, L.host);
-      insert into public.lobbies(code, host, format, max_players) values (L.code, case when exists (select 1 from public.lobby_members m
-          where m.lobby_id = L.id and m.club = tclub and not m.ai and m.last_seen > now() - interval '45 seconds') then tclub else me end, L.format, L.max_players) returning * into X;
+      insert into public.lobbies(code, host, format, max_players, auc) values (L.code, case when exists (select 1 from public.lobby_members m
+          where m.lobby_id = L.id and m.club = tclub and not m.ai and m.last_seen > now() - interval '45 seconds') then tclub else me end, L.format, L.max_players, L.auc) returning * into X;
       update public.lobbies set next_id = X.id where id = L.id;
       insert into public.lobby_members(lobby_id, club, ai, watch, status, prep, ready_at, joined_at, last_seen)
-        select X.id, m.club, m.ai, m.watch, case when m.ai then 'READY' else 'JOINED' end, m.prep, case when m.ai then now() end, m.joined_at, m.last_seen
+        select X.id, m.club, m.ai, m.watch, case when m.ai then 'READY' else 'JOINED' end, case when L.auc is null then m.prep end, case when m.ai then now() end, m.joined_at, m.last_seen
         from public.lobby_members m where m.lobby_id = L.id and m.club <> me and m.status in ('JOINED','READY') and (m.ai or (m.last_seen > now() - interval '2 minutes'
           and not exists (select 1 from public.lobby_members o where o.club = m.club and o.active and not o.ai)));
       insert into public.lobby_chat(lobby_id, club, body, at) select X.id, h.club, h.body, h.at from (select * from public.lobby_chat h0 where h0.lobby_id = L.id order by h0.id desc limit 30) h order by h.id;
@@ -288,7 +302,7 @@ begin
     else
       select case when X.status = 'OPEN' and count(*) < X.max_players then 0 else 1 end into side from public.lobby_members m where m.lobby_id = X.id and m.active and not m.watch and m.club <> me;
     end if;
-    insert into public.lobby_members(lobby_id, club, watch, prep, joined_at) select X.id, me, side = 1 or (m.watch and L.next_id is null), m.prep, m.joined_at from public.lobby_members m where m.lobby_id = L.id and m.club = me
+    insert into public.lobby_members(lobby_id, club, watch, prep, joined_at) select X.id, me, side = 1 or (m.watch and L.next_id is null), case when L.auc is null then m.prep end, m.joined_at from public.lobby_members m where m.lobby_id = L.id and m.club = me
       on conflict (lobby_id, club) do update set status = 'JOINED', active = true, last_seen = now();
     perform public.lobby_tend(X.id);
     return public.lobby_view(X.id, me);
@@ -363,6 +377,9 @@ begin
   if L.host <> me and (act in ('remove','close') or (act in ('settings','addai') and public.lobby_here(L.id, L.host, 30))) then
     return jsonb_build_object('ok', false, 'error', 'Only the host can do that'); end if;
 
+  if act in ('remove','addai','settings') and exists (select 1 from public.lobby_auctions a where a.lobby_id = L.id) then
+    return jsonb_build_object('ok', false, 'error', 'The auction has begun: nothing can change here now'); end if;
+
   if act = 'remove' then
     if L.status <> 'OPEN' then return jsonb_build_object('ok', false, 'error', 'Clubs can only be removed before preparation starts'); end if;
     c := p->>'target';
@@ -398,7 +415,7 @@ begin
       elsif k > 2 then return jsonb_build_object('ok', false, 'error', 'A single match is for two clubs. Choose mini league or knockout');
       else n := 2; end if;
     end if;
-    update public.lobbies set max_players = n, format = c where id = L.id;
+    update public.lobbies set max_players = n, format = c, auc = case when p ? 'auc' then nullif(p->'auc', 'null'::jsonb) else auc end where id = L.id;
 
   elsif act = 'close' then
     if L.status in ('STARTING','IN_MATCH') then return jsonb_build_object('ok', false, 'error', 'A match is being played. Close the lobby after it'); end if;
@@ -418,6 +435,8 @@ begin
       if L.go_at is null then update public.lobbies set go_at = now() + interval '15 seconds', go_by = me, ver = ver + 1, updated_at = now() where id = L.id; end if;
       return public.lobby_view(L.id, me);
     end if;
+    if L.auc is not null and not exists (select 1 from public.lobby_auctions a where a.lobby_id = L.id and a.sq is not null) then
+      return jsonb_build_object('ok', false, 'error', 'The auction comes first'); end if;
     if jsonb_typeof(p->'fixtures') <> 'array' or jsonb_array_length(p->'fixtures') = 0 then
       return jsonb_build_object('ok', false, 'error', 'No fixtures'); end if;
     update public.lobbies set status = 'PREPARING', round = 1, fixtures = p->'fixtures', format = case when format = 'single' and n > 2 then 'league' else format end,
@@ -433,6 +452,9 @@ begin
       return jsonb_build_object('ok', false, 'error', 'Your club has no match this round'); end if;
     if act in ('prep','ready') then
       if jsonb_typeof(p->'data') <> 'object' then return jsonb_build_object('ok', false, 'error', 'Not a valid lineup'); end if;
+      -- after an auction only the players a club bought can play, and never without one
+      if p->'data'->'sq' is distinct from (select a.sq->me from public.lobby_auctions a where a.lobby_id = L.id) then
+        return jsonb_build_object('ok', false, 'error', 'Only the players you bought in the auction can play here'); end if;
       -- any change after READY takes the READY back, so an old setup can never be the one that plays
       update public.lobby_members set prep = p->'data',
         status = case when act = 'ready' then 'READY' when prep is distinct from p->'data' then 'JOINED' else status end,
