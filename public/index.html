@@ -16,7 +16,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css?v=78090e5dbb"><link rel="stylesheet" href="match.css?v=78090e5dbb"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css?v=ab13932691"><link rel="stylesheet" href="match.css?v=ab13932691"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -39,6 +39,9 @@
 <symbol id="i-tac" viewBox="0 0 24 24"><path d="M4 19.500c0-7 4.500-5.500 7.500-9S14 5 20 5M16.500 2 20 5l-3 3.500"/><path d="m4 5 4.500 4.500M8.500 5 4 9.500M15.500 15.500 20 20M20 15.500 15.500 20"/></symbol>
 <symbol id="i-ord" viewBox="0 0 24 24"><path d="M4 6.500h7M16 6.500h4M4 12h2.500M11.500 12H20M4 17.500h9M18 17.500h2"/><circle cx="13.500" cy="6.500" r="2.300"/><circle cx="9" cy="12" r="2.300"/><circle cx="15.500" cy="17.500" r="2.300"/></symbol>
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M5 21V3M5 4l11 3.500L5 11.500"/><path d="M14 21a7 7 0 0 1 7-7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2 18.500 12 8 18.800z" fill="currentColor"/></symbol>
+<symbol id="i-again" viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4.500v4h4"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.500 6 6 6-6 6"/></symbol>
@@ -159,7 +162,7 @@
 </div>
 </div>
 
-<script src="tv.js?v=78090e5dbb"></script>
+<script src="tv.js?v=ab13932691"></script>
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
@@ -1626,7 +1629,7 @@ CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE
     cv3.addEventListener('webglcontextlost',e=>{e.preventDefault();if($('cv3')!==cv3)return;CINE.release();CINE.state='lost';if((CINE.lostN=(CINE.lostN||0)+1)>3){CINE.state='failed';return}
       const go=()=>{if(CINE.state!=='lost')return;if(document.hidden){setTimeout(go,1000);return}CINE.state='off';CINE.init()};setTimeout(go,900)});
     const prof=CINE.prof=GFX.pick(),mk=t=>M.create({canvas:$('cv3'),tier:t,calm:RM(),play:(k,i)=>AUD.play(k,i),level:x=>AUD.level(x),
-      cfg:{KIT,GKK,isMale,skinOf,club:i=>live?shortClub((i?live.B:live.A).t.name):'HYPO',teams:()=>live?[sceneTeam(live,0).team,sceneTeam(live,1).team]:[]}});
+      cfg:{KIT,GKK,isMale,skinOf,club:i=>{const X=live||HL.L;return X?shortClub((i?X.B:X.A).t.name):'HYPO'},teams:()=>{const X=live||HL.L;return X?[sceneTeam(X,0).team,sceneTeam(X,1).team]:[]}}});
     E=await mk(prof);if(my!==CINE.run){E.dispose();return}CINE.E=E;
     const ok=await E.compile();if(my!==CINE.run)return;
     // some phone drivers give a black picture with the finishing effects: then the plain pipeline is used
@@ -1692,7 +1695,7 @@ addEventListener('pagehide',()=>SPEED.send());
   document.querySelector('#mc .score').addEventListener('pointerdown',tap);$('cv').parentNode.addEventListener('pointerdown',tap)}
 // ----- recordings from real stadiums and two invented commentators (sound.js); they arrive in the background after the first tap -----
 const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.level,unlock:AUD.unlock},want:false,
-  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=78090e5dbb').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
+  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=ab13932691').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
   hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/^(.+) takes on /.exec(t))D.ev('take',m[1]);else if(/through ball|into space for/.test(t))D.ev('thru');else if(/hits it long/.test(t))D.ev('long');else if(/ crosses /.test(t))D.ev('cross');else if(/slides in/.test(t))D.ev('slide');else if(/offside/i.test(t))D.ev('off');else if(/throw-in|throws it/i.test(t))D.ev('throwin');else if(/goal kick/i.test(t))D.ev('goalkick');else if(m=/passes to (.+)$|(?:finds|plays it to) (.+)$/.exec(t)){const n=m[1]||m[2];D.ev(live&&live.T2&&live.T2.some(X=>X[0]&&X[0].p.name===n)?'back0':'pass',n)}else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
@@ -1896,7 +1899,7 @@ const route=()=>{
   if(window.cloudStatus)cloudStatus();
   if(v==='match'){const mt=window.__ON&&ON.s&&ON.s.matches.find(m=>m.status==='LIVE'&&(m.id===ON.watchId||m.home===meId()||m.away===meId()));
     if(mt||(ON.live&&ON.live.done)){if(mt)mpEnsure();CINE.init()}else{mpStop();location.replace('#play');return}}
-  else{if(window.__ON&&ON.live)mpStop();if(CINE.state!=='off')CINE.release();if(v==='play')CINE.fetchAhead()}
+  else{if(window.__ON&&ON.live)mpStop();if(CINE.state!=='off'&&!HL.on)CINE.release();if(v==='play')CINE.fetchAhead()}
   if(window.__ON){drawPlay();if(v==='play'&&!ON.t)ponPoll()}
 };
 const railOpen=o=>{$('teams').classList.toggle('open',o);$('clubs').setAttribute('aria-expanded',o)};
@@ -2129,7 +2132,7 @@ const onlineAuto=j=>{const l=j.lobby,me=meId();if(!l||!me)return;const rk=l.id+'
   // next round: back from the match screen to prepare (after this device's match has finished)
   if(['PREPARING','READY_CHECK','COMPLETED'].includes(l.status)&&location.hash==='#match'&&ON.backFor!==rk+'|'+l.status){
     const fin=!ON.live||ON.live.done||(live&&live.mp&&live.mpEnd&&(Date.now()+(ON.skew||0)-live.mp.start)>=live.mpEnd)||(ON.live.mt&&ON.live.mt.round!=null&&ON.live.mt.round!==l.round);
-    if(fin){ON.backFor=rk+'|'+l.status;setTimeout(()=>{if(location.hash==='#match'){location.hash='#play';ON.msg=l.status==='COMPLETED'?(l.format==='single'?'Full time.':'The competition is over. Final standings below.'):`Round ${l.round}: set up your team for the next match.`;ON.err=false;drawPlay()}},2500)}}
+    if(fin){ON.backFor=rk+'|'+l.status;setTimeout(()=>{if(HL.on){HL.back=1;return}if(location.hash==='#match'){location.hash='#play';ON.msg=l.status==='COMPLETED'?(l.format==='single'?'Full time.':'The competition is over. Final standings below.'):`Round ${l.round}: set up your team for the next match.`;ON.err=false;drawPlay()}},2500)}}
   {const a=j.auction;clearTimeout(ON.aucT);const at=a&&l.status==='OPEN'?(a.ph==='done'?a.end:a.nx):0;if(at)ON.aucT=setTimeout(ponPoll,Math.max(60,at-serverNow()+40+Math.random()*220))}
   // the server's countdown: this phone looks again the moment it runs out, and sends a last change to the team just before
   const at=j.flow&&j.flow.at?j.flow.at-ON.off:0;clearTimeout(ON.goT);clearTimeout(ON.lastT);
@@ -2193,8 +2196,8 @@ const resultsHTML=()=>{const l=LBY();if(!l||!l.fixtures.length)return '';const R
     for(const f of fx){if(!f.b){h+=`<li class="bye">${cn(f.a,1)}<span class="sc v">${f.st==='void'?'left':'bye'}</span><span></span></li>`;continue}
       const done=f.st==='done'||f.st==='wo',sc=f.st==='done'?`${f.ga} – ${f.gb}${f.pa!=null?`<small>${f.pa}–${f.pb} pens</small>`:''}`:f.st==='live'?'Live':f.st==='wo'?'w/o':f.st==='void'?'void':'v';
       const cl=c=>!done||!f.w?'':f.w===c?'win':'lose';
-      h+=`<li class="${f.st==='live'?'live':''}">${cn(f.a,1,cl(f.a))}<span class="sc${f.st==='live'?' lv':done?'':' v'}">${sc}</span>${cn(f.b,0,cl(f.b))}</li>`}}
-  return h+'</ul>'};
+      h+=`<li class="${f.st==='live'?'live':''}">${cn(f.a,1,cl(f.a))}${f.st==='done'?`<button type="button" class="sc" data-after="${f.r}|${f.a}|${f.b}" aria-label="${escA(clubName(f.a))} ${f.ga}, ${escA(clubName(f.b))} ${f.gb}: watch the big moments">${sc}</button>`:`<span class="sc${f.st==='live'?' lv':done?'':' v'}">${sc}</span>`}${cn(f.b,0,cl(f.b))}</li>`}}
+  return h+'</ul>'+(l.fixtures.some(f=>f.st==='done')?'<p class="lgnote">Tap a result to watch its big moments again and see the player ratings.</p>':'')};
 const tableOf=()=>{const l=LBY(),T2={};for(const m of ON.s.members.filter(m=>l.fixtures.some(f=>f.a===m.club||f.b===m.club)))T2[m.club]={id:m.club,p:0,w:0,d:0,l:0,gf:0,ga:0};
   for(const f of l.fixtures)if(f.st==='done'&&f.b){for(const [x,y,gf,ga] of [[f.a,f.b,f.ga,f.gb],[f.b,f.a,f.gb,f.ga]]){const t=T2[x];if(!t)continue;t.p++;t.gf+=gf;t.ga+=ga;if(gf>ga)t.w++;else if(gf<ga)t.l++;else t.d++}}
   return Object.values(T2).map(t=>({...t,pts:t.w*3+t.d,gd:t.gf-t.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf)};
@@ -2294,6 +2297,77 @@ const auMax=(d,x,cap,dis)=>d.mine?`<p class="au-why sm">Your secret maximum: ${d
 // after the matches: who was worth the tokens (match ratings of this competition)
 const aucReport=()=>{const d=auD(),S=HIST.st,l=LBY();if(!d||!d.sq)return '';const B=d.r.filter(x=>x[1]>=0).map(x=>({m:auMan(d,x[0]),c:d.cl[x[1]],p:x[2],q:S&&HIST.key.split(':')[0]===l.id?S.P.find(z=>z.n===auMan(d,x[0]).n&&z.t===d.cl[x[1]]):null})),P=B.slice().sort((a,b)=>b.p-a.p),R=B.filter(b=>b.q&&b.q.ok),mid=P[P.length>>1].p,good=R.filter(b=>b.p<=mid).sort((a,b)=>b.q.avg-a.q.avg||a.p-b.p)[0],bad=R.filter(b=>P.slice(0,Math.max(5,d.cl.length*2)).includes(b)).sort((a,b)=>a.q.avg-b.q.avg)[0],li=(t,b)=>b?`<li><span class="n"><small>${t}</small>${escA(b.m.full)}<small>${nmS(b.c)}${b.q&&b.q.rn?`, average rating ${b.q.avg.toFixed(2)}`:''}</small></span><b>${b.p}</b></li>`:'';
   return `<ul class="au-l rep">${li('Dearest player',P[0])}${li('Best buy',good)}${li('Worst buy',bad)}</ul>${d.cl.map((c,k)=>`<details class="fold"><summary><b>${escA(clubName(c))}</b></summary>${auSquad(d,k)}</details>`).join('')}`};
+// ---- after a match: its big moments to watch again and to send as a clip, the best player, everybody's rating. All of it is worked out
+// again from the stored match, so every phone shows the same
+const AM={raw:null,key:'',by:new Map(),m:new Map(),sd:0};
+// the moments worth a second look, with the cutscenes they had: its [[place in the match, cutscene]], a and b the score before and after
+const momentsOf=r=>{const by={},g=[0,0],M=[];cutPlan(r,{msMin:2000,htMs:0}).forEach((p,k)=>p.items.forEach((it,i)=>{if(it.ei!=null&&!['foul','sub','knock','stretcher','drama'].includes(it.type))(by[it.ei]=by[it.ei]||[]).push([k+':'+i,it])}));
+  r.ev.forEach((e,ei)=>{const a=g.slice();if(e.g)g[e.side]++;if(by[ei]&&(e.g||e.k==='red'||e.two||e.k==='pen'||e.k==='post'||e.ct==='bike'))M.push({e,its:by[ei],a,b:g.slice()})});return M};
+const amOf=(id,PA,PB,r,fmt)=>{const o={id,PA,PB,r,fmt,M:momentsOf(r),...ratePlayers([PA,PB],r)};AM.m.set(id,o);return o};
+const amLoad=async f=>{const l=LBY(),id=[l.id,f.r,f.a,f.b].join('|');if(AM.by.has(id))return AM.by.get(id);const k=l.id+':'+doneLeague(l).length;
+  if(AM.key!==k){const j=await lapi('history',{lobby:l.id});if(!j.ok)throw new Error(j.error);AM.raw=j.matches||[];AM.key=k}
+  const mt=AM.raw.find(m=>m.round===f.r&&m.home===f.a&&m.away===f.b),A=mt&&tOf(mt.home),B=mt&&tOf(mt.away);if(!A||!B)return null;let o=null;
+  try{const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,{...mt,seed:+mt.seed}),q=mt.result||{};if(q.ga===r.ga&&q.gb===r.gb)o=amOf(id,PA,PB,r,l.format)}catch(e){console.warn('match again',e)}AM.by.set(id,o);return o};
+const amBits=q=>[q.g&&(q.g>1?q.g+' goals':'1 goal'),q.a&&(q.a>1?q.a+' assists':'1 assist'),q.sv&&(q.sv>1?q.sv+' saves':'1 save'),q.cs&&'no goal against',q.rc?'sent off':q.yc&&'yellow card',q.from>0?`on from ${q.from}'`:q.to!=null&&!q.rc&&q.min<90?`off at ${q.to}'`:''].filter(Boolean).join(', ');
+const amHTML=o=>{const T=[o.PA.t,o.PB.t],nos=T.map(shirtNos),p=o.potm,n=o.M.length;
+  return `${p?stage(p.t,p.n,nos[p.sd][p.n]||'',p.n,'Player of the match',`Rating ${p.rt.toFixed(1)}${amBits(p)?', '+amBits(p):''}`):''}
+  <section class="am"><h2>Watch again</h2>${n?`${n>1?`<button type="button" class="pbtn big wide" data-hl="${escA(o.id)}|0|1">${ic('play')}${n===2?'Play both moments':`Play all ${n} moments`}</button>`:''}<ol class="am-l">${o.M.map((m,i)=>`<li><button type="button" data-hl="${escA(o.id)}|${i}"><b>${evMin(m.e)}</b><i class="s${m.e.side}">${TVG.icon(evIcon(m.e))}</i><span>${evText(m.e)}</span>${m.e.g?`<em>${m.b.join(' – ')}</em>`:''}${ic('play')}</button></li>`).join('')}</ol>`:'<p class="none">No goals, penalties or red cards in this match.</p>'}</section>
+  <section class="am"><h2>Player ratings</h2><div class="lgv" role="tablist">${T.map((t,sd)=>`<button type="button" role="tab" data-ams="${escA(o.id)}|${sd}" aria-selected="${sd===AM.sd}">${escA(shortClub(t.name))}</button>`).join('')}</div>
+  <ol class="lgl">${o.all.filter(q=>q.sd===AM.sd).sort((a,b)=>(b.rt||0)-(a.rt||0)).map(q=>`<li><span class="rk">${nos[q.sd][q.n]||''}</span>${smb(q.t)}<span class="lgn">${escA(q.n)}<small>${amBits(q)||'played the whole match'}</small></span>${q.rt!=null?rtB(q.rt,1):'<b class="none">–</b>'}</li>`).join('')}</ol><p class="lgnote">Everybody starts at 6.5. Goals, assists, saves and clean sheets add points; cards, fouls and goals against take them away.</p></section>`};
+const amShow=(el,o)=>{el.dataset.am=o.id;put(el,amHTML(o));dress(el)};
+// fills a place on the page with a finished match; asks the server only once per match
+const amInto=(el,f)=>{const k=[LBY().id,f.r,f.a,f.b].join('|');if(el._am===k)return;el._am=k;el._h=null;el.innerHTML='<p class="none">Loading the match…</p>';
+  amLoad(f).then(o=>{if(el._am!==k)return;if(o)amShow(el,o);else el.innerHTML='<p class="none">This match was played with older player ratings, so it cannot be shown again.</p>'}).catch(()=>{if(el._am===k){el._am='';el.innerHTML='<p class="none">The match could not be loaded. Trying again…</p>'}})};
+const amOpen=f=>{const d=$('after'),b=$('after-b');b.innerHTML=`${fix({id:f.a},{id:f.b},scoreOf(f),'sc')}<div id="after-m"></div>`;if(!d.open)d.showModal();d.scrollTop=0;amInto($('after-m'),f)};
+const amClose=()=>{const d=$('after');if(d.open)d.close()};
+// the player: the same cutscenes with the same people, upright on the whole screen. A clip is the same picture, recorded while it plays
+const HL={on:0,all:0,o:null,i:0,k:0,el:0,last:0,st:'',L:null,Q:[],raf:0,rec:null,file:null,caps:null,cx:null,W:0};
+HL.start=(id,i,all)=>{const o=AM.m.get(id);if(!o||live)return;AUD.unlock();HL.on=1;HL.o=o;HL.all=all;HL.wet=0;HL.file=null;const d=$('hlv');if(!d.open)d.showModal();applyKits(o.PA.t,o.PB.t);
+  if(!HL.cx){HL.cx=$('hl-c').getContext('2d');HL.caps=TVG({cx:HL.cx,width:()=>HL.W,kit:k=>KIT[k].s,calm:()=>RM(),vw:360});HL.caps.skip=()=>{}}
+  $('hl-box').prepend($('cv3'));$('cv3').hidden=true;CINE.init();AUD.crowd(true);HL.go(i)};
+HL.close=()=>{if(!HL.on)return;HL.on=0;cancelAnimationFrame(HL.raf);if(HL.rec)HL.drop();SND.stop();if(CINE.E)CINE.E.stop();const c=$('cv3');c.hidden=true;document.querySelector('.cvw').prepend(c);HL.L=null;HL.Q=[];HL.file=null;if(!live)AUD.crowd(false);const d=$('hlv');if(d.open)d.close();if(HL.back){HL.back=0;location.hash='#play'}else if(location.hash!=='#match'&&CINE.state!=='off')CINE.release()};
+// the scenes of one moment, built the way the match built them: the same seed, the same team-mates
+HL.scenes=m=>{const o=HL.o,L=HL.L={A:o.PA,B:o.PB,r:o.r,mp:{fmt:o.fmt},msMin:2000,now:m.e.m*2000,T2:[0,1].map(sd=>stateAt(sd?o.PB:o.PA,o.r,sd,m.e.m+1).xi.map(p=>({p,off:p.off})))};
+  return m.its.map(([key,it],i)=>{const cel=q=>!!q&&/^celebrate/.test(q[1].type),R0=Math.random,seed=(o.r.seed^hashN(key+'|'+it.type))>>>0;L.mpGoals=cel(m.its[i])?m.b:m.a;Math.random=mulberry32(seed);
+    try{startScene(L,{...mpSceneOf(L,it),sched:1,key,seed,noIn:i>0&&cel(m.its[i]),noOut:cel(m.its[i+1]),fixedDur:CUTMS[it.type]+(i&&cel(m.its[i])?CUTFADE:0)},0)}finally{Math.random=R0}return L.scene})};
+HL.go=i=>{HL.i=i;HL.k=HL.el=0;HL.wait=0;HL.said=-1;HL.st=HL.rec?'rec':'play';if(CINE.E)CINE.E.stop();SND.stop();HL.Q=HL.scenes(HL.o.M[i]);HL.draw();cancelAnimationFrame(HL.raf);HL.last=0;HL.raf=requestAnimationFrame(HL.tick)};
+// the last picture stays; nothing is drawn while nothing moves
+HL.rest=()=>{cancelAnimationFrame(HL.raf);HL.raf=0;HL.st='end';AUD.level(.2);HL.draw()};
+HL.tick=ts=>{HL.raf=requestAnimationFrame(HL.tick);const d=Math.min(250,ts-(HL.last||ts));HL.last=ts;if(document.hidden)return;const box=$('hl-box'),c=$('hl-c'),w=box.clientWidth,h=box.clientHeight,q=Math.min(3,devicePixelRatio||1),W=Math.round(w*q),H=Math.round(h*q);if(!w)return;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;const k=H/PH;HL.cx.setTransform(k,0,0,k,0,0);HL.W=W/k}
+  const S=HL.Q[HL.k],E=CINE.E;if(CINE.state==='failed'){HL.caps.note('This phone cannot show the 3D pictures');return}let ok=false;
+  if(CINE.state==='ready'&&E){if(!HL.wet){HL.wet=1;E.evening(HL.o.r.seed||1)}for(const x of HL.Q)E.open(x);try{ok=E.render(S,Math.min(HL.el,S.dur-1)/1000,HL.caps,w,h)}catch(e){console.warn('moment',e);HL.caps.note('This moment cannot be shown');HL.el=S.dur;ok=true}}
+  if(!ok){HL.wait+=d;if(HL.wait>300||!HL.el)HL.caps.note(HL.wait>300?'Players are getting ready…':'');return}
+  HL.wait=0;$('cv3').hidden=false;if(HL.said!==HL.k){HL.said=HL.k;SND.scene(S,0)}
+  const f=Math.min(450,S.dur*.14),end=HL.el-S.dur;
+  if(end<0){HL.caps.score(S);if(HL.el<f&&!S.noIn)HL.caps.wipe(1-HL.el/f,1);else if(-end<f&&!S.noOut&&!(HL.rec&&HL.k===HL.Q.length-1))HL.caps.wipe(1+end/f,0)}
+  // a clip ends with the result and the address of the game
+  else if(HL.rec){const g=HL.o.r;HL.caps.card('FULL-TIME','#ffd23f',`${HL.o.PA.t.name} ${g.ga}–${g.gb} ${HL.o.PB.t.name}`)}
+  if(HL.rec)HL.copy(end>=0&&HL.k===HL.Q.length-1);HL.el+=d;
+  if(HL.el>=S.dur&&HL.k<HL.Q.length-1){HL.k++;HL.el=0}
+  else if(HL.el>=S.dur+(HL.rec?1900:0)){if(HL.rec)HL.done();else if(HL.all&&HL.i<HL.o.M.length-1)HL.go(HL.i+1);else HL.rest()}};
+// ---- the clip: 720 x 1280 with the game's own sound, made by the browser itself; it never leaves the phone unless somebody sends it
+HL.type=()=>['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+HL.can=()=>!!window.MediaRecorder&&!!HTMLCanvasElement.prototype.captureStream&&!!HL.type();
+HL.copy=end=>{const r=HL.rec,g=r.g,F='"Barlow Condensed","Arial Narrow",sans-serif';g.drawImage($('cv3'),0,0,720,1280);g.drawImage($('hl-c'),0,0,720,1280);g.textAlign='right';g.shadowColor='rgba(4,8,16,.7)';g.shadowBlur=10;g.fillStyle='#fff';g.font='800 40px '+F;if(end){g.textAlign='center';g.fillText(location.host,360,1180)}else g.fillText('HYPO FC',692,62);g.shadowBlur=0;if(!r.on){r.on=1;r.rec.start(500)}};
+HL.record=()=>{const c=$('hl-r'),st=c.captureStream(30),tap=AUD.on()&&SND.S&&SND.S.tap();c.width=720;c.height=1280;if(tap)tap.getAudioTracks().forEach(t=>st.addTrack(t));const type=HL.type(),rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:6e6,audioBitsPerSecond:128e3}),parts=[];
+  const r=HL.rec={rec,st,tap,g:c.getContext('2d',{alpha:false}),on:0};rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(tap)tap.untap();if(r.gone||!HL.on)return;const t=type.split(';')[0],o=HL.o,s=x=>shortClub(x.t.name).toLowerCase().replace(/[^a-z0-9]+/g,'-');HL.file=new File(parts,`hypo-fc-${s(o.PA)}-${o.r.ga}-${o.r.gb}-${s(o.PB)}-${o.M[HL.i].e.m}min.${t==='video/mp4'?'mp4':'webm'}`,{type:t});HL.st='file';HL.draw()};HL.file=null;HL.all=0;HL.go(HL.i)};
+HL.done=()=>{const r=HL.rec;HL.rec=null;HL.rest();if(r.rec.state!=='inactive')r.rec.stop()};
+HL.drop=()=>{const r=HL.rec;HL.rec=null;r.gone=1;if(r.rec.state!=='inactive')r.rec.stop();else{r.st.getTracks().forEach(t=>t.stop());if(r.tap)r.tap.untap()}};
+HL.send=async()=>{const f=HL.file;if(!f)return;if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'HYPO FC'});return}catch(e){if(e&&e.name==='AbortError')return}}HL.save()};
+HL.save=()=>{const u=URL.createObjectURL(HL.file),a=document.createElement('a');a.href=u;a.download=HL.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+HL.draw=()=>{const M=HL.o.M,m=M[HL.i],n=M.length,rec=HL.st==='rec',file=HL.st==='file';put($('hl-t'),`<b>${evMin(m.e)}</b><span>${evText(m.e)}</span>${n>1?`<small>${HL.i+1} of ${n}</small>`:''}`);
+  put($('hl-p'),rec?`<p class="hlv-w">Recording the clip while it plays. Keep the game open.</p><button type="button" class="pbtn" data-hv="stop">Stop</button>`:file?`<button type="button" class="pbtn pri big" data-hv="send">${ic('share')}Send clip</button><button type="button" class="pbtn" data-hv="save">Save</button><button type="button" class="pbtn" data-hv="again" aria-label="Watch again">${ic('again')}</button>`
+    :`<button type="button" class="pbtn" data-hv="prev" aria-label="Moment before" ${HL.i?'':'disabled'}>${ic('left')}</button><button type="button" class="pbtn" data-hv="again" aria-label="Watch again">${ic('again')}</button><button type="button" class="pbtn" data-hv="next" aria-label="Next moment" ${HL.i<n-1?'':'disabled'}>${ic('right')}</button>${HL.can()?`<button type="button" class="pbtn pri big" data-hv="rec">Make a clip</button>`:''}`)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.after){const [r,a,c]=d.after.split('|'),l=LBY(),f=l&&l.fixtures.find(x=>x.r===+r&&x.a===a&&x.b===c);if(f)amOpen(f)}
+  else if(d.hl){const p=d.hl.split('|'),all=p.length>5?1:0,k=p.slice(0,4).join('|');HL.start(k,+p[4],all)}
+  else if(d.ams){const p=d.ams.split('|');AM.sd=+p.pop();const o=AM.m.get(p.join('|')),el=b.closest('[data-am]');if(o&&el)amShow(el,o)}
+  else if(b.id==='after-x')amClose();else if(b.id==='hl-x')HL.close();
+  else if(d.hv==='prev')HL.go(HL.i-1);else if(d.hv==='next')HL.go(HL.i+1);else if(d.hv==='again'){HL.file=null;HL.go(HL.i)}
+  else if(d.hv==='rec')HL.record();else if(d.hv==='stop'){HL.drop();HL.go(HL.i)}else if(d.hv==='send')HL.send();else if(d.hv==='save')HL.save()});
+document.addEventListener('cancel',e=>{if(e.target.id==='hlv'){e.preventDefault();HL.close()}},true);
 function drawPlay(){
   drawHome();if(ON.msg&&ON.msg!==ON.said)snack(ON.msg,ON.err);ON.said=ON.msg;
   const v=location.hash==='#play';if(!v){editorHome();if(useSq(null)){loadTeam(cur);render()}auClose();if(ON.key==='auc')ON.key='';return}
@@ -2338,7 +2412,7 @@ function drawPlay(){
   if(key==='auc'){drawAuction(box,conn);return}
   if(key==='room'){drawRoom(conn);return}
   if(key==='bye'||key==='live'||key==='done'||key==='closed'){
-    if(!box.firstChild)box.innerHTML=`<div id="pl-conn"></div><div id="pl-sum"></div><div id="pl-msg"></div>${key==='closed'?'':chatBox('pl')}`;
+    if(!box.firstChild)box.innerHTML=`<div id="pl-conn"></div><div id="pl-sum"></div><div id="pl-msg"></div><div id="pl-after"></div>${key==='closed'?'':chatBox('pl')}`;
     put($('pl-conn'),conn);
     const MF=m=>({a:{id:m.home,s:'Manager '+escA(mgrOf(m.home)),f:m.home_setup?factsIn(m.home,m.home_setup):null},b:{id:m.away,s:'Manager '+escA(mgrOf(m.away)),f:m.away_setup?factsIn(m.away,m.away_setup):null}});
     let top='',comp=compHTML();
@@ -2354,6 +2428,7 @@ function drawPlay(){
       if(l.format==='single')comp='';top+=`<div class="prow two"><button type="button" class="pbtn pri big" id="pl-again">Play again</button><button type="button" class="pbtn big" id="pl-done">Done</button></div>`}
     else top=`<h2 class="pt">This lobby is closed</h2><button type="button" class="pbtn pri big wide" id="pl-done">Back to Play</button>`;
     if(put($('pl-sum'),`${top}${comp?`<section class="comp"><p class="sub">${roundTxt(l)}, lobby ${escA(l.code)}</p>${comp}</section>`:''}${key==='done'||key==='closed'?'':'<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>'}`))dress($('pl-sum'));
+    if(key==='done'&&l.format==='single'&&l.fixtures[0]&&l.fixtures[0].st==='done')amInto($('pl-after'),l.fixtures[0]);
     put($('pl-msg'),msgHTML(1));drawChat('pl')}
 }
 function drawRoom(conn){
@@ -2362,12 +2437,13 @@ function drawRoom(conn){
   const rdy=c=>{const m=mOf(c);return m&&m.status==='READY'},tg=c=>`<span class="tag ${rdy(c)?'rdy':'nrdy'}">${rdy(c)?'Ready':'Not ready'}</span>`;
   const sd=c=>({id:c,s:c===me?'You':(mOf(c)||{}).ai?'The computer':'Manager '+escA(mgrOf(c)),x:`<div class="fs-x">${tg(c)}${c===me||(mOf(c)||{}).ai||rdy(c)&&(mOf(c)||{}).seen<=8?'':netHTML(mOf(c))}</div>`,f:aucFacts(c,c===me)});
   const rh=$('rhead');
-  if(!rh.firstChild)rh.innerHTML=`<div id="r-top"></div><div id="r-vs"></div><div class="readybar stick" id="r-ready"></div><div class="rstat" id="r-stat"></div><div id="r-msg"></div>`;
+  if(!rh.firstChild)rh.innerHTML=`<div id="r-top"></div><div id="r-vs"></div><div class="readybar stick" id="r-ready"></div><div class="rstat" id="r-stat"></div><div id="r-last"></div><div id="r-msg"></div>`;
   put($('r-top'),`${conn}<div class="rt1"><h2 class="pt">Get ready</h2><p>${roundTxt(l)}</p></div>`);
   put($('r-vs'),fix(sd(f.a),sd(f.b),goClock()));
   put($('r-ready'),mm&&mm.status==='READY'?`${flow().can||flow().cut?`<div class="prow two">${goBtn('big')}`:'<div>'}<button type="button" class="pbtn big on" id="r-unready" aria-pressed="true">${ic('ok')}You are ready</button></div>`
     :`<button type="button" class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">Ready</button>`);
   put($('r-stat'),`<p class="cnt">${mm&&mm.status==='READY'?`${goLine()} Your team is locked in. Tap the ready button again to change it.`:`${ON.wasReady?'You changed your team, so press Ready again. ':''}Set up your team below, then press Ready. ${goLine()}`} ${req.length>2?`<b>${nReady} of ${req.length}</b> managers are ready.`:''}</p>`);
+  {const d=l.fixtures.filter(x=>x.st==='done'&&x.b),x=d.filter(x=>x.a===me||x.b===me).pop()||d[d.length-1];put($('r-last'),x?`<button type="button" class="am-last" data-after="${x.r}|${x.a}|${x.b}">${smb(x.a)}<b>${x.ga} – ${x.gb}</b>${smb(x.b)}<span>Watch the last match’s big moments</span>${ic('play')}</button>`:'')}
   put($('r-msg'),msgHTML(1));
   const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>`;
   const ot=tOf(opp)&&aucTeam(opp);
@@ -2430,14 +2506,14 @@ const mpEnsure=()=>{if(location.hash!=='#match'||!ON.s)return;const id=ON.watchI
   if(!mt){mpStop();return}if(ON.live&&ON.live.id===mt.id&&(live||ON.live.done))return;mpStart(mt)};
 const mpStart=mt=>{const A=tOf(mt.home),B=tOf(mt.away);if(!A||!B)return;
   const PA=profileOf(A,mt.home_setup),PB=profileOf(B,mt.away_setup),r=mpRun(PA,PB,mt);
-  cancelAnimationFrame(raf);live=null;CINE.hide();
+  amClose();HL.close();cancelAnimationFrame(raf);live=null;CINE.hide();
   const me=meId(),side=mt.home===me?0:mt.away===me?1:-1;
   ON.live={id:mt.id,mt:JSON.parse(JSON.stringify(mt)),PA,PB,side,done:false};ON.sel=ON.tgt=ON.draftF=ON.q=ON.sentTx=null;ON.mpMsg='';
   if(ON.cpLater&&window.cloudPush0){ON.cpLater=0;try{window.cloudPush0()}catch(e){}}
   document.body.classList.add('mpmode');['mph','mpctl','mpfeed'].forEach(i=>$(i).hidden=false);$('feed').hidden=true;
   applyKits(A,B);$('na').textContent=A.name;$('nb').textContent=B.name;$('feed').innerHTML='';$('mpfeed').innerHTML='';$('lg').innerHTML='';$('mst').innerHTML='';$('sc').textContent='0 – 0';$('res').textContent='';$('rep').innerHTML='';$('cap').textContent='';
   AUD.unlock&&AUD.unlock();
-  startLive(PA,PB,r,{msMin:mt.ms_min,mp:{start:mt.start_at,ht_ms:mt.ht_ms,fmt:LBY()&&LBY().format}});
+  startLive(PA,PB,r,{msMin:mt.ms_min,mp:{start:mt.start_at,ht_ms:mt.ht_ms,fmt:LBY()&&LBY().format,final:!!LBY()&&LBY().format==='knockout'&&mt.round===roundsTotal()&&LBY().fixtures.filter(f=>f.r===mt.round&&f.b).length===1}});
   live.cutPct=mt.cut_pct||100;live.P=cutPlan(r,{msMin:mt.ms_min,htMs:mt.ht_ms,pct:live.cutPct});live.mpEnd=cutEnd(live.P);live.mpPi=-1;
   drawMpHead();drawMpCtl()};
 const mpStop=()=>{if(!ON.live&&!document.body.classList.contains('mpmode'))return;if(live&&live.mp){cancelAnimationFrame(raf);live=null;CINE.hide()}ON.live=null;
@@ -2536,8 +2612,7 @@ const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;SPEED.send
   let txt=ga>gb?`<b>${escA(A.name)}</b> win ${ga}–${gb}.`:gb>ga?`<b>${escA(B.name)}</b> win ${gb}–${ga}.`:`It's a <b>${ga}–${gb} draw</b>.`;
   if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed,L.r);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
-  const told=sd=>L.r.ev.filter(e=>e.side===sd&&(e.g||e.k==='card'||e.k==='red')).map(e=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':'card'}"><i>${TVG.icon(e.g?'goal':'card')}</i><span>${escA(e.g?goalBy(sd?B:A,e):e.pn)}</span><b>${evMin(e)}</b></li>`).join('');
-  $('rep').innerHTML=`<h2>Match report</h2><div class="rps">${[A,B].map((t,sd)=>`<div class="rp s${sd}"><h3>${escA(t.name)}</h3><p class="sub">${escA((sd?o.PB:o.PA).form)}, ${escA((sd?o.PB:o.PA).tac)}</p><ol>${told(sd)||'<li class="no">No goals, no cards</li>'}</ol></div>`).join('')}</div>`;
+  {const r=mpRun(o.PA,o.PB,o.mt),q=amOf([LBY()?LBY().id:'',o.mt.round,o.mt.home,o.mt.away].join('|'),o.PA,o.PB,r,L.mp.fmt);AM.by.set(q.id,q);AM.sd=o.side===1?1:0;$('rep')._h=null;amShow($('rep'),q);if(q.potm)setTimeout(()=>{if(!live&&!HL.on&&SND.D&&AUD.on())SND.D.potm(q.potm.n)},1200)}
   // the same match, played again without this manager's changes: what they did to the result
   if(o.side>=0){const mt=o.mt,k=o.side,n=mt.tl[k].length+mt.subs[k].length,z=a=>a.map((x,i)=>i===k?[]:x);if(n){const r=mpRun(o.PA,o.PB,{...mt,tl:z(mt.tl),subs:z(mt.subs)});$('rep').insertAdjacentHTML('beforeend',`<p class="sub">Without your ${n===1?'change':n+' changes'} this same match ends ${r.ga}–${r.gb}.</p>`)}}
   for(const x of $('mpfeed').querySelectorAll('.now'))x.classList.remove('now');
@@ -2623,6 +2698,8 @@ addEventListener('hashchange',route);route();
 }
 </script>
 <dialog class="ask" id="ask" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p></p><div class="prow"><button class="pbtn" value="no"></button><button class="pbtn pri" value="yes"></button></div></form></dialog>
+<dialog class="after" id="after" aria-label="After the match"><div class="after-h"><button type="button" class="pbtn sm" id="after-x"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Close</button></div><div id="after-b"></div></dialog>
+<dialog class="hlv" id="hlv" aria-label="Watch again"><div class="hlv-b" id="hl-box"><canvas id="hl-c" aria-hidden="true"></canvas><button type="button" class="hlv-x" id="hl-x" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="hlv-t" id="hl-t" aria-live="polite"></div><div class="hlv-p" id="hl-p"></div><canvas id="hl-r" class="hlv-r" aria-hidden="true"></canvas></dialog>
 <footer class="legal" id="legal">
 <p class="intro" id="intro">HYPO FC is an original football management and squad-building game. Pick your players and formation, compare player stats, and play live online matches against your friends with commentary and cinematic 3D match moments.</p>
 <details><summary>About, privacy and legal</summary>

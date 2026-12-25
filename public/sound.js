@@ -31,6 +31,8 @@ export function create(ctx, base = 'audio/') {
   S.ready = () => !!fx.ix; S.load = () => fx.load().then(() => { for (const k of ['kick0', 'whistle', 'cheer0', 'rise']) fx.get(ctx, k).catch(() => 0) }); S.loadVoice = () => vo.load();
   // everything that is not needed before kick-off
   S.rest = () => Promise.all([fx.load(1), S.voiceOn() ? vo.load(1) : 0]).catch(() => 0);
+  // the same sound once more as a stream, for a clip that is being recorded
+  S.tap = () => { const d = ctx.createMediaStreamDestination(); comp.connect(d); d.stream.untap = () => { try { comp.disconnect(d) } catch (e) { } }; return d.stream };
   // ---- the auctioneer: his own small file, words put together (name, 'from', number). A new call cuts the old one short
   const DK = new Pack([base + 'auc.bin']); let desk = [], dn = 0;
   S.desk = (parts, o = {}) => { const my = ++dn; for (const s of desk) try { s.stop() } catch (e) { } desk = []; if (!parts.length || ctx.state !== 'running') return; DK.load().then(() => Promise.all(parts.filter(k => DK.has(k)).map(k => DK.get(ctx, k)))).then(B => { if (my !== dn) return; let t = now() + (o.at || .02); for (const b of B) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus.voice); s.start(t); t += b.duration + .02; desk.push(s) } }).catch(() => 0) };
