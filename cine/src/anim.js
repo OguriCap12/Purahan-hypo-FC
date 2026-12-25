@@ -1,11 +1,14 @@
 // The movement library and the way movements are joined: recorded clips, step cycles matched to real speed, smooth changes.
 import { library } from './assets.js';
 import { qmul, qaxis, qnlerp, qnorm, clamp, lerp, lerpA, wrapA, ss, s5 } from './math.js';
-let LIB = null;
-export async function loadLib() { if (!LIB) LIB = await library(); return LIB; }
-const CL = {};
+let LIB = null, REST = null; const CL = {};
+export async function loadLib() { return LIB || (LIB = await library('anim.bin')); }
+// celebrations, quarrels, falls and other movements of the cutscenes: fetched once play is running
+export const loadRest = () => REST || (REST = Promise.all([loadLib(), library('anim2.bin')]).then(([a, b]) => Object.assign(a, b)).catch(e => { REST = null; throw e; }));
+// undo cine/squeeze.mjs: one column after the other through time, as differences (k 2: differences of the differences)
+function cols(h, at, C, k) { const N = h.n, n = N * C, z = new Uint8Array(h.b, h.o + at, n * 2), x = new Uint16Array(n); for (let c = 0; c < C; c++) for (let f = 0, p = 0, v = 0; f < N; f++) { const i = c * N + f, q = z[i] | z[n + i] << 8, d = (q >>> 1) ^ -(q & 1); if (!f) p = d; else p += v = k === 2 ? v + d : d; x[f * C + c] = p; } return x; }
 export function clip(n) {
-  if (CL[n]) return CL[n]; const h = LIB.h[n]; if (!h) throw new Error('no movement ' + n); const N = h.n, d = new Uint16Array(LIB.b, LIB.o + h.o, N * 66), Q = new Float32Array(N * 88), r = new Int16Array(LIB.b, LIB.o + h.o + N * 132, N * 3), R = new Float32Array(N * 3), c = new Uint8Array(LIB.b, LIB.o + h.o + N * 138, N), K = Math.SQRT2 / 32767;
+  if (CL[n]) return CL[n]; const h = LIB[n]; if (!h) throw new Error('no movement ' + n); const N = h.n, d = cols(h, 0, 66, h.z & 3), Q = new Float32Array(N * 88), r = new Int16Array(cols(h, N * 132, 3, h.z >> 2).buffer), R = new Float32Array(N * 3), c = new Uint8Array(h.b, h.o + N * 138, N), K = Math.SQRT2 / 32767;
   for (let i = 0; i < N * 22; i++) { const a = d[i * 3], b = d[i * 3 + 1], e = d[i * 3 + 2], m = (a >> 15) | ((b >> 15) << 1), x = (a & 32767) * K - Math.SQRT1_2, y = (b & 32767) * K - Math.SQRT1_2, z = e * K - Math.SQRT1_2, w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), o = i * 4, t = [x, y, z]; let k = 0; for (let j = 0; j < 4; j++) Q[o + j] = j === m ? w : t[k++]; }
   for (let i = 0; i < R.length; i++) R[i] = r[i] / 4000;
   // neighbours on the same side, so curves through the frames are short

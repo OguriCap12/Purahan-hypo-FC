@@ -8,7 +8,7 @@ export const spoken = n => String(n || '').replace(/\s*\(.*?\)/g, '').replace(/\
 class Pack {
   constructor(url, keep) { this.url = url; this.keep = keep; this.ix = null; this.buf = new Map(); this.p = null; }
   load() {
-    return this.p || (this.p = fetch(this.url, { priority: 'low' }).then(r => { if (!r.ok) throw new Error('sound ' + r.status); return r.arrayBuffer() }).then(b => {
+    return this.p || (this.p = fetch(this.url + new URL(import.meta.url).search, { priority: 'low' }).then(r => { if (!r.ok) throw new Error('sound ' + r.status); return r.arrayBuffer() }).then(b => {
       const v = new DataView(b); if (v.getUint32(0) !== 0x48595031) throw new Error('sound file'); const n = v.getUint32(4); this.ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); this.b = b; this.o = 8 + n; return this;
     }).catch(e => { this.p = null; throw e }));
   }

@@ -583,3 +583,5 @@ body.mpmode .legal,body:not([data-v=home]) .intro{display:none}
   .sheet,.sheet.open,#swap,#swap.open,#chatdock .dk-pan,#chatdock.open .dk-pan,.snack,.snack.on{transition:opacity .14s,visibility 0s}
   .sheet,#chatdock .dk-pan{transform:none;opacity:0}.sheet.open,#chatdock.open .dk-pan{opacity:1}
   .snack{transform:translate(-50%,0)}}
+.inst{display:flex;align-items:center;gap:14px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px}
+.inst p{flex:1;margin:0;font-size:14px;line-height:1.4;color:var(--mute)}
