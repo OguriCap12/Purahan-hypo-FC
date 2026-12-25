@@ -18,6 +18,10 @@ Movement (retargeted to the HYPO FC skeleton, trimmed, looped, blended and compr
   Free Mocap Pack 05 - Soccer by Anderson Rohr (https://andersonrohr.gumroad.com/l/mocap_pack5): free for personal and
   commercial use. Only derived, trimmed game data is included; the original files are not in this repository and may
   not be redistributed.
+  Turning at a run, headers, some falls and the keeper's long throw were generated for HYPO FC from short descriptions
+  with NVIDIA Kimodo-SOMA-RP v1.1 (https://huggingface.co/LocalAI-io/Kimodo-SOMA-RP-v1.1-GGML), run with kimodo.cpp
+  (https://github.com/localai-org/kimodo.cpp). NVIDIA Open Model License: NVIDIA claims no ownership of what the model
+  makes. Its text part is built with Meta Llama 3. The model itself is not in this repository.
 
 Code
   three.js (MIT), fflate (MIT, bundled in cine.js).

@@ -7,7 +7,7 @@ export const RB = .11, H = 1 / 60;
 export const PITCH = { wet: 0 };
 const ROLL = .7, DRAG = .22, AIR = .013, hyp = Math.hypot;
 export class Path {
-  // a high ball comes with back spin and holds up at its first bounce. o.T: seconds to look ahead, o.curl: sideways bend (1/s), o.tap: a soft push that slides before it rolls, o.free: no boards round the pitch
+  // a high ball comes with back spin and holds up at its first bounce. o.T: seconds to look ahead, o.curl: sideways bend (1/s), o.tap: a soft push that slides before it rolls, o.free: no boards round the pitch. From the boards behind the goal it never comes back through the net
   constructor(t0, p, v, o = {}) {
     const n = this.n = Math.ceil((o.T || 4.5) / H), P = this.P = new Float32Array((n + 1) * 3), h = H / 2; this.t0 = t0; this.T = n * H; const W = PITCH.wet, ro = ROLL - .2 * W, dr = DRAG - .05 * W, up = .58 - .07 * W; let bk = v[1] > 6 ? .13 : 0; let [x, y, z] = p, [a, b, c] = v, cu = o.curl || 0; this.land = 1e9; P.set(p, 0);
     for (let i = 1; i <= n; i++) {
@@ -15,7 +15,7 @@ export class Path {
         const s = hyp(a, b, c), d = 1 - AIR * s * h, t = (i - 1 + k / 2) * H; a *= d; b *= d; c *= d; if (cu) { const q = cu * h, e = a; a -= c * q; c += e * q; cu *= 1 - .35 * h; }
         if (y <= RB + .004 && Math.abs(b) < .35 && !(o.solve && o.up)) { const q = hyp(a, c), f = q > 1e-4 ? Math.max(0, q - (ro + dr * q + (o.tap ? 3.2 * Math.max(0, 1 - t / .34) * Math.min(1, q / 3) : 0)) * h) / q : 0; a *= f; c *= f; b = 0; y = RB; } else b -= 9.81 * h;
         x += a * h; y += b * h; z += c * h; if (y < RB && !o.solve) { y = RB; if (this.land > 1e8) this.land = t; if (b < -.7) { const f = .77 + .07 * W - bk; bk = 0; b *= -up; a *= f; c *= f; } else b = 0; cu *= .4; }
-        if (!o.free) { if (x < -3.4 || x > 108.4) { x = clamp(x, -3.4, 108.4); a *= -.28; c *= .7; } if (z < -3.2 || z > 71.6) { z = clamp(z, -3.2, 71.6); c *= -.28; a *= .7; } }
+        if (!o.free) { if (x < -3.4 || x > 108.4) { const g = Math.abs(z - 34) < 6.5; x = clamp(x, -3.4, 108.4); a *= g ? -.04 : -.28; c = g ? (z < 34 ? -.6 : .6) * Math.abs(c) : c * .7; } if (z < -3.2 || z > 71.6) { z = clamp(z, -3.2, 71.6); c *= -.28; a *= .7; } }
       }
       P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
     }

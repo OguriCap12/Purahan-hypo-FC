@@ -58,11 +58,12 @@ function onSpot(r, T, o, mir) { sample(r.c, T, o); spinRoot(o, -r.th); o.x = o.z
 export function nearPh(p, v, style, fl) { let bi = 0, be = 1e9; for (let k = 0; k < 32; k++) { gait(v, k / 32, style, m2, fl); const e = far(p, m2); if (e < be) { be = e; bi = k / 32; } } return bi; }
 // ordinary play knows no future: one player's memory of whether he is pushing off or braking. Set by the actor before the pose is asked for
 export const NOW = { legs: null, dt: 0, a: 0, t: 0 };
-export class Legs { constructor() { this.m = 0; this.w = 0; this.T = 0; this.mir = false; this.r = null; this.po = 0; this.t = -9; }
-  step(v, ph, o, fl) { const dt = NOW.dt, a = NOW.a; if (NOW.t !== this.t) { this.t = NOW.t; if (dt <= 0 || dt > .2) { this.m = 0; this.w = 0; this.po = 0; } this.po *= Math.exp(-dt / 1.1); this.since = (this.since || 0) + dt;
-      if (!this.m && this.since > .35) { const go = a > 2.0 && v > .10 && v < 1.6, br = a < -2.7 && v > 1.2 && v < 3.9; if (go || br) { this.r = go ? PUSH() : a < -4.6 ? HARD() : SOFT(); this.m = go ? 1 : 2; this.T = this.r.time(v); let e0 = far(o, onSpot(this.r, this.T, r1, false)), e1 = far(o, onSpot(this.r, this.T, r1, true)); this.mir = e1 < e0; this.since = 0; } }
+export class Legs { constructor() { this.m = 0; this.w = 0; this.wait = 0; this.fi = .10; this.T = 0; this.mir = false; this.r = null; this.po = 0; this.t = -9; }
+  step(v, ph, o, fl) { const dt = NOW.dt, a = NOW.a, was = this.m; if (NOW.t !== this.t) { this.t = NOW.t; if (dt <= 0 || dt > .2) { this.m = 0; this.w = 0; this.po = 0; } this.po *= Math.exp(-dt / 1.1); this.since = (this.since || 0) + dt;
+      if (!this.m && this.since > .35) { const go = a > 2.0 && v > .10 && v < 1.6, br = a < -2.7 && v > 1.2 && v < 3.9; if (go || br) { const r = go ? PUSH() : a < -4.6 ? HARD() : SOFT(), T = r.time(v), e0 = far(o, onSpot(r, T, r1, false)), e1 = far(o, onSpot(r, T, r1, true)), near = Math.min(e0, e1) < .11; this.wait += dt; // he waits for the step from which it can be done, or the legs would whip round
+        if (near || this.wait > .24) { this.r = r; this.T = T; this.m = go ? 1 : 2; this.mir = e1 < e0; this.since = 0; this.fi = near ? .10 : .18; } } else this.wait = 0; }
       if (this.m) { const T = this.r.time(v), end = this.m === 1 ? this.T > this.r.b - .06 || a < .5 : v < .12 || a > -.4 && v > .7; this.T = v < .5 && this.m === 2 ? this.T + dt : clamp(T, this.T + dt * .55, this.T + dt * 1.4); if (end && this.since > .16) { onSpot(this.r, this.T, r1, this.mir); let d = nearPh(r1, Math.max(.05, v), 'std', fl) - ph; this.po = d - Math.round(d); this.m = 0; this.since = 0; } }
-      this.w = clamp(this.w + (this.m ? dt / .10 : -dt / .20)); if (!this.m && this.w > 0) this.T += dt; }
+      this.w = clamp(this.w + (this.m ? dt / this.fi : -dt / .20)); if (!was && this.w > 0) this.T += dt; }
     return this.w; } }
 const STILL = newPose(), tilt0 = (o, a) => { qaxis(yq, 0, 1, 0, 0, a); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); };
 export function gait(v, ph, style, o, fl) { const G = style === 'std' && NOW.legs; if (G) { NOW.legs = null; gait(v, ph + G.po, style, o, fl); const w = G.step(v, ph, o, fl); if (w > .001) { onSpot(G.r, G.T, r2, G.mir); tilt0(r2, -clamp(NOW.a / 9.8 * .55, -.34, .34) * .85); blend(o, o, r2, s5(0, 1, w)); } return o; }

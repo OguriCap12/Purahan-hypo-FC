@@ -3,7 +3,7 @@
 // smaller; assets.js and anim.js undo it. Movements that ordinary play and the walk-out do not need go to anim2.bin, loaded after kick-off.
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath } from 'url';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/cine/'), T = { i2: 2, u2: 2, i1: 1, u1: 1 };
-const FIRST = 'walk stroll brisk jog run sprint back backrun sideR idle folded akimbo behind ready kick pass penA jump catch low poke pokeB diveHi diveLo slide tripF stumble stop start brake scis throw thigh sole jock bike limp sad angry proud strut roll turnL turnR shield'.split(' ');
+const FIRST = 'walk stroll brisk jog run sprint back backrun sideR idle folded akimbo behind ready kick pass penA jump catch low poke pokeB diveHi diveLo slide tripF stumble stop start brake scis throw thigh sole jock bike limp sad angry proud strut roll turn turnQ cut head headR throwR fallT fallS fallD stumR'.split(' ');
 const read = n => { const u = zlib.gunzipSync(fs.readFileSync(dir + n)), k = u.readUInt32LE(0); return [JSON.parse(u.subarray(4, 4 + k)), u.subarray(4 + k)]; };
 const save = (n, h, d) => { let j = JSON.stringify(h); while ((Buffer.byteLength(j) + 4) % 4) j += ' '; const k = Buffer.alloc(4); k.writeUInt32LE(Buffer.byteLength(j)); const z = zlib.gzipSync(Buffer.concat([k, Buffer.from(j), d]), { level: 9 }); fs.writeFileSync(dir + n, z); console.log(n, z.length); };
 const size = b => zlib.deflateSync(b, { level: 9 }).length, zig = (d, w) => { const s = 32 - w * 8; d = d << s >> s; return (d << 1) ^ (d >> 31); };

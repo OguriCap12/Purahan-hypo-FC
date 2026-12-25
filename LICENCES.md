@@ -7,6 +7,7 @@
 | Some movements | CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (funded by NSF EIA-0196217) | free to use |
 | Walking styles | The 100STYLE Dataset, Ian Mason, https://www.ianxmason.com/100style/ | CC BY 4.0 |
 | Football movements | Anderson Rohr soccer motion capture; only clips made from it are in the game, the pack itself must not be passed on | free for personal and commercial use |
+| Turning at a run, headers, some falls, the keeper's throw | generated for HYPO FC with NVIDIA Kimodo-SOMA-RP v1.1 (kimodo.cpp); its text part is built with Meta Llama 3. Only the movements are in the game, not the model | NVIDIA Open Model License: NVIDIA claims no rights in what the model makes |
 | Crowd, kicks, whistles | Freesound / FSD50K recordings marked CC0, https://freesound.org | CC0 |
 | Gavel | made in code for this game | own work |
 | English commentary | synthetic voice, Chatterbox, https://github.com/resemble-ai/chatterbox | MIT |

@@ -17,6 +17,12 @@ const SOLO = { back: ['back', 0], side: ['sideR', 0], sideL: ['sideR', 1] };
 function put(o, x, z, yaw, k) { const c = Math.cos(yaw), s = Math.sin(yaw), px = o.x * k, pz = o.z * k; o.x = x + px * c + pz * s; o.z = z - px * s + pz * c; qaxis(yq, 0, 0, 1, 0, yaw); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); return o; }
 const still = p => ({ t0: -1e9, T: 2e9, rest: 1, at: (t, o = [0, 0, 0]) => { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; return o; }, vel: (t, o = [0, 0, 0]) => { o[0] = o[1] = o[2] = 0; return o; }, out: () => 1e9 });
 const off = [0, 0, 0];
+// speed of a recording at one moment
+const paceOf = (c, T) => { const i = Math.round(T * c.f), a = Math.max(0, i - 3), b = Math.min(c.N - 1, i + 3); return hyp(c.R[b * 3] - c.R[a * 3], c.R[b * 3 + 2] - c.R[a * 3 + 2]) * c.f / Math.max(1, b - a); };
+// the rest of the angle of a recorded turn, spread over the time in which he swings round: n.e more, about the place where he stands
+const swing = (o, T, n) => { const a = n.e * ss(n.a, n.b, T); if (!a) return; const c = Math.cos(a), s = Math.sin(a), x = o.x - n.x, z = o.z - n.z; o.x = n.x + x * c + z * s; o.z = n.z - x * s + z * c; qaxis(yq, 0, 0, 1, 0, a); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); };
+// turning at a run, as recorded. P: the slowest moment, way(a, b): where he runs between two pictures of the recording
+const TURNS = {}, turnOf = n => { if (TURNS[n]) return TURNS[n]; const c = clip(n), way = (a, b) => Math.atan2(c.R[b * 3] - c.R[a * 3], c.R[b * 3 + 2] - c.R[a * 3 + 2]); let P = 0, m = 9; for (let i = 6; i < c.N - 6; i++) { const v = paceOf(c, i / c.f); if (v < m) { m = v; P = i / c.f; } } return TURNS[n] = { c, P, way, I: way(0, Math.round(c.f * .35)) }; };
 
 export class Runner {
   constructor(a, sd, i, q, x, z, o = {}) { const role = typeof q === 'string' ? q : q.role, pos = q.pos, at = q.v || [75, 70, 72, 74, 70, 74];
@@ -27,24 +33,31 @@ export class Runner {
   gifts(at, f) { f = f || [/^(LB|LWB|LM)$/.test(this.pos) ? 'Left' : 'Right', 3, 3]; this.dom = f[0] === 'Left' ? 0 : 1; this.weak = lerp(.62, .06, clamp((f[1] - 1) / 4)); this.skill = f[2]; this.top = lerp(7.3, 8.9, clamp((at[0] - 55) / 40)); this.dri = clamp((at[3] - 50) / 45); this.pas = clamp((at[2] - 50) / 45); this.def = clamp((at[4] - 40) / 52); }
   adopt(a) { this.a = a; this.k = a.k; a.tr = { seg: [], at: () => this.pose(), rootAt: () => ({ x: this.x, z: this.z, yaw: this.yaw, v: this.v }) }; a.looks = [{ t0: -1, to: () => this.gz, w: .85, T: .16 }]; a.effort = .55; a.body.fresh = true; }
   set(x, z, yaw, v = 0) { this.x = this.tx = x; this.z = this.tz = z; if (yaw != null) this.yaw = yaw; this.v = v; this.vx = Math.sin(this.yaw) * v; this.vz = Math.cos(this.yaw) * v; this.ax = this.az = 0; this.go = v > 0; this.one = this.arr = this.syn = null; this.st = 'std'; this.fw = 1; this.fl = this.fs = v > 2.4 ? 3.2 : 0; this.slow = this.burst = 0; this.a.acts.length = 0; this.a.body.fresh = true; }
-  get busy() { return !!(this.one && !this.one.out); }
+  get led() { return !!(this.one && !this.one.out); } // a recording moves him
+  get busy() { return this.led && !this.one.tn; }     // and he cannot leave it. Turning round at a run can be broken off
   // can he be at x, z with speed vx, vz in T seconds? 1: with everything he has, below 1: easily
   effort(x, z, vx, vz, T) { const T2 = T * T, dx = x - this.x, dz = z - this.z, a = hyp(6 * dx - T * (4 * this.vx + 2 * vx), 6 * dz - T * (4 * this.vz + 2 * vz)) / T2, b = hyp(6 * dx - T * (2 * this.vx + 4 * vx), 6 * dz - T * (2 * this.vz + 4 * vz)) / T2, w = hyp(1.5 * dx / T - (this.vx + vx) / 4, 1.5 * dz / T - (this.vz + vz) / 4); return Math.max(a / 6.6, b / 7.2, w / this.top) + (this.slow > this.t ? .5 : 0); }
-  halt() { if (this.busy) this.free(this.one.from + (this.t - this.one.t0) * this.one.rate); }
+  halt() { if (this.led) this.free(this.one.from + (this.t - this.one.t0) * this.one.rate); }
   // the recording lets go of him: he goes on with the step that is nearest to where his legs are now
   free(T) { const q = this.one; q.out = this.t; this.st = 'std'; this.fw = 1; this.stT = 9; this.fl = this.v > 1.6 ? 3.2 : 0; this.fs = this.fl; sample(q.c, Math.min(T, q.to), gp, q.m); this.ph = nearPh(gp, Math.max(.6, this.v), 'std', this.fs); }
   style(n) { if (n === this.st) return; if (this.stT < .28) return; this.old = this.st; this.ofl = this.fs; this.st = n; this.fw = 0; this.stT = 0; }
   // a recorded action takes over from exactly where he is, at the speed he has: the difference to the recording fades away on the first steps
   play(name, o = {}) {
     const c = clip(name), from = o.from || 0, m = !!o.mirror, k = this.k; sample(c, from, gp, m); gp.x *= o.sx || 1; const f = 2 * Math.atan2(gp.q[1], gp.q[3]), yaw = o.at ? o.at.yaw : o.yaw != null ? o.yaw : wrapA(this.yaw - f), cy = Math.cos(yaw), sy = Math.sin(yaw), wx = (gp.x * cy + gp.z * sy) * k, wz = (-gp.x * sy + gp.z * cy) * k;
-    const q = this.one = { c, t0: this.t, from, to: o.to || c.dur, rate: o.rate || 1, m, ex: o.ex || 0, sx: o.sx || 1, dy: o.dy || null, sh: o.shift || null, yaw, x: o.at ? o.at.x : this.x - wx, z: o.at ? o.at.z : this.z - wz, fi: o.fi || .16, fo: o.fo || .24, out: 0, tw: o.tw || .32, ph: o.ph, ex0: 0, ez0: 0, ey0: 0, evx: 0, evz: 0 };
+    const q = this.one = { c, t0: this.t, from, to: o.to || c.dur, rate: o.rate || 1, m, ex: o.ex || 0, tn: o.tn || null, sx: o.sx || 1, dy: o.dy || null, sh: o.shift || null, yaw, x: o.at ? o.at.x : this.x - wx, z: o.at ? o.at.z : this.z - wz, fi: o.fi || .16, fo: o.fo || .24, out: 0, tw: o.tw || .32, ph: o.ph, ex0: 0, ez0: 0, ey0: 0, evx: 0, evz: 0 };
     const r = this.rootOne(from, this.t), r2 = this.rootOne(from + .05 * q.rate, this.t); q.ex0 = this.x - r[0]; q.ez0 = this.z - r[1]; q.ey0 = o.yaw != null || o.at ? wrapA(this.yaw - r[2]) : 0; q.evx = this.vx - (r2[0] - r[0]) / .05; q.evz = this.vz - (r2[1] - r[1]) / .05; const l = hyp(q.evx, q.evz); if (l > 4) { q.evx *= 4 / l; q.evz *= 4 / l; } this.arr = null; return q;
   }
+  // another way at a run: he plants the outside foot, swings round and is off again. d: how far round (+ to his left); he turns past the ball if there is a choice
+  round(d, by) {
+    if (Math.abs(d) > 2.6 && wrapA(by - this.yaw) * d < 0) d -= Math.sign(d) * Math.PI * 2; const n = Math.abs(d) < 1.95 ? 'cut' : this.v > 3.3 ? 'turn' : 'turnQ', { c, P, I, way } = turnOf(n), rate = 1.22, m = d < 0; let a = 0, b = P + .3; while (a < P - .1 && paceOf(c, a) * rate * this.k > this.v) a += .04; while (b < c.dur - .28 && paceOf(c, b) * rate * this.k < this.vm) b += .05; const j = Math.round(b * c.f), A = Math.abs(wrapA(way(j - 4, j) - I));
+    sample(c, P, gp, m); this.play(n, { yaw: Math.atan2(this.vx, this.vz) - (m ? -I : I), from: a, to: b + .22 * rate, rate, mirror: m, tn: { e: d - (m ? -A : A), a: Math.max(a, P - .45), b: Math.min(P + .35, b - .04), x: gp.x, z: gp.z }, fi: .15, fo: .22, tw: .4 }); this.trn = this.t + 1.6;
+  }
   off(t) { const q = this.one, u = clamp((t - q.t0) / q.tw), g = 1 - s5(0, 1, u), h = q.tw * u * (1 - u) * (1 - u); off[0] = q.ex0 * g + q.evx * h; off[1] = q.ez0 * g + q.evz * h; off[2] = q.ey0 * g; return off; }
-  rootOne(T, t) { const q = this.one, k = this.k, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw); sample(q.c, T, gp, q.m); gp.x *= q.sx; if (q.sh) gp.z += q.sh(T); const e = this.off(t); return [q.x + (gp.x * cy + gp.z * sy) * k + e[0], q.z + (-gp.x * sy + gp.z * cy) * k + e[1], wrapA(q.yaw + 2 * Math.atan2(gp.q[1], gp.q[3]) + e[2])]; }
+  rootOne(T, t) { const q = this.one, k = this.k, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw); sample(q.c, T, gp, q.m); gp.x *= q.sx; if (q.tn) swing(gp, T, q.tn); if (q.sh) gp.z += q.sh(T); const e = this.off(t); return [q.x + (gp.x * cy + gp.z * sy) * k + e[0], q.z + (-gp.x * sy + gp.z * cy) * k + e[1], wrapA(q.yaw + 2 * Math.atan2(gp.q[1], gp.q[3]) + e[2])]; }
   move(dt, ball, t) {
     this.t = t; if (dt <= 0) return; this.stT += dt; this.fw = Math.min(1, this.fw + dt / .22); this.iw = Math.min(1, this.iw + dt / .5);
-    if (this.busy) { // the recording leads
+    if (this.led && this.one.tn && (this.arr || this.sp || this.lead)) this.halt(); // something more important
+    if (this.led) { // the recording leads
       const q = this.one, T = q.from + (t - q.t0) * q.rate, r = this.rootOne(Math.min(T, q.to), t); this.vx = (r[0] - this.x) / dt; this.vz = (r[1] - this.z) / dt; const v = hyp(this.vx, this.vz), m = 8.4; if (v > m) { this.vx *= m / v; this.vz *= m / v; } this.v = Math.min(v, m); this.x = r[0]; this.z = r[1]; this.yaw = r[2]; this.ph += this.v * dt / 2.6; if (T >= q.to - q.fo * q.rate) { this.go = true; this.free(T); } return;
     }
     if (this.one && t - this.one.out > this.one.fo) this.one = null;
@@ -55,17 +68,21 @@ export class Runner {
       // speed he would like: never faster than he can still brake from
       w = this.go ? Math.min(this.vm, Math.sqrt(2 * 4.4 * Math.max(0, d - .12)) + (this.through ? this.vm * .7 : 0)) : 0; const ux = d > 1e-3 ? dx / d : 0, uz = d > 1e-3 ? dz / d : 0; ax = (ux * w - this.vx) / .26; az = (uz * w - this.vz) / .26; const al = hyp(ax, az), up = ax * this.vx + az * this.vz > 0, mx = (up ? lerp(5.0, 2.6, clamp(this.v / 8.4)) * lerp(.46, 1, ss(2.2, 7.0, w)) : lerp(4.6, 7.4, ss(2.0, 6.0, this.v))) * (this.slow > t ? .35 : 1); if (al > mx) { ax *= mx / al; az *= mx / al; } // slow: sent the wrong way, his weight is on the wrong foot
     }
+    if (!A && this.go && !this.lead && !this.sp && this.role !== 'GK' && this.v > 2.1 && this.v < 5.5 && w > 2.4 && !(this.trn > t) && this.st === 'std') { const dx = this.tx - this.x, dz = this.tz - this.z, d = wrapA(Math.atan2(dx, dz) - Math.atan2(this.vx, this.vz)); if ((Math.abs(d) > 1.95 ? this.v < 4.4 : Math.abs(d) > 1.05 && this.v > 3 && w > 3.4) && dx * dx + dz * dz > 9) { this.round(d, Math.atan2(ball[0] - this.x, ball[2] - this.z)); this.one.t0 -= dt; return this.move(dt, ball, t); } }
     this.vx += ax * dt; this.vz += az * dt; { const v = hyp(this.vx, this.vz); if (v > this.top) { this.vx *= this.top / v; this.vz *= this.top / v; } } this.x += this.vx * dt; this.z += this.vz * dt; const v = this.v = hyp(this.vx, this.vz), kf = 1 - Math.exp(-dt / .12); this.ax += (ax - this.ax) * kf; this.az += (az - this.az) * kf;
     // which way the chest points, and with that which steps he takes
     const vy = v > .12 ? Math.atan2(this.vx, this.vz) : this.yaw, by = this.face != null ? this.face : Math.atan2(ball[0] - this.x, ball[2] - this.z); let fy = vy, st = 'std';
-    if (v < .25) { fy = by; st = this.st; } else if (v < 2.6 && w < 3.1 && !this.lead) { const r = Math.abs(wrapA(by - vy)); if (r > 2.25) { st = 'back'; fy = vy + Math.PI; } else if (r > 1.05) { const R = Math.abs(wrapA(by - vy - Math.PI / 2)) < Math.abs(wrapA(by - vy + Math.PI / 2)); st = R ? 'side' : 'sideL'; fy = vy + (R ? 1 : -1) * Math.PI / 2; } } else if (this.face != null && this.lead) fy = vy + clamp(wrapA(this.face - vy), -.9, .9);
+    this.far = v < .4 && this.role !== 'GK' && (this.seed + (t / 13 | 0)) % 4 === 0 && hyp(ball[0] - this.x, ball[2] - this.z) > 32; if (v < .25) { fy = by; st = this.st; } else if (v < 2.6 && w < 3.1 && !this.lead) { const r = Math.abs(wrapA(by - vy)); if (r > 2.25) { st = 'back'; fy = vy + Math.PI; } else if (r > 1.05) { const R = Math.abs(wrapA(by - vy - Math.PI / 2)) < Math.abs(wrapA(by - vy + Math.PI / 2)); st = R ? 'side' : 'sideL'; fy = vy + (R ? 1 : -1) * Math.PI / 2; } } else if (this.face != null && this.lead) fy = vy + clamp(wrapA(this.face - vy), -.9, .9);
     this.style(st); if (this.st === 'back' && v > .25) fy = vy + Math.PI; else if (this.st === 'side' && v > .25) fy = vy + Math.PI / 2; else if (this.st === 'sideL' && v > .25) fy = vy - Math.PI / 2; const e = wrapA(fy - this.yaw), mr = lerp(7.4, 4.4, clamp(v / 7)) * dt; this.yaw = wrapA(this.yaw + clamp(e * (1 - Math.exp(-dt / .10)), -mr, mr));
     if (this.st === 'std') { if (v > 2.9 || !A && w > 3.0) this.fl = 3.2; else if (v < .4) this.fl = 0; } this.fs = this.fl > this.fs ? Math.min(this.fl, Math.max(this.fs, Math.min(v, this.fl)) + dt * 9) : Math.max(this.fl, this.fs - dt * 7); let dp = v * dt / (this.stride(this.st) * this.k); const S = this.syn; if (S) { const T = S.t - t; if (T <= dt) this.syn = null; else { let d = S.ph - this.ph - v * T / (this.stride(this.st) * this.k); d -= Math.round(d); dp += clamp(d / T, -.8, .8) * dt; } } this.ph += Math.max(0, dp); // steps a little longer or shorter, so that the right foot arrives at the right moment
   }
   stride(st) { return SOLO[st] ? clip(SOLO[st][0]).s : strideAt(Math.max(.05, this.v), 'std', this.fs); }
   strideOf(v) { return strideAt(Math.max(.05, v), 'std', v > 2.4 ? 3.2 : 0) * this.k; }
   steps(st, fl, o) { const S = SOLO[st]; if (S) { const c = clip(S[0]); sample(c, this.ph * c.dur, o, !!S[1]); return o; } return gait(Math.max(.05, this.v), this.ph, 'std', o, fl); }
-  rest(n) { if (n === this.idle || this.iw < 1) return; this.idle0 = this.idle; this.idle = n; this.iw = 0; }
+  rest(n) {
+    if (n === 'idle' && this.far) n = 'akimbo'; // far from the ball one or the other stands with his hands on his hips
+    if (n === this.idle || this.iw < 1) return; this.idle0 = this.idle; this.idle = n; this.iw = 0;
+  }
   pose() {
     const o = this.O, wi = 1 - ss(.10, .55, this.v), q = this.one, x = this.x, z = this.z, yaw = this.yaw, wq = q ? q.out ? 1 - s5(0, 1, (this.t - q.out) / q.fo) : s5(0, 1, (this.t - q.t0) / q.fi) : 0;
     if (wq < .999) {
@@ -73,7 +90,7 @@ export class Runner {
       if (wi > .001) { const D = this.D, s = this.seed * .31; let c = clip(this.idle); sample(c, this.t + s, D); if (this.iw < .999) { c = clip(this.idle0); sample(c, this.t + s, this.C); blend(D, this.C, D, ss(0, 1, this.iw)); } blend(o, o, D, wi); if (wi >= .999) blend(o, D, D, 0); }
       put(o, x, z, yaw, this.k); const al = hyp(this.ax, this.az), fw = this.st === 'std' ? .020 * Math.max(0, this.v - 3) : 0; const lx = this.ax / 9.8 * .55 + Math.sin(yaw) * fw + this.bx, lz = this.az / 9.8 * .55 + Math.cos(yaw) * fw + this.bz, l = hyp(lx, lz); if ((al > .05 || hyp(this.bx, this.bz) > .01) && l > .003) { const m = Math.min(l, .36); qaxis(yq, 0, lz / l, 0, -lx / l, m); qmul(yq, 4, yq, 0, o.q, 0); o.q.set(yq.subarray(4, 8), 0); } o.plant = 1;
     }
-    if (wq > .001) { const T = Math.min(q.to, q.from + (this.t - q.t0) * q.rate), E = this.A; sample(q.c, T, E, q.m, q.ex); E.x *= q.sx; if (q.sh) E.z += q.sh(T); if (q.dy) E.y += q.dy(T); put(E, q.x, q.z, q.yaw, this.k); const e = this.off(this.t); E.x += e[0]; E.z += e[1]; if (Math.abs(e[2]) > .002) { qaxis(yq, 0, 0, 1, 0, e[2]); qmul(yq, 4, yq, 0, E.q, 0); E.q.set(yq.subarray(4, 8), 0); } E.plant = q.dy ? 0 : 1; if (wq >= .999) return E; blend(o, o, E, wq); }
+    if (wq > .001) { const T = Math.min(q.to, q.from + (this.t - q.t0) * q.rate), E = this.A; sample(q.c, T, E, q.m, q.ex); E.x *= q.sx; if (q.tn) swing(E, T, q.tn); if (q.sh) E.z += q.sh(T); if (q.dy) E.y += q.dy(T); put(E, q.x, q.z, q.yaw, this.k); const e = this.off(this.t); E.x += e[0]; E.z += e[1]; if (Math.abs(e[2]) > .002) { qaxis(yq, 0, 0, 1, 0, e[2]); qmul(yq, 4, yq, 0, E.q, 0); E.q.set(yq.subarray(4, 8), 0); } E.plant = q.dy ? 0 : 1; if (wq >= .999) return E; blend(o, o, E, wq); }
     return o;
   }
 }
@@ -113,7 +130,7 @@ export class Live {
   // the keeper has it in his hands
   keeper(g) { this.settle(g.sd, null, [g.sd ? PW - 7 : 7, 34 + clamp((g.z - 34) * .4, -3, 3)]); g.set(this.bp[0], this.bp[2], g.sd ? -Math.PI / 2 : Math.PI / 2); this.hold(g, 1.0); this.snap(); }
   // the ball between two hands. up: held over the head
-  grip(g, up) { this.gripped = 1; const y0 = up ? 1.95 : 1.1; return { t0: -1e9, T: 1e9, at: (t, o = [0, 0, 0]) => { const a = g.a, P = a.body.P; if (a.per.group.visible && P[27]) { const f = a.body.dir(B.chest, 0, 0, 1), k = up ? 0 : .10; o[0] = (P[27] + P[39]) / 2 + f[0] * k; o[1] = Math.max(.12, (P[28] + P[40]) / 2 + (up ? .10 : 0)); o[2] = (P[29] + P[41]) / 2 + f[2] * k; } else { o[0] = g.x; o[1] = y0; o[2] = g.z; } return o; }, vel: (t, o = [0, 0, 0]) => { o[0] = g.vx; o[1] = 0; o[2] = g.vz; return o; }, out: () => 1e9 }; }
+  grip(g, up) { this.gripped = 1; g.thr = null; const y0 = up ? 1.95 : 1.1; return { t0: -1e9, T: 1e9, at: (t, o = [0, 0, 0]) => { const a = g.a, P = a.body.P; if (a.per.group.visible && P[27]) { const f = a.body.dir(B.chest, 0, 0, 1), k = up ? 0 : .10; o[0] = (P[27] + P[39]) / 2 + f[0] * k; o[1] = Math.max(.12, (P[28] + P[40]) / 2 + (up ? .10 : 0)); o[2] = (P[29] + P[41]) / 2 + f[2] * k; if (g.thr != null) { const h = g.dom ? B.handR : B.handL, u = a.body.dir(h, g.dom ? -1 : 1, 0, 0), w = ss(0, .3, t - g.thr); for (let i = 0; i < 3; i++) o[i] = lerp(o[i], P[h * 3 + i] + u[i] * .12, w); } } else { o[0] = g.x; o[1] = y0; o[2] = g.z; } return o; }, vel: (t, o = [0, 0, 0]) => { o[0] = g.vx; o[1] = 0; o[2] = g.vz; return o; }, out: () => 1e9 }; }
   hold(g, wait) { this.clear(); this.hands = g; this.car = g; this.poss = g.sd; this.path = this.grip(g); this.gripped = 0; this.mind.got(g); this.idle = { r: g, t0: this.t, wait, hands: 1 }; }
   own(r) { this.car = r; this.poss = r.sd; this.rc = null; this.flt = null; this.held = this.t; r.lead = 1; r.face = null; r.through = 0; this.mind.got(r); }
 
@@ -165,7 +182,7 @@ export class Live {
   }
   // he goes there. q: what he wants to do with it (from the mind), decided before the ball arrives
   await(m, b) {
-    m.halt(); const t = this.t, tc = t + b.T; this.rc = m; m.lead = 1; m.go = true; const q = b.q = this.mind.expect(m, b), W = q.A ? null : q; let vx, vz, s;
+    m.halt(); m.a.acts = m.a.acts.filter(a => !a.o.mood); const t = this.t, tc = t + b.T; this.rc = m; m.lead = 1; m.go = true; const q = b.q = this.mind.expect(m, b), W = q.A ? null : q; let vx, vz, s;
     if (b.wt) { const w = clamp(b.D / Math.max(.3, b.T) * 1.02, 1.6, 7.6); vx = (b.C[0] - m.x) / b.D * w; vz = (b.C[2] - m.z) / b.D * w; } else { const w = W ? Math.min(Math.max(1.7, this.mind.stride(m, b, W)), W.w || 0) : .5; vx = W ? W.x * w || 0 : 0; vz = W ? W.z * w || 0 : 0; }
     const vb = Math.max(1.4, (m.v + hyp(vx, vz)) / 2); { const e = [0, 1].map(f => { let d = MEET[f] - m.ph - vb * b.T / m.strideOf(vb); d -= Math.round(d); return Math.abs(d) * (vb > 2 ? 1 : .2) + (f === m.dom ? 0 : .16) + (W && !b.wt ? Math.max(0, (f ? -1 : 1) * (W.x * -b.iz + W.z * b.ix)) * -.2 : 0); }); s = e[0] < e[1] ? 0 : 1; }
     const f = b.wt ? Math.atan2(vx, vz) : Math.atan2(-b.ix, -b.iz), g = (s ? 1 : -1) * .09; m.arr = { t: tc, x: b.sx + Math.cos(f) * g, z: b.sz - Math.sin(f) * g, vx, vz }; if (vb > 2) m.syn = { t: tc, ph: MEET[s] }; m.face = b.wt ? null : f + (W && W.w > .5 ? clamp(wrapA(Math.atan2(W.x, W.z) - f), -.8, .8) * .7 : 0); b.s = s; b.t = tc;
@@ -173,8 +190,17 @@ export class Live {
     if (q.A && b.how !== 'head') { const A = q.A, d = Math.atan2(A.x - b.C[0], A.z - b.C[2]); m.face = f + clamp(wrapA(d - f), -.9, .9); act(F.swing, .27, .14, { dx: Math.sin(d), dz: Math.cos(d), pow: A.pow || 0, part: 'side' }); this.kk = { r: m, t: tc, A, C: b.C }; this.mind.ready(m, A); } else if (b.how === 'foot') b.wt ? act(F.tap, .15, .02) : act(F.cushion, .24, .08); else if (b.how === 'head') this.leap(m, b, tc); else act(b.how === 'thigh' ? F.thigh : F.chest, .24, .10);
     this.nx = { t: tc, r: m, k: 'take', do: () => this.control(m, b) };
   }
-  // he jumps so that his forehead meets it. High balls are fought for: the nearest opponent goes up with him
-  leap(m, b, tc) { m.a.act('snap', tc - .32, tc + .35, { fi: .01 }); if (!b.up) return; const y = Math.atan2(-b.ix, -b.iz), go = (r, k, w) => { this.later(tc - .95, () => { if (r.busy) return; r.arr = null; r.play('jump', { yaw: y + w, from: .28 + Math.max(0, .94 - (tc - this.t) * .92), to: 1.95, rate: .92, fi: .22, fo: .3, tw: .7, dy: T => k * ss(.75, 1.15, T) * ss(1.6, 1.28, T), shift: T => .5 * clamp((T - .28) / 1.0) }); }); }; m.arr = { t: tc - .95, x: b.sx, z: b.sz, vx: 0, vz: 0 }; m.syn = null; go(m, clamp(b.C[1] - 2.30, -.30, .16), 0); const o = this.on(1 - m.sd).filter(q => q.role !== 'GK' && !q.busy && !q.sp).sort((p, q) => hyp(p.x - b.C[0], p.z - b.C[2]) - hyp(q.x - b.C[0], q.z - b.C[2]))[0]; if (o && hyp(o.x - b.C[0], o.z - b.C[2]) < reach(tc - this.t) + 1) { const a = y + Math.PI * .8; o.arr = { t: Math.max(this.t + .1, tc - .95), x: b.sx + Math.sin(a) * .75, z: b.sz + Math.cos(a) * .75, vx: 0, vz: 0 }; go(o, clamp(b.C[1] - 2.42, -.35, .04), .5); } }
+  // ---- headers as recorded: 'headR' on the run, 'head' out of a crouch. Where does he have to be, when and how fast, so that his forehead meets a ball at C in T seconds, looking along y? e: how hard that is
+  header(r, C, y, n, T) {
+    const K = clip(n).k, run = n === 'headR', from = Math.max(run ? .20 : .06, K.t - Math.max(.1, T - .05)), lead = K.t - from, q = F.standFor(r, C, y, n, 1, from, { gap: .12 }), V = (run ? 5.4 : .3) * r.k, vx = Math.sin(y) * V, vz = Math.cos(y) * V;
+    return { n, y, lead, at: q.at, x: q.x, z: q.z, vx, vz, lift: clamp(C[1] - .04 - K.p[1] * r.k, -.34, .30), e: r.effort(q.x, q.z, vx, vz, T - lead) };
+  }
+  rise(r, h, tC) { const K = clip(h.n).k; r.syn = null; r.arr = { t: tC - h.lead, x: h.x, z: h.z, vx: h.vx, vz: h.vz }; if (h.n === 'head') r.a.act('snap', tC - .32, tC + .35, { fi: .01 }); this.later(tC - h.lead, () => { if (r.busy) return; r.arr = null; r.play(h.n, { from: K.t - (tC - this.t), at: h.at, fi: .16, fo: .3, tw: .34, dy: T => { const u = clamp((T - K.a) / (K.b - K.a)); return h.lift * 4 * u * (1 - u); } }); }); }
+  // high balls are fought for: the nearest opponent goes up with him, a little lower. Too late for that: he jumps where he stands
+  leap(m, b, tc) {
+    const y = Math.atan2(-b.ix, -b.iz), T = tc - this.t, o = b.up && this.on(1 - m.sd).filter(q => q.role !== 'GK' && !q.busy && !q.sp).sort((p, q) => hyp(p.x - b.C[0], p.z - b.C[2]) - hyp(q.x - b.C[0], q.z - b.C[2]))[0], h = b.up && this.header(m, b.C, y, 'head', T); if (h && h.e <= 1) this.rise(m, h, tc); else { m.a.act('snap', tc - .32, tc + .35, { fi: .01 }); if (!b.up) return; m.syn = null; m.arr = { t: tc - .95, x: b.sx, z: b.sz, vx: 0, vz: 0 }; this.later(tc - .95, () => { if (m.busy) return; m.arr = null; m.play('jump', { yaw: y, from: .28 + Math.max(0, .94 - (tc - this.t) * .92), to: 1.95, rate: .92, fi: .22, fo: .3, tw: .7, dy: T => clamp(b.C[1] - 2.30, -.30, .16) * ss(.75, 1.15, T) * ss(1.6, 1.28, T), shift: T => .5 * clamp((T - .28) / 1.0) }); }); }
+    if (o) { const c = Math.cos(y), n = Math.sin(y), g = (o.x - b.C[0]) * c - (o.z - b.C[2]) * n > 0 ? 1 : -1, k = this.header(o, [b.C[0] + c * .66 * g, b.C[1] - .20, b.C[2] - n * .66 * g], y - .25 * g, 'head', T + .04); if (k.e <= 1) this.rise(o, k, tc + .04); }
+  }
   control(m, b) {
     this.kk = null; const q = b.q, A = q.A, was = this.poss; m.foot = b.s; if (A && b.how !== 'head') { this.poss = m.sd; this.mind.got(m, 1); return this.strike(m, A, b.s); } this.own(m); this.mind.took(m, was, b); if (this.hands) return; this.cue('pass', .1); if (b.how === 'head') { const c = this.mind.nod(m, b); this.car = null; this.path = send(this.t, this.bp.slice(), [c.x, RB, c.z], c.T, { up: 1 }); this.flt = { k: 'nod', from: m, to: c.to, t0: this.t, T: c.T, c: [c.x, RB, c.z], L: hyp(c.x - m.x, c.z - m.z), A: {} }; this.mind.sent(m, { to: c.to, kind: 'nod', q: c.q }, this.flt); return; }
     if (q.w > .5) this.push(m, q, { s: b.s, n: b.how === 'foot' ? 0 : 2 }); else this.stop(m, b.s, { ...q, face: q.face == null ? m.face == null ? m.yaw : m.face : q.face });
@@ -191,7 +217,7 @@ export class Live {
   }
   won(q, v, k, C) {
     this.duel = null; this.cue('tackle', 0); const was = this.car; if (was) { was.lead = 0; was.arr = null; } this.car = null; this.kk = null; const c = this.mind.loot(q, v, k), T = c.T; this.path = send(this.t, this.bp.slice(), [c.x, RB, c.z], T, { tap: 1 }); this.flt = { k: 'loose', from: q, to: c.to, t0: this.t, T, c: [c.x, RB, c.z], L: 3, A: {} }; this.poss = q.sd;
-    if (v && !v.busy) { v.arr = null; if (k === 'slide' && v.v > 2.2) { v.play('stumble', { from: .2, to: 1.5, rate: 1.25, fi: .14, fo: .3 }); } else { v.vx *= .5; v.vz *= .5; v.slow = this.t + .5; } } this.fx(this.t, this.t + .8, (X, a) => V.turf(X, a, { x: C[0], y: .05, z: C[2], n: k === 'slide' ? 10 : 4, k: k === 'slide' ? .6 : .35, seed: 5 })); this.mind.sent(q, { to: c.to, kind: 'loose', dead: c.dead }, this.flt);
+    if (v && !v.busy) { v.arr = null; if (k === 'slide' && v.v > 2.2) { const w = (v.seed + this.t * 7 | 0) % 5; if (w === 0 && v.v > 3.2) v.play(v.seed & 1 ? 'fallT' : 'fallD', { from: .15, rate: 1.15, fi: .12, fo: .6 }); else if (w < 3) v.play('stumR', { rate: 1.1, fi: .14, fo: .3 }); else v.play('stumble', { from: .2, to: 1.5, rate: 1.25, fi: .14, fo: .3 }); } else { v.vx *= .5; v.vz *= .5; v.slow = this.t + .5; } } this.fx(this.t, this.t + .8, (X, a) => V.turf(X, a, { x: C[0], y: .05, z: C[2], n: k === 'slide' ? 10 : 4, k: k === 'slide' ? .6 : .35, seed: 5 })); this.mind.sent(q, { to: c.to, kind: 'loose', dead: c.dead }, this.flt);
   }
   make(p, c, T, o) { return send(this.t, p, c, T, o); }
   fly(p, v, o) { this.path = new Path(this.t, p, v, o); this.nx = null; this.car = null; this.kk = null; }
@@ -213,7 +239,7 @@ export class Live {
     if (this.t > this.path.t0 + this.path.T - 1.2) this.path = still(this.path.at(this.t)); let b = null; for (const r of this.all()) { if (o.only != null && r.sd !== o.only || r.role === 'GK' && !(r.sd ? this.bp[0] > PW - 17 : this.bp[0] < 17) || r.busy || r.sp && !o.sp) continue; const q = this.meet(r); if (!q) continue; const c = q.T + (o.sd != null && r.sd !== o.sd ? .8 : 0) + (o.not === r ? 1.2 : 0); if (!b || c < b.c) b = { c, r, q }; } if (b) { this.lastB = b.q; this.await(b.r, b.q); } return b && b.r;
   }
   // pushed off his line, or the touch was too long: he runs after the ball and has it one step later
-  after(n) { const r = n.r, b = this.meet(r, { min: .08, how: 'foot' }); if (!b || b.T > 1.6) { this.car = null; return true; } const t = this.t + b.T, s = r.dom, w = b.wt ? clamp(b.D / b.T, 1.6, 7.6) : .6, f = b.wt ? Math.atan2(b.C[0] - r.x, b.C[2] - r.z) : Math.atan2(-b.ix, -b.iz); r.arr = { t, x: b.sx, z: b.sz, vx: Math.sin(f) * w, vz: Math.cos(f) * w }; r.a.acts.push({ f: F.tap, t0: t - .15, t1: t + .02, fi: .13, fo: .14, o: { s, C: b.C, dx: Math.sin(f), dz: Math.cos(f), v: w, tc: t } }); this.nx = { t, r, k: 'tap', do: n.do }; return true; }
+  after(n) { const r = n.r, b = this.meet(r, { min: .08, how: 'foot' }); if (!b || b.T > 1.6) { if (this.hook && this.hook.r === r && hyp(this.bp[0] - r.x, this.bp[2] - r.z) < 2) return false; this.car = null; return true; } const t = this.t + b.T, s = r.dom, w = b.wt ? clamp(b.D / b.T, 1.6, 7.6) : .6, f = b.wt ? Math.atan2(b.C[0] - r.x, b.C[2] - r.z) : Math.atan2(-b.ix, -b.iz); r.arr = { t, x: b.sx, z: b.sz, vx: Math.sin(f) * w, vz: Math.cos(f) * w }; r.a.acts.push({ f: F.tap, t0: t - .15, t1: t + .02, fi: .13, fo: .14, o: { s, C: b.C, dx: Math.sin(f), dz: Math.cos(f), v: w, tc: t } }); this.nx = { t, r, k: 'tap', do: n.do }; return true; }
   later(t, f) { (this.todo || (this.todo = [])).push({ t, f }); }
   ball(dt) {
     const T = this.t; if (this.todo) { const L = this.todo.filter(q => q.t <= T); if (L.length) { this.todo = this.todo.filter(q => q.t > T); for (const q of L) q.f(); } }
@@ -224,6 +250,9 @@ export class Live {
   // the keeper lets go of the ball: rolls it to a full back, or drops it and kicks it far
   release(g, d) {
     const A = d.A; if (!A) return; this.idle = null; const dir = Math.atan2(A.x - g.x, A.z - g.z); g.face = dir; if (A.up) { g.tx = g.x + Math.sin(dir) * 2.4; g.tz = g.z + Math.cos(dir) * 2.4; g.go = true; g.vm = 3; const s = g.dom; g.arr = { t: this.t + .8, x: g.tx, z: g.tz, vx: Math.sin(dir) * 2.6, vz: Math.cos(dir) * 2.6 }; this.nx = { t: this.t + .8, r: g, k: 'drop', do: () => { this.hands = null; const q = F.swingFrom(g, dir, 'kick', s, .50); q.C[1] = .32; this.path = send(this.t, this.bp.slice(), q.C, .50, { up: 1 }); g.play('kick', { from: q.from, to: q.hit + .6, mirror: q.mirror, at: q.at, tw: .36, fi: .16, fo: .34, ex: .15 }); this.kk = { r: g, t: this.t + .5, A, C: q.C }; this.nx = { t: this.t + .5, r: g, k: 'strike', do: () => this.strike(g, A, s) }; } }; return; }
+    const L = hyp(A.x - g.x, A.z - g.z); if (L > 13) { // a longer one: over the arm
+      const K = clip('throwR').k, rate = 1.2, m = !g.dom; g.play('throwR', { yaw: dir - Math.atan2(K.v[0], K.v[2]) * (m ? -1 : 1), from: .05, rate, mirror: m, fi: .2, fo: .35, tw: .4 }); g.thr = this.t; this.later(this.t + (K.t - .05) / rate, () => { g.thr = null; if (this.hands !== g) return; this.hands = this.car = null; this.launch(g, { ...A, up: 1, h: RB, T: Math.max(.6, L / 16) }, this.bp.slice()); }); return;
+    }
     this.later(this.t + .22, () => { if (this.hands !== g) return; this.hands = null; this.path = send(this.t, this.bp.slice(), [g.x + Math.sin(dir) * 1.5, RB, g.z + Math.cos(dir) * 1.5], .34, { up: 1 }); this.nx = { t: this.t + .34, r: g, k: 'roll', do: () => { this.car = null; this.launch(g, A, this.bp.slice()); } }; }); g.a.act((a, b, t, w) => { const p = b.at(B.pelvis, -.22, lerp(-.10, -.35, ss(0, .25, t)), lerp(-.25, .55, ss(.05, .32, t))); b.turnLocal(B.spine1, 1, 0, 0, .55 * w); b.reach(1, p[0], p[1], p[2], w); }, this.t, this.t + .45, { fi: .16, fo: .25 });
   }
 
@@ -242,7 +271,7 @@ export class Live {
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], b = A[j], dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 1.15 || Math.abs(dz) > 1.15) continue; const d = hyp(dx, dz) || .01, ux = dx / d, uz = dz / d, foe = a.sd !== b.sd && a.role[0] !== 'r' && b.role[0] !== 'r', m = foe || a.sp || b.sp ? .62 : .95, oa = a.one && !a.one.out, ob = b.one && !b.one.out;
       if (foe && d < 1.1 && !oa && !ob && a.v > 1.8 && b.v > 1.8 && (a.vx * b.vx + a.vz * b.vz) > 0) { const w = ss(1.1, .70, d) * .19 * (1 - kd); a.bx += ux * w; a.bz += uz * w; b.bx -= ux * w; b.bz -= uz * w; }
-      if (d < m) { const s = (m - d) * Math.min(1, dt * 9), wa = a === this.car ? .25 : a.one ? 0 : .5, wb = b === this.car ? .25 : b.one ? 0 : .5; a.x -= ux * s * wa; a.z -= uz * s * wa; b.x += ux * s * wb; b.z += uz * s * wb; const rv = (b.vx - a.vx) * ux + (b.vz - a.vz) * uz; if (foe && rv < 0) { const q = rv * .5 * (1 - Math.exp(-dt * 16)); if (!oa) { a.vx += ux * q; a.vz += uz * q; } if (!ob) { b.vx -= ux * q; b.vz -= uz * q; } } }
+      if (d < m) { for (const r of [a, b]) if (r.led && r.one.tn) r.halt(); const s = (m - d) * Math.min(1, dt * 9), wa = a === this.car ? .25 : a.one ? 0 : .5, wb = b === this.car ? .25 : b.one ? 0 : .5; a.x -= ux * s * wa; a.z -= uz * s * wa; b.x += ux * s * wb; b.z += uz * s * wb; const rv = (b.vx - a.vx) * ux + (b.vz - a.vz) * uz; if (foe && rv < 0) { const q = rv * .5 * (1 - Math.exp(-dt * 16)); if (!oa) { a.vx += ux * q; a.vz += uz * q; } if (!ob) { b.vx -= ux * q; b.vz -= uz * q; } } }
     }
   }
   // ---- the television camera: a long lens high in the main stand, on a rail along the touchline. Everything closer than 17 m (the
