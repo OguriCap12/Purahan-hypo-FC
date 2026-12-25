@@ -7,6 +7,13 @@
       "includeFiles": "public/index.html"
     }
   },
+  "redirects": [
+    {
+      "source": "/stats",
+      "destination": "/#speed",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/cine/(.*)",

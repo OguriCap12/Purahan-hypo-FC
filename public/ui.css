@@ -585,3 +585,9 @@ body.mpmode .legal,body:not([data-v=home]) .intro{display:none}
   .snack{transform:translate(-50%,0)}}
 .inst{display:flex;align-items:center;gap:14px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px}
 .inst p{flex:1;margin:0;font-size:14px;line-height:1.4;color:var(--mute)}
+.fine.lk{padding:0 16px;text-align:center}.fine.lk a{color:inherit;display:inline-block;padding:12px 0}
+.spd{list-style:none;margin:14px 0 0;padding:0}
+.spd li{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.spd .n small{display:block;color:var(--mute);font-size:13px}.spd p{margin:6px 0 0;font-size:14px;line-height:1.45}
+.spd .v{text-align:right}.spd .v b{display:block;font:800 34px/1 var(--num);font-variant-numeric:tabular-nums}.spd .v small{color:var(--mute);font-size:13px}.spd .v.g b{color:#1f9d57}.spd .v.x b{color:#d64545}
+.acc .ck{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--mute)}.acc .ck input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}

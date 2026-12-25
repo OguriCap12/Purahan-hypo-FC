@@ -16,7 +16,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css?v=e0c6542db5"><link rel="stylesheet" href="match.css?v=e0c6542db5"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css?v=9f807e53c0"><link rel="stylesheet" href="match.css?v=9f807e53c0"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -108,7 +108,9 @@
 
 <div id="v-account" class="view" hidden>
 <div class="acc" id="acct"><div class="panel"><p>Loading your account…</p></div></div>
+<p class="fine lk"><a href="#speed">How smoothly the game runs on different phones</a></p>
 </div>
+<div id="v-speed" class="view" hidden><div class="acc" id="spdp"></div></div>
 <div id="v-play" class="view" hidden>
 <div class="play" id="play" aria-live="polite"></div>
 <div class="room" id="room" hidden>
@@ -130,7 +132,7 @@
 <div data-solo class="mbtn"><button class="pri" id="kick">Kick off</button><button id="restart" disabled>Restart match</button></div>
 <div class="mc" id="mc" data-tab="ev">
 <div class="mph" id="mph" hidden></div>
-<div class="cvw"><canvas id="cv3" class="cv cv3" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Live match view"></canvas><button type="button" class="fsb" id="fsb" aria-label="Watch in full screen" aria-pressed="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div class="cvw"><canvas id="cv3" class="cv cv3" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Live match view"></canvas><pre class="spdo" id="spdo" hidden></pre><button type="button" class="fsb" id="fsb" aria-label="Watch in full screen" aria-pressed="false"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 <section class="msc" aria-label="Score">
   <div class="score" aria-live="polite" aria-atomic="true"><span id="na"></span><div class="cut"><b id="sc">0 – 0</b></div><span id="nb"></span></div>
   <span class="clock" id="clk">Not started</span>
@@ -157,7 +159,7 @@
 </div>
 </div>
 
-<script src="tv.js?v=e0c6542db5"></script>
+<script src="tv.js?v=9f807e53c0"></script>
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
@@ -1505,8 +1507,8 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=8377627322';
-CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;
+CINE.url='./cine/cine.js?v=303045dd2b';
+CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;SPEED.t0=performance.now();SPEED.who();
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
     const cv3=$('cv3');
@@ -1521,10 +1523,10 @@ CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE
     if(!ok||!ok.lit){if(prof==='low')throw new Error('no picture');GFX.auto='low';try{localStorage.setItem('cine-quality','low')}catch(e){}CINE.release();CINE.state='off';CINE.init();return}
     // how much this phone can draw is remembered, so the next visit starts at the right level
     let pc=0;try{pc=+localStorage.getItem('cine-pace-'+prof)||0}catch(e){}E.setPace(pc);E.onPace=n=>{try{localStorage.setItem('cine-pace-'+prof,n)}catch(e){}};
-    CINE.state='ready';
+    CINE.state='ready';SPEED.load=Math.round((performance.now()-SPEED.t0)/100)/10;SPEED.first=SPEED.mb();
   }catch(e){if(E&&my!==CINE.run)try{E.dispose()}catch(x){}if(my===CINE.run)CINE.fail(e)}})()};
 // free the graphics memory when leaving the match page, or before a quality change
-CINE.release=()=>{CINE.run++;CINE.hide();const E=CINE.E,o=$('cv3'),n=o.cloneNode(false);n.hidden=true;o.replaceWith(n);CINE.E=null;CINE.dressed=null;CINE.lvL=null;CINE.warmed=null;if(live)live.v3=0;if(E)try{E.dispose()}catch(e){}CINE.state=CINE.state==='failed'?'failed':'off'};
+CINE.release=()=>{SPEED.send();CINE.run++;CINE.hide();const E=CINE.E,o=$('cv3'),n=o.cloneNode(false);n.hidden=true;o.replaceWith(n);CINE.E=null;CINE.dressed=null;CINE.lvL=null;CINE.warmed=null;if(live)live.v3=0;if(E)try{E.dispose()}catch(e){}CINE.state=CINE.state==='failed'?'failed':'off'};
 // on the way to a match: put the big files in the browser's cache while people are still in the lobby
 CINE.fetchAhead=()=>{if(CINE.ahead)return;CINE.ahead=1;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;setTimeout(()=>{import(CINE.url).then(M=>M.fetchAhead&&M.fetchAhead()).catch(()=>{CINE.ahead=0})},1800)};
 CINE.open=S=>{if(CINE.can(S))try{if(S.seed==null)S.seed=(Math.random()*4294967296)>>>0;CINE.E.open(S)}catch(e){}};
@@ -1558,9 +1560,29 @@ const AUD={ctx:null,bed:null, // the reserve: small sounds made on the spot, use
     if(k==='clap'){for(let i=0;i<8+(Math.random()*5|0);i++){const s=AUD.src(),f=c.createBiquadFilter(),g=c.createGain(),tt=t+i*.09+Math.random()*.03;f.type='bandpass';f.frequency.value=1500;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.12,tt+.004);g.gain.exponentialRampToValueAtTime(.0001,tt+.06);s.connect(f);f.connect(g);g.connect(o);s.start(tt,Math.random());s.stop(tt+.08)}}
   }catch(e){}}};
 window.__AUD=AUD;
+// ----- speed reports: how smoothly the 3D matches run on this phone. No names: the device, the quality level and numbers -----
+const SPEED={load:0,t0:0,me:null,
+  on(){try{return localStorage.getItem('hypo-speed')!=='off'}catch(e){return true}},
+  // which phone this is, as far as the browser tells
+  async who(){if(SPEED.me)return;const u=navigator.userAgent,D=navigator.userAgentData,a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),pick=(r,n=1)=>(u.match(r)||[])[n]||'';let m='',os='';
+    if(D&&D.getHighEntropyValues)try{const h=await D.getHighEntropyValues(['model','platformVersion']);m=h.model||'';os=(D.platform||'')+' '+String(h.platformVersion||'').split('.')[0]}catch(e){}
+    if(/iPhone/.test(u)){m={'375x667':'iPhone SE or 8','375x812':'iPhone X, 11 Pro, 12 mini or 13 mini','390x844':'iPhone 12, 13, 14 or 16e','393x852':'iPhone 14 Pro, 15 or 16','402x874':'iPhone 16 Pro or 17','414x736':'iPhone 8 Plus','414x896':'iPhone XR, 11 or 11 Pro Max','420x912':'iPhone Air','428x926':'iPhone 12, 13 or 14 at large size','430x932':'iPhone 14 to 16 at large size','440x956':'iPhone 16 or 17 Pro Max'}[a+'x'+b]||'iPhone';os='iOS '+pick(/ OS (\d+)/)}
+    else if(!m||m==='K')m=/iPad|Macintosh/.test(u)&&navigator.maxTouchPoints>1?'iPad':/Android/.test(u)?(pick(/Android [^;)]*; (?!K\))([^;)]+?)(?: Build|\))/)||'Android phone '+a+'x'+b):'Computer, '+(/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Linux');
+    const v=[['Samsung Internet',/SamsungBrowser\/(\d+)/],['Edge',/Edg\w*\/(\d+)/],['Opera',/OPR\/(\d+)/],['Firefox',/(?:Firefox|FxiOS)\/(\d+)/],['Chrome',/(?:Chrome|CriOS)\/(\d+)/],['Safari',/Version\/(\d+)/]].find(x=>x[1].test(u));
+    SPEED.me={phone:m.trim(),os:os||(/Android/.test(u)?'Android '+pick(/Android (\d+)/):''),app:v?v[0]+' '+pick(v[1]):'',w:a,h:b,dpr:devicePixelRatio||1,mem:navigator.deviceMemory||0,cores:navigator.hardwareConcurrency||0}},
+  chip(){try{const g=CINE.E.stage.R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'').replace(/^ANGLE \((.*)\)$/,'$1').replace(/\(0x[0-9a-fA-F]+\)|Direct3D.*|OpenGL ES.*|Vulkan 1\.[\d.]+/g,' ').replace(/[\s,()]+/g,' ').trim()}catch(e){return ''}},
+  // megabytes that came over the network since the page opened (nothing for files the phone already had)
+  mb(){try{return performance.getEntriesByType('resource').reduce((s,e)=>s+(e.transferSize||0),0)/1e6}catch(e){return 0}},
+  send(){const E=CINE.E;if(!E||!E.speed||!SPEED.me||!SPEED.on())return;const r=E.speed();if(r.s<20||r.n<300)return;E.recount();const c=navigator.connection;
+    try{fetch('/api/speed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...SPEED.me,...r,tier:CINE.prof,gpu:SPEED.chip(),load:SPEED.load,mb:SPEED.first||0,net:c&&c.effectiveType||''}),keepalive:true}).catch(()=>0)}catch(e){}}};
+addEventListener('pagehide',()=>SPEED.send());
+// five quick taps on the score show what the picture costs at this moment
+{let n=0,t=0;const tap=e=>{const w=$('cv').parentNode.getBoundingClientRect();if(!e.target.closest('.score')&&!(e.clientY-w.top<w.height*.2&&e.clientX-w.left<w.width*.6))return;const q=performance.now();n=q-t<700?n+1:1;t=q;if(n<5)return;n=0;const o=$('spdo');o.hidden=!o.hidden;clearInterval(SPEED.iv);if(o.hidden)return;
+    const show=()=>{const E=CINE.E;if(!E||!E.speed){o.textContent='No 3D picture';return}const r=E.speed(),k=x=>x>9999?Math.round(x/1000)+'k':x;o.textContent=`${E.fps||r.fps} pictures a second\naverage ${r.fps}, slowest 1% ${r.low}\nby minute ${r.min.join(' ')||'–'}\n${CINE.prof}, sharpness ${Math.round(r.res*100)}%, step ${r.pace}\n${r.calls} draws, ${k(r.tris)} triangles\n${r.tex} textures, ${r.geo} shapes\nready in ${SPEED.load} s, ${(SPEED.first||0).toFixed(1)} MB loaded`};show();SPEED.iv=setInterval(show,500)};
+  document.querySelector('#mc .score').addEventListener('pointerdown',tap);$('cv').parentNode.addEventListener('pointerdown',tap)}
 // ----- recordings from real stadiums and two invented commentators (sound.js); they arrive in the background after the first tap -----
 const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.level,unlock:AUD.unlock},want:false,
-  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=e0c6542db5').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
+  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=9f807e53c0').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
   hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/passes to (.+)$|(?:finds|plays it to|through ball to) (.+)$/.exec(t))D.ev('pass',m[1]||m[2]);else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
@@ -1735,20 +1757,29 @@ const drawHome=()=>{if($('v-home').hidden||!cur)return;const t=clubT(cur),p=prof
     <section class="hs"><div class="hs-h"><h2>All clubs</h2></div><ol class="cl">${TEAMS.filter(x=>x.players.length>=11).map(x=>[x,profile(x.id)]).sort((a,b)=>b[1].ovr-a[1].ovr||b[1].att+b[1].def-a[1].att-a[1].def).map(([x,q])=>`<li><a href="#${x.id}-home"${x.id===cur?' aria-current="true"':''}>${kit(x.id)}<span class="n">${esc(x.name)}<small>${x.mgr?'Manager '+esc(x.mgr):''}</small></span><span class="f">${q.form}</span><span class="r${top90(q.ovr)}">${q.ovr}</span></a></li>`).join('')}</ol></section>`))dress($('hm'))};
 $('hm').addEventListener('click',e=>{if(e.target.closest('[data-inst]')&&INST.e){const q=INST.e;INST.e=null;q.prompt();drawHome();return}const b=e.target.closest('[data-star]');if(b){wantCard=+b.dataset.star;location.hash=cur+'-stats'}});
 // the page wears the colours of the club on it; on the play and manager pages that is the club you manage
+// ---------- how smoothly the matches run on different phones ----------
+const drawSpeed=async()=>{const el=$('spdp'),sw=`<label class="ck"><input type="checkbox" id="spd-on"${SPEED.on()?' checked':''}> This phone reports after each match: its model, graphics chip and the numbers on this page. No names.</label>`,head='<section class="panel"><h2>How smoothly the game runs</h2>';
+  put(el,head+'<p class="sub">Loading the reports…</p></section>');let L=null;try{const r=await fetch('/api/speed');L=(await r.json()).list}catch(e){}
+  if(!L){put(el,head+'<p class="sub">The reports cannot be loaded right now. Try again in a minute.</p>'+sw+'</section>');return}
+  const G=new Map();for(const r of L){const k=[r.phone,r.gpu,r.tier].join('|');let g=G.get(k);if(!g)G.set(k,g={r,n:0,s:0,f:0,low:0,a:0,b:0,m:0,load:0,l:0});const d=r.d,M=(d.min||[]).filter(x=>x>0);g.n++;g.s+=d.s;g.f+=d.fps*d.s;g.low+=(d.low||0)*d.s;if(M.length>2){g.a+=M[0];g.b+=M[M.length-1];g.m++}if(d.load){g.load+=d.load;g.l++}}
+  const Q={low:'Low',balanced:'Medium',high:'High',ultra:'Ultra'},row=g=>{const d=g.r.d,f=Math.round(g.f/g.s),low=Math.round(g.low/g.s),a=g.m&&Math.round(g.a/g.m),b=g.m&&Math.round(g.b/g.m);
+    return`<li><div class="n"><b>${escA(g.r.phone)}</b><small>${escA([g.r.gpu,Q[g.r.tier]+' quality',d.app].filter(Boolean).join(', '))}</small><p>${[low?`In the slowest moments ${low}.`:'',a?(b<a*.85?`Slower as the phone gets warm: ${a} in the first minute, ${b} in the last.`:`First minute ${a}, last minute ${b}.`):'',g.l?`Ready in ${Math.round(g.load/g.l)} s.`:'',d.cap?'The phone itself holds it at this number (battery saver).':''].filter(Boolean).join(' ')} ${g.n===1?'1 report':g.n+' reports'}.</p></div><span class="v ${f>=50?'g':f>=28?'':'x'}"><b>${f}</b><small>${f>=50?'smooth':f>=28?'fine':'slow'}</small></span></li>`};
+  put(el,head+`<p class="sub">Pictures per second in 3D matches, newest phones first. Tap the score five times during a match to see the numbers live.</p>${G.size?`<ol class="spd">${[...G.values()].map(row).join('')}</ol>`:'<p class="sub">No reports yet. The first one arrives after the next match.</p>'}${sw}</section>`)};
+$('spdp').addEventListener('change',e=>{if(e.target.id==='spd-on')try{localStorage.setItem('hypo-speed',e.target.checked?'on':'off')}catch(x){}});
 const paintNow=()=>{const v=document.body.dataset.v;paintClub(CLOUD.me&&['play','account','match'].includes(v)?CLOUD.me.club:cur||'purahan')};
 const route=()=>{
   const h=location.hash.slice(1),mine=(savedClub()||{}).club;let id=cur||(TEAMS.some(t=>t.id===mine)?mine:'purahan'),v='lineup';
   if(/^join-[A-Za-z0-9]{6}$/.test(h)){ON.pendJoin=h.slice(5).toUpperCase();location.replace('#play');return}
-  if(!h||h==='home')v='home';else if(['match','account','play','stats'].includes(h))v=h;else if(h!=='lineup'){const m=h.match(/^(.+?)(-stats|-home)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?m[2].slice(1):'lineup'}}
+  if(!h||h==='home')v='home';else if(['match','account','play','stats','speed'].includes(h))v=h;else if(h!=='lineup'){const m=h.match(/^(.+?)(-stats|-home)?$/);if(TEAMS.some(t=>t.id===m[1])){id=m[1];v=m[2]?m[2].slice(1):'lineup'}}
   const was=document.body.dataset.v;document.body.dataset.v=v;if(id!==cur){cur=id;sel=null;drag=null;loadTeam(id);render()}else if(sel){sel=null;render()}
   if(was!==v){setPane('');railOpen(false);scrollTo(0,0)}
-  for(const n of ['home','lineup','stats','match','account','play'])$('v-'+n).hidden=v!==n;$('hdr').hidden=v!=='lineup'&&v!=='stats';$('teams').hidden=v==='match'||v==='account'||v==='play';
-  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=v==='home'?'HYPO FC – Football Management Game':(v==='match'?'Hypo Match':v==='account'?'Manager login':v==='play'?'Play online':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC'}
+  for(const n of ['home','lineup','stats','match','account','play','speed'])$('v-'+n).hidden=v!==n;$('hdr').hidden=v!=='lineup'&&v!=='stats';$('teams').hidden=['match','account','play','speed'].includes(v);
+  $('t-lineup').href='#'+id;$('t-stats').href='#'+id+'-stats';{const tm=TEAMS.find(t=>t.id===id);document.title=v==='home'?'HYPO FC – Football Management Game':(v==='match'?'Hypo Match':v==='account'?'Manager login':v==='play'?'Play online':v==='speed'?'Speed on phones':(tm?tm.name:'')+(v==='stats'?' player stats':' lineup'))+' · HYPO FC'}
   for(const n of ['home','lineup','stats','play','account']){const t=$('t-'+n);if(!t)continue;if(n===v)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
   document.querySelectorAll('#teams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));paintNow();
   if(v==='home')drawHome();
   if(v==='stats'){drawCards();if(wantCard!=null){const c=car.querySelector(`.pc[data-p="${wantCard}"]`);wantCard=null;if(c)c.scrollIntoView({block:'nearest',inline:'start'})}}
-  if(v==='account'&&window.drawAccount)drawAccount();
+  if(v==='account'&&window.drawAccount)drawAccount();if(v==='speed')drawSpeed();
   if(window.cloudStatus)cloudStatus();
   if(v==='match'){const mt=window.__ON&&ON.s&&ON.s.matches.find(m=>m.status==='LIVE'&&(m.id===ON.watchId||m.home===meId()||m.away===meId()));
     if(mt||(ON.live&&ON.live.done)){if(mt)mpEnsure();CINE.init()}else{mpStop();location.replace('#play');return}}
@@ -2347,7 +2378,7 @@ const trophyOf=L=>{const l=LBY(),o=ON.live;if(!l||!o||!o.mt||l.format==='single'
     const tb=Object.values(P).sort((a,b)=>b.pt-a.pt||b.gd-a.gd||b.gf-a.gf);if(!tb.length||(tb[1]&&tb[1].pt===tb[0].pt&&tb[1].gd===tb[0].gd&&tb[1].gf===tb[0].gf))return null;
     win=tb[0].id===A.id?0:tb[0].id===B.id?1:null;if(win==null)return null}
   const X=win?L.B:L.A;return {type:'trophy',side:win,name:'',club:X.t.name,comp:l.format==='knockout'?'CUP WINNERS':'LEAGUE CHAMPIONS',mgr:X.t.mgr||''}};
-const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;const [ga,gb]=L.mpGoals||[L.r.ga,L.r.gb],A=o.PA.t,B=o.PB.t;
+const mpFinish=L=>{const o=ON.live;live=null;if(!o)return;o.done=true;SPEED.send();const [ga,gb]=L.mpGoals||[L.r.ga,L.r.gb],A=o.PA.t,B=o.PB.t;
   let txt=ga>gb?`<b>${escA(A.name)}</b> win ${ga}–${gb}.`:gb>ga?`<b>${escA(B.name)}</b> win ${gb}–${ga}.`:`It's a <b>${ga}–${gb} draw</b>.`;
   if(ga===gb&&L.mp.fmt==='knockout'){const [pa,pb]=shootout(o.mt.seed,L.r);txt+=` ${escA((pa>pb?A:B).name)} win ${Math.max(pa,pb)}–${Math.min(pa,pb)} on penalties.`}
   $('clk').textContent='Full time';$('res').innerHTML=txt;if(!L.ftCine)AUD.play('longwhistle');
@@ -2444,7 +2475,7 @@ addEventListener('hashchange',route);route();
 <p><b>HYPO FC is an unofficial, non-commercial fan game made for fun among friends.</b> It is not affiliated with, endorsed by or sponsored by FIFA, EA SPORTS, any football league, club, players' union or professional player.</p>
 <p>Any real footballer's name appears only as a fan tribute. Their ratings and stats are HYPO FC’s own estimates for this game, not official ratings. No real club badges, kits, logos or photos are used. All other teams and players are fictional or are friends who agreed to take part.</p>
 <p>Tactics descriptions mention real teams and coaches only as football history.</p>
-<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. A HYPO account is a username and a password (stored only as a secure hash, never as the password itself); no email is needed. Your login is a cookie that only this site's server can read. Managers' lineups and tactics and online match results are saved on our database so they load on every device; without logging in, the game keeps your changes in this browser only. Online play also stores lobby chat messages and the network (IP) address of each login attempt, used to slow down password guessing. Club access codes are never stored in your browser. Ask the site owner to delete your account and its data at any time.</p>
+<p><b>Privacy:</b> there are no ads or tracking, and nothing is sold. A HYPO account is a username and a password (stored only as a secure hash, never as the password itself); no email is needed. Your login is a cookie that only this site's server can read. Managers' lineups and tactics and online match results are saved on our database so they load on every device; without logging in, the game keeps your changes in this browser only. Online play also stores lobby chat messages and the network (IP) address of each login attempt, used to slow down password guessing. Club access codes are never stored in your browser. After a 3D match the phone reports how smoothly it ran: phone model, graphics chip, browser, quality level and pictures per second, without a name, club or address; you can switch that off on the page <a href="#speed">How smoothly the game runs</a>. Ask the site owner to delete your account and its data at any time.</p>
 <p>3D graphics use three.js (MIT licence). Player bodies, faces, hair and clothes build on MakeHuman community assets (CC0; shorts by mindfront, CC BY 4.0). Movement uses the 100STYLE dataset by Ian Mason and others (CC BY 4.0), the CMU motion capture database (mocap.cs.cmu.edu, funded by NSF EIA-0196217), Quaternius (CC0) and Anderson Rohr's soccer pack. Faces are invented, not real likenesses. Full list: <a href="cine/CREDITS.txt">credits</a>. Fonts: Barlow Condensed, Zen Kaku Gothic New and Dela Gothic One (SIL Open Font License).</p>
 <p>If you own something you think is used here unfairly, contact the site owner through the GitHub page and it will be changed or removed quickly.</p>
 </details>
