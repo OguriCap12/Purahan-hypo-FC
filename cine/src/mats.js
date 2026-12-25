@@ -86,7 +86,7 @@ export function clothMat(map, nm, num, S, sp, th) {
   const suit = sp.outfit === 'suit', m = new THREE.MeshStandardMaterial({ map, normalMap: nm || null, normalScale: new THREE.Vector2(1, 1), roughness: suit ? .66 : .80, metalness: 0, side: THREE.DoubleSide });
   return patch(m, suit ? 'suit' : nm ? 'cloth' : 'cloth0', { hem: suit ? 0 : 1, u: { ...hemU(th), ...suit ? {} : printU(S, sp), uNum: { value: num }, uCloth: { value: lin(sp.kit.s) } }, v0: suit ? '' : 'varying float vRx;', v1: suit ? '' : 'vRx=position.x;',
     f0: suit ? 'uniform vec3 uCloth;const float gBoot=0.;float gCav=1.;' : PRINT, nm: nm ? RELIEF : '',
-    f1: suit ? `{float fab=1.-smoothstep(.55,.95,sampledDiffuseColor.a);diffuseColor.a=1.;diffuseColor.rgb=mix(diffuseColor.rgb,uCloth*(diffuseColor.rgb/.27),fab);}` : `diffuseColor.rgb=dress(diffuseColor.rgb*.90,sampledDiffuseColor.rgb,vMapUv);`,
+    f1: suit ? `{float fab=1.-smoothstep(.55,.95,sampledDiffuseColor.a);diffuseColor.a=1.;diffuseColor.rgb=mix(diffuseColor.rgb,uCloth*(diffuseColor.rgb/.27),fab);}` : `diffuseColor.rgb=dress(diffuseColor.rgb*.90,sampledDiffuseColor.rgb,vMapUv);diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),diffuseColor.rgb,.86);`,
     fr: suit ? `roughnessFactor=mix(roughnessFactor,.45,uWt*.8);diffuseColor.rgb*=1.-.30*uWt;` : `roughnessFactor=mix(mix(roughnessFactor-.22*gPr,.52,uWt*.85),.44,gBoot);diffuseColor.rgb*=1.-.34*uWt*(1.-gBoot)*(1.-.5*gPr);`,
     // knitted mesh you can see when the camera is close
     fn: suit ? '' : `{vec2 g=vMapUv*vec2(1024.)*1.15;float fade=(1.-gBoot)*(1.-.8*gPr)*saturate(1.-length(fwidth(g))*1.6);normal=normalize(normal+fade*.13*(sin(g.x*3.14159)*tbn[0]+sin(g.y*3.14159+floor(g.x)*3.14159)*tbn[1]));}`,

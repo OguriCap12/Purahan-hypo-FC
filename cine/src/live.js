@@ -243,24 +243,27 @@ export class Live {
       if (d < m) { const s = (m - d) * Math.min(1, dt * 9), wa = a === this.car ? .25 : a.one ? 0 : .5, wb = b === this.car ? .25 : b.one ? 0 : .5; a.x -= ux * s * wa; a.z -= uz * s * wa; b.x += ux * s * wb; b.z += uz * s * wb; const rv = (b.vx - a.vx) * ux + (b.vz - a.vz) * uz; if (foe && rv < 0) { const q = rv * .5 * (1 - Math.exp(-dt * 16)); if (!oa) { a.vx += ux * q; a.vz += uz * q; } if (!ob) { b.vx -= ux * q; b.vz -= uz * q; } } }
     }
   }
-  // ---- the television camera: a long lens on the gantry of the main stand. It pans, tilts and zooms like an operator who reads
+  // ---- the television camera: a long lens high in the main stand, on a rail along the touchline. Everything closer than 17 m (the
+  // people in front of the lens) is left out, and the ball sits low in the picture so that the far stand shows above it.
+  // It pans, tilts and zooms like an operator who reads
   // the game: he looks where the ball will be by the time his picture gets there, and leaves room in the direction of play.
   ahead(T) { const o = this.fu || (this.fu = [0, 0, 0]), K = this.kk, t = this.t + T, r = this.car; if (K && t > K.t && !K.A.go) { const u = clamp((t - K.t) / Math.max(.3, K.A.T || .8)); o[0] = lerp(K.C[0], K.A.x, u); o[2] = lerp(K.C[2], K.A.z, u); return o; } if (r && !this.hands && r.v > 1) { o[0] = this.bp[0] + r.vx * T * .85; o[2] = this.bp[2] + r.vz * T * .85; return o; } return this.path.at(t, o); }
-  wide() { const as = this.e.stage.cam.aspect || 1.6; return as < 1.54 ? 11 + 6.2 * as : 20.5 + (as - 1.54) * 17; } // metres across the picture
+  wide() { const as = this.e.stage.cam.aspect || 1.6; return as < 1.54 ? 12.1 + 6.8 * as : 22.6 + (as - 1.54) * 18; } // metres across the picture
   // the ball is out wide near the box, or a cross is on its way: the picture already shows who waits in front of goal
   boxed() { const u = this.poss ? PW - this.bp[0] : this.bp[0]; return this.flt && this.flt.k === 'cross' ? .78 * ss(50, 70, u) : .42 * ss(11, 19, Math.abs(this.bp[2] - 34)) * ss(64, 80, u); }
   aimX() { if (this.set && this.set.aim) return this.set.aim[0]; const m = this.wide() * this.zoom / 2 - 3.4; return lerp(clamp(this.ahead(this.set ? .30 : .55)[0] + (this.poss ? -2.1 : 2.1), m, PW - m), this.poss ? 15 : PW - 15, this.boxed()); }
-  aimZ() { if (this.set && this.set.aim) return this.set.aim[1]; const d = this.ahead(this.set ? .30 : .55)[2] - 34; return lerp(clamp(34 + d * (d > 0 ? .78 : .60), 12, 56), 34 + (this.bp[2] - 34) * .22, this.boxed() * .9); }
+  aimZ() { if (this.set && this.set.aim) return this.set.aim[1]; const d = this.ahead(this.set ? .30 : .55)[2] - 34; return lerp(clamp(34 + d * (d > 0 ? .86 : .60), 12, 57), 34 + (this.bp[2] - 34) * .22, this.boxed() * .9); }
   camera(dt) {
     const cam = this.e.stage.cam, as = cam.aspect || 1.6, S = this.set, W0 = this.wide(), sp = (x, v, to, w) => { v += (w * w * (to - x) - 2 * w * v) * dt; return [x + v * dt, v]; }, fast = !!S;
     // two filters in a row: neither the speed nor the push of the pan ever jumps. The ball may not come near the edge of the picture
-    const kf = 1 - Math.exp(-dt / (fast ? .07 : .13)), room = W0 * this.zoom * .33, over = this.bp[0] - this.cx, ex = S && S.aim || Math.abs(over) < room ? 0 : (over - Math.sign(over) * room) * 2; this.mx += (this.aimX() + ex - this.mx) * kf; this.mz += (this.aimZ() - this.mz) * kf;
+    const kf = 1 - Math.exp(-dt / (fast ? .07 : .13)), room = W0 * this.zoom * .33, over = this.bp[0] - this.cx, ex = S && S.aim || Math.abs(over) < room ? 0 : (over - Math.sign(over) * room) * 2; this.mx += (this.aimX() + ex - this.mx) * kf; const low = S && S.aim ? 0 : Math.max(0, -.58 - (this.v3 || (this.v3 = new THREE.Vector3())).set(this.bp[0], Math.min(this.bp[1], 1), this.bp[2]).project(cam).y) * 32; this.mz += (this.aimZ() + low - this.mz) * kf; // nor its lower edge
+   
     [this.cx, this.cvx] = sp(this.cx, this.cvx, this.mx, fast ? 5 : 3.1);[this.cz, this.cvz] = sp(this.cz, this.cvz, this.mz, fast ? 4.2 : 2.4);
     // the lens: tighter in front of goal and while nothing happens, wider for a long ball
     const f = this.flt, K = this.kk, far = K && !K.A.go ? hyp(K.A.x - K.C[0], K.A.z - K.C[2]) : f && !this.car ? f.L : 0, fin = ss(24, 8, Math.min(this.bp[0], PW - this.bp[0])), r = this.car; this.calmv += ((r ? r.v : 9) - this.calmv) * (1 - Math.exp(-dt / 1.6));
     const zt = lerp(1, .87, fin) * lerp(.92, 1, ss(1.5, 4.5, this.calmv)) * (S && S.aim ? 1 : clamp((far * .8 + 6) / W0, 1, 1.24)) * (S && S.zoom || 1);[this.zoom, this.zv] = sp(this.zoom, this.zv, zt, fast ? 3.4 : 2.2);
-    this.hy += (clamp((this.bp[1] - 1.8) * .62, 0, 5) - this.hy) * (1 - Math.exp(-dt / .22)); const tx = this.cx, tz = this.cz, ty = .75 + this.hy, X = 52.5 + (tx - 52.5) * .62, Y = 16.4 + Math.max(0, tz - 34) * .06, Z = 87 + (tz - 34) * .16, D = hyp(tx - X, ty - Y, tz - Z), W = W0 * this.zoom;
-    cam.fov = clamp(2 * Math.atan(W / (2 * D * as)) * 180 / Math.PI, 5, 60); cam.position.set(X, Y, Z); cam.up.set(0, 1, 0); cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.tg = [tx, ty, tz]; this.W = W;
+    this.hy += (clamp((this.bp[1] - 1.8) * .62, 0, 5) - this.hy) * (1 - Math.exp(-dt / .22)); const tx = this.cx, tz = this.cz, ty = .75 + this.hy, lk = 9 * ss(12, 28, tz) * ss(60, 42, tz), X = 52.5 + (tx - 52.5) * .62, Y = 18.6 + Math.max(0, tz - 34) * .06, Z = 98 + (tz - 34) * .12, D = hyp(tx - X, ty - Y, tz - Z), W = W0 * this.zoom;
+    cam.fov = clamp(2 * Math.atan(W / (2 * D * as)) * 180 / Math.PI, 5, 60); cam.position.set(X, Y, Z); cam.up.set(0, 1, 0); cam.near = 17; cam.lookAt(tx, ty, tz - lk); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.tg = [tx, ty, tz]; this.W = W;
   }
   // ---- one picture
   frame(L, now, ui) {
@@ -272,7 +275,7 @@ export class Live {
     { const F2 = st.floor; F2.begin(); for (const a of this.sh.A) if (a.per.group.visible) { F2.body(a.body.P, a.per.scale); st.wear.body(a.body.P, a, t); } F2.ball(p[0], p[1], p[2]); }
     for (const i of [0, 1]) st.nets[i].pose(null, t); st.focus.set(this.tg[0], 0, this.tg[2]); st.aim(this.tg[0], this.tg[2] + 1, clamp(this.W * .85, 9, 30)); st.u.C.value.set(-99, 0, -99); const bl = st.bl && st.bl.visible; if (st.bl) st.bl.visible = false;
     { const dg = ss(34, 10, Math.min(p[0], PW - p[0])) * .36 + .20; this.ch += (dg - this.ch) * (1 - Math.exp(-real / .7)); st.u.cheer.value = this.ch * .8; E.level(this.ch); st.u.flash.value = 0; }
-    const X = st.fx; X.begin(t, cam); X.rt = now % 600; for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; if (t > f.t1) this.fxs.splice(i, 1); else if (t >= f.t0) f.f(X, t - f.t0, t); } X.end(); st.render({ focus: 8, blur: 0, vig: .16, ao: 0, sharp: .75, grade: [.03, .42, .18] }); if (st.bl) st.bl.visible = bl; if (ui) this.captions(ui);
+    const X = st.fx; X.begin(t, cam); X.rt = now % 600; for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; if (t > f.t1) this.fxs.splice(i, 1); else if (t >= f.t0) f.f(X, t - f.t0, t); } X.end(); st.render({ focus: 8, blur: 0, vig: .16, ao: 0, sharp: .75, grade: [.03, .12, .20] }); if (st.bl) st.bl.visible = bl; if (ui) this.captions(ui);
   }
   step(h, now) {
     this.t += h; this.live = this.on(0).concat(this.on(1), this.off); if (this.set) { let done = true; try { done = this.set.step(h, now); } catch (e) { console.warn('live moment', e); for (const r of this.all()) r.sp = 0; } if (done) { this.set = null; this.hook = null; } } else this.mind.step(h);
