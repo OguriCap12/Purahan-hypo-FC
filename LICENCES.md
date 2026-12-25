@@ -10,7 +10,7 @@
 | Crowd, kicks, whistles | Freesound / FSD50K recordings marked CC0, https://freesound.org | CC0 |
 | Gavel | made in code for this game | own work |
 | English commentary | synthetic voice, Chatterbox, https://github.com/resemble-ai/chatterbox | MIT |
-| Hindi commentary, auctioneer | synthetic voice, Kokoro-82M, https://huggingface.co/hexgrad/Kokoro-82M | Apache 2.0 |
+| Auctioneer | synthetic voice, Kokoro-82M, https://huggingface.co/hexgrad/Kokoro-82M | Apache 2.0 |
 | 3D library | three.js 0.160.0, https://threejs.org | MIT |
 | Fonts | Barlow Condensed, Zen Kaku Gothic New, Dela Gothic One (Google Fonts) | SIL OFL 1.1 |
 

@@ -25,7 +25,7 @@ class Pack {
 
 export function create(ctx, base = 'audio/') {
   const now = () => ctx.currentTime, g = (v, to) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); return n }, comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .22; comp.connect(ctx.destination);
-  const out = g(.9, comp), bus = { crowd: g(1, out), fx: g(1, out), voice: g(1, out) }, fx = new Pack([base + 'sfx.bin', base + 'sfx2.bin']), VO = { on: new Pack([base + 'voice.bin', base + 'voice2.bin'], 28), hi: new Pack([base + 'voicehi.bin'], 28) }, vol = k => cl(parseFloat(store('snd-' + k, k === 'voice' ? '1' : '.85'))), S = { fx, bus, ctx }; let vo = VO.on;
+  const out = g(.9, comp), bus = { crowd: g(1, out), fx: g(1, out), voice: g(1, out) }, fx = new Pack([base + 'sfx.bin', base + 'sfx2.bin']), vo = new Pack([base + 'voice.bin', base + 'voice2.bin'], 28), vol = k => cl(parseFloat(store('snd-' + k, k === 'voice' ? '1' : '.85'))), S = { fx, bus, ctx };
   const slide = (p, v, t = .12) => { p.cancelScheduledValues(now()); p.setTargetAtTime(v, now(), t) }; let duck = 1;
   S.volume = (k, v) => { if (v != null) { put('snd-' + k, String(v)); mix() } return vol(k) }; const mix = () => { slide(bus.crowd.gain, vol('crowd') * duck); slide(bus.fx.gain, vol('fx') * (duck < 1 ? .82 : 1)); slide(bus.voice.gain, vol('voice') * 1.25) }; mix();
   S.ready = () => !!fx.ix; S.load = () => fx.load().then(() => { for (const k of ['kick0', 'whistle', 'cheer0', 'rise']) fx.get(ctx, k).catch(() => 0) }); S.loadVoice = () => vo.load();
@@ -52,8 +52,7 @@ export function create(ctx, base = 'audio/') {
   // ---- voices: a queue of one. A more important sentence may cut in, a less important one waits a moment or is dropped
   let cur = null; const hist = [];
   const pick = k => { const A = []; for (let i = 0; vo.has(k + '.' + i); i++) A.push(k + '.' + i); if (!A.length) return null; const F = A.filter(a => !hist.includes(a)), L = F.length ? F : A, r = L[Math.floor(rnd() * L.length)]; hist.push(r); if (hist.length > 46) hist.shift(); return r };
-  // on: English, hi: Hindi, off
-  S.voiceOn = () => store('cine-voice', 'on') !== 'off'; S.setVoice = v => { put('cine-voice', v); S.hush(); vo = VO[v] || VO.on; if (v !== 'off') vo.load().then(() => vo.load(1)).catch(() => 0) }; vo = VO[store('cine-voice', 'on')] || VO.on;
+  S.voiceOn = () => store('cine-voice', 'on') !== 'off'; S.setVoice = v => { put('cine-voice', v); S.hush(); if (v !== 'off') vo.load().then(() => vo.load(1)).catch(() => 0) };
   S.hush = (t = .08) => { if (!cur) return; const c = cur; cur = null; clearTimeout(c.end); try { c.g.gain.setTargetAtTime(0, now(), t / 2); for (const s of c.s) s.stop(now() + t * 3) } catch (e) {} duck = 1; mix() };
   S.busy = () => !!cur && now() < cur.until; S.left = () => cur ? Math.max(0, cur.until - now()) : 0;
   // parts: groups ('goal'), exact clips ('=score21') or names ('n3:Haaland'); missing ones are simply left out
