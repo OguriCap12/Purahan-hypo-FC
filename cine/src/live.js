@@ -98,7 +98,7 @@ export class Live {
     if (ko) this.kickoff(L.poss); else if (h && h.role === 'GK') this.keeper(h); else this.settle(L.poss, h, [L.ball.x, L.ball.y]);
     for (const r of this.off) { if (r.role === 'ref') r.set(clamp(this.bp[0] - 9, 6, 99), clamp(this.bp[2] + 8, 6, 62), 0); else if (r.role[0] === 'm') { r.set(r.sd ? 60.5 : 44.5, 70.7, Math.PI); r.idle = r.sd ? 'folded' : 'akimbo'; } else { const a = r.role === 'la'; r.set(a ? 79 : 26, a ? 69.0 : -1.0, a ? Math.PI : 0); } }
   }
-  clear() { this.nx = null; this.car = null; this.rc = null; this.flt = null; this.kk = null; this.idle = null; this.hands = null; this.duel = null; this.hook = null; }
+  clear() { this.netS = null; this.nx = null; this.car = null; this.rc = null; this.flt = null; this.kk = null; this.idle = null; this.hands = null; this.duel = null; this.hook = null; }
   // everybody is already where such a moment finds him: used after a cut. v: speed of the man on the ball, dir: which way he goes
   settle(sd, h, at, o = {}) {
     this.clear(); const d = sd ? -1 : 1, x = clamp(at[0], 1, PW - 1), z = clamp(at[1], 1, PH - 1), dir = o.dir == null ? d * Math.PI / 2 : o.dir, v = o.v || 0, ux = Math.sin(dir), uz = Math.cos(dir); this.poss = sd; this.bp = [x, RB, z]; this.bv = [ux * v, 0, uz * v]; this.path = still(this.bp.slice()); if (h) this.car = h; this.mind.reset(sd);
@@ -149,8 +149,10 @@ export class Live {
     const t = this.t, m = A.to; let x = A.x, z = A.z, T = A.T; if (m && !A.fix) { const k = Math.min(T, 1.2) * .75, qx = m.x + m.vx * k, qz = m.z + m.vz * k, e = hyp(qx - x, qz - z), w = clamp(e / 6) * (A.kind === 'feet' ? .8 : .35); x = lerp(x, qx, w); z = lerp(z, qz, w); } x = clamp(x, A.dead ? -3 : 1.2, A.dead ? 108 : PW - 1.2); z = clamp(z, A.dead ? -3 : 1.0, A.dead ? 71 : PH - 1.0); const L = hyp(x - p[0], z - p[2]); T = A.up ? A.T * clamp(L / Math.max(1, hyp(A.x - p[0], A.z - p[2])), .85, 1.2) : flight(L) * (A.soft || 1);
     const lay = () => { this.path = send(t, p, [x, A.h || RB, z], T, { up: A.up, curl: A.curl || (A.up ? 0 : (r.foot ? 1 : -1) * -.03) }); return m && !A.fix && !A.cut && !A.loose && !this.meet(m); }, x0 = x, z0 = z, T0 = T;
     if (lay()) for (const [k, w] of [[0, 1.18], [.5, 1], [.5, 1.2], [1, 1.1], [1, 1.35]]) { x = lerp(x0, m.x + m.vx * .25, k); z = lerp(z0, m.z + m.vz * .25, k); T = T0 * w; if (!lay()) break; } // the right weight: a pass he can get to
+    for (let k = 0; k < 5 && this.inNet(); k++) { T *= 1.16; lay(); } // one that nobody gets to dies in front of the goal line instead of rolling in
     this.flt = { k: A.kind, from: r, to: m, t0: t, T, c: [x, A.h || RB, z], L, A }; this.nx = null; this.mind.sent(r, A, this.flt);
   }
+  inNet() { const o = this.path.out(); if (o > 1e8) return false; const q = this.path.at(o); return (q[0] < 0 || q[0] > PW) && Math.abs(q[2] - 34) < 4.2 && q[1] < 2.7; }
   // who gets it, where and with what: the best place on its way that he can reach in time
   meet(m, o = {}) {
     const P = this.path, t = this.t, q = [0, 0, 0], u = [0, 0, 0], end = Math.min(P.t0 + P.T - t, P.out() - t, 7); let b = null;
@@ -168,7 +170,7 @@ export class Live {
     const vb = Math.max(1.4, (m.v + hyp(vx, vz)) / 2); { const e = [0, 1].map(f => { let d = MEET[f] - m.ph - vb * b.T / m.strideOf(vb); d -= Math.round(d); return Math.abs(d) * (vb > 2 ? 1 : .2) + (f === m.dom ? 0 : .16) + (W && !b.wt ? Math.max(0, (f ? -1 : 1) * (W.x * -b.iz + W.z * b.ix)) * -.2 : 0); }); s = e[0] < e[1] ? 0 : 1; }
     const f = b.wt ? Math.atan2(vx, vz) : Math.atan2(-b.ix, -b.iz), g = (s ? 1 : -1) * .09; m.arr = { t: tc, x: b.sx + Math.cos(f) * g, z: b.sz - Math.sin(f) * g, vx, vz }; if (vb > 2) m.syn = { t: tc, ph: MEET[s] }; m.face = b.wt ? null : f + (W && W.w > .5 ? clamp(wrapA(Math.atan2(W.x, W.z) - f), -.8, .8) * .7 : 0); b.s = s; b.t = tc;
     const act = (F2, a, z, o) => m.a.acts.push({ f: F2, t0: tc - a, t1: tc + z, fi: Math.min(.18, a * .8), fo: .20, o: { s, C: b.C, ix: b.ix, iz: b.iz, dx: Math.sin(f), dz: Math.cos(f), v: hyp(vx, vz), tc, ...o } });
-    if (q.A && b.how !== 'head') { const A = q.A, d = Math.atan2(A.x - b.C[0], A.z - b.C[2]); m.face = f + clamp(wrapA(d - f), -.9, .9); act(F.swing, .27, .14, { dx: Math.sin(d), dz: Math.cos(d), pow: A.pow || 0, part: 'side' }); this.kk = { r: m, t: tc, A, C: b.C }; } else if (b.how === 'foot') b.wt ? act(F.tap, .15, .02) : act(F.cushion, .24, .08); else if (b.how === 'head') this.leap(m, b, tc); else act(b.how === 'thigh' ? F.thigh : F.chest, .24, .10);
+    if (q.A && b.how !== 'head') { const A = q.A, d = Math.atan2(A.x - b.C[0], A.z - b.C[2]); m.face = f + clamp(wrapA(d - f), -.9, .9); act(F.swing, .27, .14, { dx: Math.sin(d), dz: Math.cos(d), pow: A.pow || 0, part: 'side' }); this.kk = { r: m, t: tc, A, C: b.C }; this.mind.ready(m, A); } else if (b.how === 'foot') b.wt ? act(F.tap, .15, .02) : act(F.cushion, .24, .08); else if (b.how === 'head') this.leap(m, b, tc); else act(b.how === 'thigh' ? F.thigh : F.chest, .24, .10);
     this.nx = { t: tc, r: m, k: 'take', do: () => this.control(m, b) };
   }
   // he jumps so that his forehead meets it. High balls are fought for: the nearest opponent goes up with him
@@ -268,14 +270,15 @@ export class Live {
   // ---- one picture
   frame(L, now, ui) {
     const E = this.e, st = E.stage, gap = now - this.seen; this.seen = now; this.L = L; for (const sd of [0, 1]) L.T2[sd].forEach((q, i) => { if (!q.off && q.p.name && q.p.name !== 'Empty' && this.names[sd][i] !== q.p.name) this.change(sd, i, q.p.name); }); if (gap > .6 || gap < 0) this.place(L);
-    const real = clamp(gap, 0, .05), n = real > .021 ? 2 : 1; this.real = real; for (let i = 0; i < n; i++) this.step(real / n, now);
+    const real = clamp(gap, 0, .25), n = Math.ceil(real / .026) || 1; // a slow phone shows fewer pictures of the same football, not slower football
+    this.real = real; for (let i = 0; i < n; i++) this.step(real / n, now);
     G.uT.value = this.t % 600; const cam = st.cam, t = this.t, tn = Math.tan(cam.fov * Math.PI / 360) * 1.04, V3 = this.v3 || (this.v3 = new THREE.Vector3()), on = new Set(this.live); this.shown = 0;
     for (const a of this.sh.A) { const r = this.find(a); if (!r || !on.has(r)) { a.per.group.visible = false; continue; } V3.set(r.x, .9, r.z).applyMatrix4(cam.matrixWorldInverse); const dz = -V3.z, vis = dz > .5 && Math.abs(V3.x) < dz * tn * cam.aspect + 2.4 && Math.abs(V3.y) < dz * tn + 2.6; a.per.group.visible = vis; if (!vis) { a.body.fresh = true; continue; } this.shown++; this.eyes(r, t); for (let i = a.acts.length - 1; i >= 0; i--) if (t > a.acts[i].t1 + a.acts[i].fo) a.acts.splice(i, 1); a.per.lod(false); a.update(t); }
     const b = st.ball, p = this.bp; b.visible = true; (this.spin = this.spin || new Spin()).step(b.quaternion, p, this.t, this.hands || this.gripped); const bs = lerp(1, 1.4, ss(9, 17, this.W)); b.scale.setScalar(bs); b.position.set(p[0], p[1] + .012 + .11 * (bs - 1), p[2]);
     { const F2 = st.floor; F2.begin(); for (const a of this.sh.A) if (a.per.group.visible) { F2.body(a.body.P, a.per.scale); st.wear.body(a.body.P, a, t); } F2.ball(p[0], p[1], p[2]); }
-    for (const i of [0, 1]) st.nets[i].pose(null, t); st.focus.set(this.tg[0], 0, this.tg[2]); st.aim(this.tg[0], this.tg[2] + 1, clamp(this.W * .85, 9, 30)); st.u.C.value.set(-99, 0, -99); const bl = st.bl && st.bl.visible; if (st.bl) st.bl.visible = false;
+    { const n = this.netS; for (const i of [0, 1]) st.nets[i].pose(n && n.i === i && t < n.s.t0 + 2.6 ? n.s : null, t); } st.focus.set(this.tg[0], 0, this.tg[2]); st.aim(this.tg[0], this.tg[2] + 1, clamp(this.W * .85, 9, 30)); st.u.C.value.set(-99, 0, -99); const bl = st.bl && st.bl.visible; if (st.bl) st.bl.visible = false; for (const o of st.tunnel) o.visible = false; // its roof would stand in the picture when the ball is on the near side
     { const dg = ss(34, 10, Math.min(p[0], PW - p[0])) * .36 + .20; this.ch += (dg - this.ch) * (1 - Math.exp(-real / .7)); st.u.cheer.value = this.ch * .8; E.level(this.ch); st.u.flash.value = 0; this.moods(L, now, real, dg); }
-    const X = st.fx; X.begin(t, cam); X.rt = now % 600; for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; if (t > f.t1) this.fxs.splice(i, 1); else if (t >= f.t0) f.f(X, t - f.t0, t); } X.end(); st.render({ focus: 8, blur: 0, vig: .16, ao: 0, sharp: .75, grade: [.03, .12, .20] }); if (st.bl) st.bl.visible = bl; if (ui) this.captions(ui);
+    const X = st.fx; X.begin(t, cam); X.rt = now % 600; for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; if (t > f.t1) this.fxs.splice(i, 1); else if (t >= f.t0) f.f(X, t - f.t0, t); } X.end(); st.render({ focus: 8, blur: 0, vig: .16, ao: 0, sharp: .75, grade: [.03, .12, .20] }); if (st.bl) st.bl.visible = bl; for (const o of st.tunnel) o.visible = true; if (ui) this.captions(ui);
   }
   step(h, now) {
     this.t += h; this.live = this.on(0).concat(this.on(1), this.off); if (this.set) { let done = true; try { done = this.set.step(h, now); } catch (e) { console.warn('live moment', e); for (const r of this.all()) r.sp = 0; } if (done) { this.set = null; this.hook = null; } } else this.mind.step(h);

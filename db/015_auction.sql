@@ -50,9 +50,21 @@ begin
   update public.lobbies set ver = ver + 1, updated_at = now() where id = L.id;
   return public.lobby_view(L.id, me);
 end $$;
-revoke all on function public.auction_load(jsonb), public.auction_save(jsonb) from public, anon, authenticated;
+-- the auctions a club took part in, newest first: what everybody bought, and the matches after it (also when the lobby is long closed)
+create or replace function public.auction_list(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me text := p->>'club'; chk jsonb;
+begin
+  chk := public.code_check(me, p->>'code', p->>'ip');
+  if not coalesce((chk->>'ok')::boolean, false) then return chk; end if;
+  return jsonb_build_object('ok', true, 'list', (select coalesce(jsonb_agg(x.j order by x.at desc), '[]'::jsonb) from (
+    select a.updated_at as at, jsonb_build_object('id', l.id, 'at', round(extract(epoch from a.updated_at) * 1000), 'format', l.format, 'over', l.status = 'COMPLETED', 'fixtures', l.fixtures,
+      'd', (select jsonb_object_agg(e.k, e.v) from jsonb_each(a.d) e(k, v) where e.k in ('cl','tok','n','full','t','lots','r'))) as j
+    from public.lobby_auctions a join public.lobbies l on l.id = a.lobby_id where a.sq is not null and a.d->'cl' ? me order by a.updated_at desc limit 12) x));
+end $$;
+revoke all on function public.auction_load(jsonb), public.auction_save(jsonb), public.auction_list(jsonb) from public, anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function public.auction_load(jsonb), public.auction_save(jsonb) to service_role;
+    grant execute on function public.auction_load(jsonb), public.auction_save(jsonb), public.auction_list(jsonb) to service_role;
   end if;
 end $$;

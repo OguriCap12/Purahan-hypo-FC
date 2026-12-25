@@ -35,11 +35,10 @@ export class Hall extends Show {
     st.boardText(['HYPO FC', 'PLAYER AUCTION', 'HYPO LEAGUE', 'PLAYER AUCTION'], '#c9a24b', '#7a5a1e'); st.screen({ a: 'HYPO', b: 'FC', ca: '#c9a24b', cb: '#20232b', msg: 'AUCTION' }); this.ready = true; if (this.v.ph) this.update(this.v, 1);
   }
   hold(g, a, y) { const p = a.body.at(B.handR, -.012, -.075, .012, [0, 0, 0]), d = a.body.dir(B.handR, 0, 0, 1, [0, 0, 0]); g.position.set(p[0], p[1] + y, p[2]); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(d[0], Math.abs(d[1]) + .35, d[2]).normalize()); }
-  // what is up on the screen: rating, name, position, the six ratings, the price
+  // what is up on the screen: rating, name, position, the price (the six ratings stand beside him on the page)
   board() { const v = this.v, m = v.man, g = this.sc.getContext('2d'), W = 1024, H = 576, k = JSON.stringify([m && m.n, v.p, v.w, v.ph, v.set]); if (k === this.bk) return; this.bk = k; g.fillStyle = '#0a0d14'; g.fillRect(0, 0, W, H); const col = m ? m.kit.s : '#c9a24b'; { const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, col); q.addColorStop(.55, '#0a0d14'); g.globalAlpha = .55; g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (!m || v.ph === 'set' || v.ph === 'hello' || v.ph === 'done') { text(g, v.ph === 'done' ? 'THE SQUADS ARE COMPLETE' : v.ph === 'set' ? 'NEXT' : 'HYPO FC', W / 2, 220, 90, 700, '#e6c676', 'center', 940); text(g, v.ph === 'done' ? 'KICK-OFF NEXT' : v.ph === 'set' ? String(v.set || '').toUpperCase() : 'PLAYER AUCTION', W / 2, 390, 170, 800, '#fff', 'center', 940); this.stx.needsUpdate = true; return; }
-    text(g, m.ovr, 48, 196, 210, 800, '#fff'); text(g, m.pos, 52, 262, 70, 700, '#e6c676'); const nx = 78 + (g.font = `800 210px ${F}`, g.measureText(m.ovr).width); text(g, m.n.toUpperCase(), nx, 150, 128, 800, '#fff', 'left', 980 - nx); text(g, m.club.toUpperCase(), nx + 4, 214, 48, 700, 'rgba(255,255,255,.75)', 'left', 960 - nx);
-    m.v.forEach((x, i) => { const X = 52 + (i % 3) * 318, Y = 356 + (i / 3 | 0) * 62; text(g, x, X, Y, 58, 800, '#fff'); text(g, m.lab[i].toUpperCase(), X + 82, Y - 4, 38, 700, 'rgba(255,255,255,.72)', 'left', 220); });
+    text(g, m.ovr, 48, 330, 330, 800, '#fff'); const nx = 90 + (g.font = `800 330px ${F}`, g.measureText(m.ovr).width); text(g, m.n.toUpperCase(), nx, 210, 160, 800, '#fff', 'left', 980 - nx); text(g, `${m.pos}  ${m.club.toUpperCase()}`, nx + 4, 310, 64, 700, '#e6c676', 'left', 960 - nx);
     const c = v.w >= 0 && this.o.clubs[v.w]; g.fillStyle = c ? c.kit.s : 'rgba(255,255,255,.12)'; g.fillRect(0, 456, W, 120); const on = c ? c.on || '#fff' : '#fff'; text(g, v.ph === 'sold' ? 'SOLD' : v.ph === 'unsold' ? 'UNSOLD' : c ? 'BID' : 'FROM', 48, 540, 74, 800, on); text(g, v.ph === 'unsold' ? '' : v.p, 420, 548, 100, 800, on, 'center'); if (c) text(g, c.short.toUpperCase(), W - 44, 540, 74, 800, on, 'right', 440); this.stx.needsUpdate = true; }
   cut(k, i, hold) { this.cam = { k, i, t: this.t, until: this.t + (hold || 0) }; }
   // the state from the server; only what changed since the last one is played
@@ -60,10 +59,11 @@ export class Hall extends Show {
     const c = this.cam, q = this.then; if (q && q.length && c.until && s >= c.until) { const [k, i, h] = q.shift(); this.cut(k, i, h); } else if (!q && c.k === 'mgr' && c.until && s > c.until) this.cut('man'); const n = this.cam, a = clamp((s - n.t) / 14), e = this.e.calm ? 0 : a * (2 - a), r = this.pl ? this.root(this.pl, s) : { x: P0[0], z: P0[1] };
     if (n.k === 'man' && !this.pl) n.k = 'auct';
     switch (n.k) {
-      case 'man': return { p: [r.x * .4 + P0[0] * .6 + .85 - .3 * e, 1.52, r.z + 5.2 - .7 * e], t: [P0[0] + 1.32, 1.86, P0[1]], fov: 37, focus: this.pl, blur: .45, r: 4, hand: .5 };
-      case 'auct': return { p: [AU[0] - 1.5 + .25 * e, 1.62, AU[1] + 3.5 - .4 * e], t: [AU[0] - .15, 1.42, AU[1]], fov: 34, focus: this.au, blur: .7, r: 3.4, hand: .5 };
-      case 'gavel': return { p: [AU[0] - .95, 1.46, AU[1] + 2.0], t: [AU[0] - .12, 1.36, AU[1] + .2], fov: 38, focus: this.au, blur: .9, r: 2.6, hand: .8 };
-      case 'mgr': { const m = this.at[n.i] || this.at[0], d = n.i % 2 ? .75 : -.75; return { p: [m[0] + d - .2 * d * e, 1.62, m[1] - 3.0], t: [m[0], 1.50, m[1]], fov: 36, focus: this.mg[n.i], blur: .8, r: 3.4, hand: .7 }; }
+      // the page puts his name over the lower quarter and his numbers on the right: he stands free above and beside them
+      case 'man': return { p: [r.x * .4 + P0[0] * .6 + .62 - .25 * e, 1.45, r.z + 4.9 - .6 * e], t: [P0[0] + .62, 1.16, P0[1]], fov: 35, focus: this.pl, blur: .45, r: 4, hand: .5 };
+      case 'auct': return { p: [AU[0] - 1.5 + .25 * e, 1.62, AU[1] + 3.5 - .4 * e], t: [AU[0] + .1, 1.22, AU[1]], fov: 34, focus: this.au, blur: .7, r: 3.4, hand: .5 };
+      case 'gavel': return { p: [AU[0] - .95, 1.46, AU[1] + 2.0], t: [AU[0] + .08, 1.2, AU[1] + .2], fov: 38, focus: this.au, blur: .9, r: 2.6, hand: .8 };
+      case 'mgr': { const m = this.at[n.i] || this.at[0], d = n.i % 2 ? .75 : -.75; return { p: [m[0] + d - .2 * d * e, 1.62, m[1] - 3.0], t: [m[0] - .2, 1.28, m[1]], fov: 36, focus: this.mg[n.i], blur: .8, r: 3.4, hand: .7 }; }
       case 'room': return { p: [MX - 3.4 + 1.6 * e, 2.0, 32.6], t: [MX, 1.15, 37.6], fov: 50, r: 7, hand: .4 };
       default: return { p: [MX - 5.2 + 3.4 * e, 3.3 - .5 * e, 43.6 - 1.2 * e], t: [MX + .8, 1.75, 30.5], fov: 42, r: 9, hand: .3 };
     }

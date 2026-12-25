@@ -6,14 +6,14 @@ import crypto from 'node:crypto';
 import { engine } from './_engine.js';
 import { authOf, sameOrigin } from './_auth.js';
 
-const MS_MIN = +process.env.LOBBY_MS_MIN || 2000;     // one match minute of play lasts 2 seconds, so moves can build up and managers can react; the clock stops for every cutscene
+const MS_MIN = +process.env.LOBBY_MS_MIN || 4000;     // one match minute of play lasts 4 seconds: with few stops (cutPlan) a match takes about as long as before, but it is played, not cut together
 const CUT_PCT = +process.env.LOBBY_CUT_PCT || 100;    // cutscenes at their full length (tests shorten them)
 const HT_MS = +process.env.LOBBY_HT_MS || 20000;      // half-time break: time for both managers to make changes
 const DELAY_MS = +process.env.LOBBY_DELAY_MS || 8000; // countdown between START MATCH and kick-off, so every device is there for the start
 const PREP1_S = +process.env.LOBBY_PREP1_S || 180;    // round 1 kicks off after three minutes at the latest, ready or not
 const AUC_PCT = +process.env.LOBBY_AUC_PCT || 100;    // the auction's clock at its full length (tests shorten it)
 const PREP_S = +process.env.LOBBY_PREP_S || 60;       // every later round one minute after the round before it
-const ACTIONS = new Set(['auction', 'hold', 'addai', 'beat', 'claim', 'reclaim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
+const ACTIONS = new Set(['auction', 'auctions', 'vote', 'hold', 'addai', 'beat', 'claim', 'invite', 'create', 'join', 'state', 'leave', 'remove', 'settings', 'close', 'prepare', 'prep', 'ready', 'unready', 'start', 'change', 'chat', 'rematch', 'history']);
 const str = (v, n = 60) => typeof v === 'string' && v.length > 0 && v.length <= n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -88,6 +88,9 @@ export function runMatch(E, mt, subs = mt.subs, tl = mt.tl) {
 }
 // the match clock, with its stops for cutscenes (the same schedule every device uses)
 export const planOf = (E, mt, r) => E.cutPlan(r || runMatch(E, mt).r, { msMin: mt.ms_min, htMs: mt.ht_ms, pct: mt.cut_pct || 100 });
+// a change starts a little after it is made, so every device hears about it before that minute is shown; during the half-time break it starts with
+// the second half. An attack that is already on its way to a goal is on the screens by then: the change starts right after that goal
+export const changeMin = (r, cur, atHT) => { const m = Math.max(2, atHT ? 46 : Math.floor(cur) + 3); return m - cur < 2.9 && r.ev.some(e => e.g && e.m === m) ? m + 1 : m; };
 export const wallEnd = (E, mt) => mt.start_at + E.cutEnd(planOf(E, mt));
 export function resultOf(E, mt, format) {
   const { r } = runMatch(E, mt);
@@ -156,6 +159,8 @@ export default async function handler(req, res) {
       if (s.ok && s.lobby) s = await upkeep(E, base, s);
       return res.status(200).json({ ...s, engine: E.id });
     }
+    // the auctions this club has played, for its history
+    if (action === 'auctions') return res.status(200).json(await rpc(base, 'auction_list'));
     // finished matches of this lobby (all rounds), for the league's player stats; only for a club in the lobby
     if (action === 'history') {
       const s = await rpc({ ...base, action: 'state', lobby: str(b.lobby, 40) ? b.lobby : undefined });
@@ -168,7 +173,7 @@ export default async function handler(req, res) {
       if (!str(b.lobby_code, 12)) return send({ ok: false, error: 'Type the lobby code' });
       return send(await rpc({ ...base, action, lobby_code: b.lobby_code }));
     }
-    if (action === 'claim' || action === 'reclaim') return send(await rpc({ ...base, action, match: str(b.match, 40) ? b.match : undefined }));
+    if (action === 'claim') return send(await rpc({ ...base, action }));
     if (action === 'addai') {
       // an AI-managed opponent: the club's lineup saved online (checked like any manager's), or its default lineup
       const target = String(b.target || ''), t = E.TEAMS.find(x => x.id === target);
@@ -182,6 +187,7 @@ export default async function handler(req, res) {
       if (!str(b.text, 300)) return send({ ok: false, error: 'Messages are 1 to 300 characters' });
       return send(await rpc({ ...base, action, text: b.text }));
     }
+    if (action === 'vote') return send(await rpc({ ...base, action, target: String(b.target || ''), yes: !!b.yes }));
     if (action === 'remove') return send(await rpc({ ...base, action, target: String(b.target || '') }));
     if (action === 'settings') return send(await rpc({ ...base, action, max: Number.isInteger(b.max) ? b.max : undefined, format: ['single', 'knockout', 'league'].includes(b.format) ? b.format : undefined,
       ...(b.auc === undefined ? {} : { auc: b.auc ? { tok: [50, 100, 200].includes(b.auc.tok) ? b.auc.tok : 100, fast: b.auc.fast ? 1 : 0 } : null }) }));
@@ -212,12 +218,10 @@ export default async function handler(req, res) {
       if (!mt || mt.status !== 'LIVE') return send({ ok: false, error: 'That match is over' });
       const side = mt.home === club ? 0 : mt.away === club ? 1 : -1;
       if (side < 0) return send({ ok: false, error: 'You can only change your own club' });
-      const P = planOf(E, mt), at = E.cutAt(P, Math.max(0, s.now - mt.start_at)), cur = at.now / mt.ms_min;
+      const { r: R0 } = runMatch(E, mt), P = planOf(E, mt, R0), at = E.cutAt(P, Math.max(0, s.now - mt.start_at)), cur = at.now / mt.ms_min;
       if (s.now - mt.start_at >= E.cutEnd(P)) return send({ ok: false, error: 'That match is over' });
-      // a change starts a little after it is made, so every device hears about it before that minute is shown;
-      // during the half-time break it starts with the second half
       const atHT = at.pi >= 0 && P[at.pi].items.some(x => x.type === 'break');
-      const minute = Math.max(2, atHT ? 46 : Math.floor(cur) + 3);
+      const minute = changeMin(R0, cur, atHT);
       if (minute >= mt.end_min) return send({ ok: false, error: 'Too late for that change' });
       if (b.kind === 'tx') {
         if (!b.entry || typeof b.entry !== 'object') return send({ ok: false, error: 'Not a valid change' });
@@ -269,7 +273,7 @@ export default async function handler(req, res) {
 // ---------- the auction (rules: AUC in the match engine, lock and version: db/015_auction.sql) ----------
 // One request looks at the auction as it is now, does what is due and what this manager wants, and saves it only if nobody was quicker.
 // Otherwise it looks again: a bid that is too low by then comes back with the new price.
-const OPS = { bid: (A, d, k, b, now) => A.bid(d, k, b.a, now), pass: (A, d, k) => A.pass(d, k), auto: (A, d, k, b) => A.auto(d, k, b.a) };
+const OPS = { bid: (A, d, k, b, now) => A.tap(d, k, b.a, now), pass: (A, d, k) => A.pass(d, k), back: (A, d, k) => A.back(d, k), auto: (A, d, k, b) => A.auto(d, k, b.a) };
 export async function auction(E, base, b) {
   const A = E.AUC;
   for (let n = 0; n < 6; n++) {
@@ -277,15 +281,17 @@ export async function auction(E, base, b) {
     const d = s.d; if (!d) return { ok: false, error: 'There is no auction in this lobby' };
     const was = JSON.stringify(d), k = d.cl.indexOf(base.club), view = async e => { const j = await rpc({ ...base, action: 'state' }); return e && j.ok ? { ...j, ok: false, error: e } : j; };
     if (d.ph === 'done') return view();
-    // the computer bids for its own clubs, for those who left, and for a manager nobody has seen for 40 seconds, until he is back
-    d.aw = d.cl.map((c, i) => [i, s.members.find(m => m.club === c)]).filter(([, m]) => !m || m.ai || !m.active || m.seen > 40).map(([i]) => i);
+    // the computer bids for its own clubs and for nobody else. A manager who left, or was not seen for 40 seconds, does not bid, and the others do not wait for him
+    const who = d.cl.map(c => s.members.find(m => m.club === c)), at = f => who.flatMap((m, i) => f(m) ? [i] : []);
+    d.aw = at(m => m && m.ai); d.off = at(m => !m || !m.ai && (!m.active || m.seen > 40));
     A.run(d, s.now);
     let error = '';
     if (b.op === 'pause' || b.op === 'resume') {
       if (s.host !== base.club && s.host_here) error = 'Only the host can do that';
       else if (b.op === 'pause') { if (d.pau == null) d.pau = Math.max(2000, d.end - s.now); }
       else if (d.pau != null) { d.end = s.now + d.pau; d.pau = null; d.sec.nb = 0; }
-    } else if (OPS[b.op]) error = k < 0 ? 'You are watching this auction' : OPS[b.op](A, d, k, b, s.now);
+    // i: the player the button was drawn for, so a tap that comes too late never counts for the next one
+    } else if (OPS[b.op]) error = k < 0 ? 'You are watching this auction' : d.ph !== 'bid' || b.i != null && b.i !== d.i ? 'Too late, the hammer is down' : d.pau != null ? 'The auction is paused' : OPS[b.op](A, d, k, b, s.now);
     A.run(d, s.now);
     if (JSON.stringify(d) === was) return view(error);
     const end = d.ph === 'done', sq = end ? Object.fromEntries(d.cl.map((c, i) => [c, A.squad(d, i)])) : null;
@@ -306,7 +312,7 @@ async function auctionStart(E, base, s) {
   if (j.again) return rpc({ ...base, action: 'state' });   // somebody was quicker, or a club came or went: the button is still there
   return j;
 }
-// the strongest line-up of a squad that was bought, for the computer and for managers who are away
+// the strongest line-up of a squad that was bought, for the computer and for a manager who never opened the line-ups
 const autoSetup = (E, club, sq) => cleanSetup(E, club, { ...E.bestSetup(E.squadTeam(E.TEAMS.find(x => x.id === club), sq)) }, sq).setup;
 
 // a club's lineup saved online, checked like any manager's; without a usable one the club's default lineup
@@ -369,28 +375,23 @@ async function upkeep(E, base, s) {
   return s;
 }
 
-// A manager who has been gone for 30 seconds (or who left) hands the club to the AI. The database checks the 30 seconds
-// itself. The AI then makes a few sensible decisions at fixed points (half time, 60', 70', 80'), recorded in the match
-// timeline exactly like a manager's own changes, so every device and the server's result see the same match.
+// The AI plays the clubs that were added as computer opponents, never one with a manager, also when he is away. It makes a few sensible
+// decisions at fixed points (20', half time, 60', 70', 80'), recorded in the match timeline exactly like a manager's own changes, so every
+// device and the server's result see the same match.
 export const AIKEYS = [['m20', 20], ['ht', 45], ['m60', 60], ['m70', 70], ['m80', 80]];
 export async function aiUpkeep(E, base, s) {
   for (const mt of s.matches) {
     if (mt.status !== 'LIVE') continue;
-    const P = planOf(E, mt), w = s.now - mt.start_at;
+    const { r: R0 } = runMatch(E, mt), P = planOf(E, mt, R0), w = s.now - mt.start_at;
     if (w < 0 || w >= E.cutEnd(P)) continue;
     const at = E.cutAt(P, w), cur = at.now / mt.ms_min, atHT = at.pi >= 0 && P[at.pi].items.some(x => x.type === 'break');
     const ctrl = mt.ctrl || [null, null];
     for (const side of [0, 1]) {
-      const club = side ? mt.away : mt.home;
-      if (!ctrl[side]) {
-        const m = s.members.find(x => x.club === club);
-        if (!m || !m.active || m.seen >= 30) { const j = await rpc({ ...base, action: 'aitake', match: mt.id, side }); if (j.ok && j.lobby) { s = j; await notify(s.lobby.id); } }
-        continue;
-      }
+      if (!ctrl[side] || ctrl[side].by !== 'ai') continue;
       const done = ctrl[side].done || [];
       const key = (AIKEYS.find(([k, m]) => !done.includes(k) && (k === 'ht' ? atHT || cur >= 46 : cur >= m && !atHT)) || [])[0];
       if (!key) continue;
-      const minute = Math.max(2, atHT ? 46 : Math.floor(cur) + 3);
+      const minute = changeMin(R0, cur, atHT);
       if (minute >= mt.end_min) continue;
       const dec = aiDecide(E, mt, side, key, cur, minute) || { kind: 'none' };
       const j = await rpc({ ...base, action: 'aichange', match: mt.id, side, key, minute, kind: dec.kind, entry: dec.entry });

@@ -16,7 +16,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<link rel="stylesheet" href="ui.css?v=03992a87d6"><link rel="stylesheet" href="match.css?v=03992a87d6"><link rel="preload" as="image" href="ui/shirt.webp">
+<link rel="stylesheet" href="ui.css?v=265522ff94"><link rel="stylesheet" href="match.css?v=265522ff94"><link rel="preload" as="image" href="ui/shirt.webp">
 </head>
 <body>
 
@@ -153,7 +153,7 @@
 <div class="rep" id="rep"></div>
 <details class="fold gset" id="gset"><summary><b>Match settings</b><small>Picture, sound and voices</small></summary><div class="gs">
 <label class="gq">Picture quality <select id="gq"><option value="auto">Auto</option><option value="low">Low</option><option value="balanced">Medium</option><option value="high">High</option><option value="ultra">Ultra (strong computers)</option></select></label>
-<label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short highlights, about 3 minutes</option><option value="normal">Normal, about 5 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
+<label class="gq" data-off="mp">Match length <select id="mlen"><option value="quick">Short, about 3 minutes</option><option value="normal">Normal, about 6 minutes</option><option value="long">Long, about 10 minutes</option></select></label>
 <label class="gq">Sound <select id="snd"><option value="on">On</option><option value="off">Off</option></select></label>
 <label class="gq">Commentary <select id="vox"><option value="on">English</option><option value="off">Off</option></select></label>
 <label class="gq gr">Crowd <input type="range" id="vcr" min="0" max="1" step=".05"></label><label class="gq gr">Kicks and effects <input type="range" id="vfx" min="0" max="1" step=".05"></label><label class="gq gr">Voices <input type="range" id="vvo" min="0" max="1" step=".05"></label><div id="mlv"></div></div></details>
@@ -163,7 +163,7 @@
 </div>
 </div>
 
-<script src="tv.js?v=03992a87d6"></script>
+<script src="tv.js?v=265522ff94"></script>
 <script>
 {
 // Each team: id, name, manager, captain, players [short name, OVR, position, [6 stats], foot, weak foot, skills, full name]
@@ -587,7 +587,7 @@ const strength=xi=>{
 // players for the auction only: no club has them. Same form as in a club's list:
 // ['Name', overall, 'POS', [pace, shooting, passing, dribbling, defending, physical], 'Right' or 'Left', weak foot 1-5, skill moves 1-5],
 // a goalkeeper's six are [diving, handling, kicking, reflexes, speed, positioning]; alt: other positions somebody can play
-const ONLY={id:'only',name:'Auction only',alt:{SJ:'CM CF RW',Ginishka:'RWB RM','Avika Bansal':'RWB CB','Hana Umar':'LWB LM',Priyanshi:'LWB CB',Lipika:'CDM',Babli:'CM CB',Priyanka:'ST CAM',Bhums:'LM RW'},players:[
+const ONLY={id:'only',name:'Auction only',alt:{SJ:'CM CF RW',Ginishka:'RWB RM','Avika Bansal':'RWB CB','Hana Umar':'LWB LM',Priyanshi:'LWB CB',Lipika:'CDM',Babli:'CM CB',Priyanka:'ST CAM',Bhums:'LM RW'},players:[   // only add at the end, here and in the clubs' lists: finished auctions remember a player by his place
 ['SJ',95,'CAM',[87,92,96,96,52,73],'Right',5,5],
 ['Priyanka',90,'CF',[89,91,85,91,44,77],'Right',4,4],
 ['Ginishka',89,'RB',[91,62,82,84,87,83],'Right',3,3],
@@ -842,9 +842,10 @@ const ratePlayers=(PR,r)=>{
     o.rt=min>=10?Math.round(Math.max(3,Math.min(10,6.5+.05*o.pts))*10)/10:null;o.t=PR[sd].t.id;all.push(o)}
   const won=r.ga>r.gb?0:r.gb>r.ga?1:-1,potm=all.filter(o=>o.rt!=null).sort((a,b)=>b.rt-a.rt||(b.sd===won)-(a.sd===won)||(b.g+b.a)-(a.g+a.a)||b.g-a.g||a.n.localeCompare(b.n))[0];
   return {all,potm}};
-// Online cutscenes: every match event gets its cutscenes, and the match clock stops while they play. The list and
-// the length of each one come only from the match itself, so the server and every device stop and restart the clock
-// at exactly the same moments (a 3D cutscene and its 2D fallback last the same time).
+// Online the match is one running picture. Its clock stops only when a real game stops for longer: the walk-out, the celebration of a goal,
+// a penalty, a direct free kick, a red card, a stretcher, half time and full time. The list and the length of each one come only from the
+// match itself, so the server and every device stop and restart the clock at exactly the same moments (a 3D cutscene and its 2D fallback
+// last the same time). all: the scenes of every event, for the page after the match.
 const CUTMS={card:4800,brawl:5200,stretcher:6000,shot:5600,knock:5600,sub:5000,whistle:4800,fk:8300,corner:8600,pen:9600,foul:6600,celebrate:6800,celebrateSp:6800,ceremony:32500,ftcel:9000,drama:6200},CUTFADE=380;
 const cutMs=(it,pct=100)=>it.ms!=null?it.ms:Math.round((CUTFADE+CUTMS[it.type])*pct/100);
 // pauses: [{at: match time in ms, dur: ms, items: [{type, ei: event index}]}], in order
@@ -853,7 +854,12 @@ const cutPlan=(r,o)=>{const P=[],pct=o.pct||100,add=(at,items)=>{if(!items.lengt
   add(0,[{type:'ceremony'}]);let htd=false,g0=0,g1=0,rout=false;const reds=[0,0];
   r.ev.forEach((e,i)=>{if(!htd&&e.m>45){ht();htd=true}
     const it=[],R=mulberry32((r.seed^Math.imul(i+1,2654435761))>>>0);
-    if(e.k==='foul')it.push({type:'foul',ei:i});
+    if(!o.all){
+      if(e.k==='red'||e.k==='card'&&e.two){if(R()<.5)it.push({type:'brawl',ei:i});it.push({type:'card',ei:i})}
+      else if(e.k==='inj'&&e.severe)it.push({type:'stretcher',ei:i});
+      else if(e.k==='fk'||e.k==='pen'){it.push({type:e.k,ei:i});if(e.g)it.push({type:'celebrateSp',ei:i})}
+      else if(e.g)it.push({type:'celebrate',ei:i})}   // the goal itself has just been seen in the running match
+    else if(e.k==='foul')it.push({type:'foul',ei:i});
     else if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;if(R()<(red?.5:.25))it.push({type:'brawl',ei:i});it.push({type:'card',ei:i})}
     else if(e.k==='inj'){if(e.severe){it.push({type:'stretcher',ei:i});if(e.sub)it.push({type:'sub',ei:i})}else it.push({type:'knock',ei:i})}
     else if(e.k==='sub')it.push({type:'sub',ei:i});
@@ -878,60 +884,75 @@ const cutEnd=P=>{let wall=0,mt=0;for(const p of P){wall+=p.at-mt+p.dur;mt=p.at}r
 // ---------- the auction: the same tokens for everybody, every player comes up once, the squads that come out of it play each other ----------
 // d.q: how long everything takes (1: twelve seconds for the first bid, ten more after every bid)
 // Pure rules. The server alone decides with them; the page uses them to know what can be bid. All times are the database's clock in ms.
-// d.lots: [club, place in its list, opening price, set] in the order of the first round; d.r: results [lot, buyer (-1 nobody), price, 1 = given at the end]
+// It goes kind by kind: goalkeepers, defenders, midfielders, forwards. Every squad gets the same number of each (d.full); once everybody has his, the
+// rest of that kind is not shown any more and the next kind begins (d.g: the kind now, d.rd 2: those nobody wanted are shown once more).
+// d.lots: [club, place in its list, opening price, kind] in the order they come; d.r: results [lot, buyer (-1 nobody), price, 1 = given when nobody else
+// was left]; d.aw: clubs the computer plays; d.off: managers who are away or have left (nobody bids for them, nobody waits for them)
 const AUC={ROLES:['GK','DEF','MID','ATT'],P:null,
   // everybody once: who is in several clubs comes with the best version, whole as it is
   pool(){if(AUC.P)return AUC.P;const M=new Map();for(const t of [...TEAMS,ONLY])t.players.forEach((p,i)=>{const o=M.get(p[0]),q={c:t.id,i,p,also:[]};if(!o)M.set(p[0],q);else if(p[1]>o.p[1]){q.also=[...o.also,o.c];M.set(p[0],q)}else o.also.push(t.id)});return AUC.P=[...M.values()]},
   man:l=>homeOf(l[0]).players[l[1]],role:l=>ROLE(AUC.man(l)[2]),
-  // how many players each of n managers buys: 11 to 16, and at least 7% of all outfield players stay free. 0: too many managers for the players there are
-  size(n,fast){const P=AUC.pool(),g=P.filter(x=>x.p[2]==='GK').length,s=Math.min(16,Math.floor(.93*(P.length-g)/n)+1);return n<2||g<n||s<11?0:fast?11:s},
+  // how many of each kind every one of n managers gets: a goalkeeper and a 4-3-3, then up to four for the bench as long as a tenth of that kind stays free,
+  // so that there is always a choice. When a kind is short, another one takes its place. null: too many managers for the players there are
+  full(n,fast){const N={GK:0,DEF:0,MID:0,ATT:0},q={GK:1,DEF:0,MID:0,ATT:0},sum=()=>q.GK+q.DEF+q.MID+q.ATT,add=(r,k,on=1)=>{if(on&&n*(q[r]+1)<=k*N[r])q[r]++};for(const x of AUC.pool())N[ROLE(x.p[2])]++;
+    for(const r of ['DEF','MID','ATT','DEF','MID','ATT','DEF','MID','ATT','DEF'])add(r,1);for(const r of ['MID','ATT','DEF'])add(r,1,sum()<11);if(!fast)for(const r of ['MID','DEF','ATT','MID'])add(r,.9);
+    return n<2||n>N.GK||sum()<11?null:q},
+  size(n,fast){const q=AUC.full(n,fast);return q?q.GK+q.DEF+q.MID+q.ATT:0},
   most(){let n=2;while(AUC.size(n+1))n++;return n},
-  open(cl,o,seed,now){const n=AUC.size(cl.length,o.fast);if(!n)return null;const m=cl.length,tok=o.tok||100,R=mulberry32(seed),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-    const P=AUC.pool().slice().sort((a,b)=>b.p[1]-a.p[1]||(a.p[0]<b.p[0]?-1:1)),N={GK:0,DEF:0,MID:0,ATT:0},out=P.filter(x=>x.p[2]!=='GK'),top=new Set(out.slice(0,Math.round(out.length*.1))),S={GK:[],TOP:[],DEF:[],MID:[],ATT:[]};
-    P.forEach((x,i)=>{const r=ROLE(x.p[2]),q=i/P.length,b=Math.max(1,Math.round((q<.1?5:q<.3?3:q<.6?2:1)*tok/100)),s=top.has(x)?'TOP':r;N[r]++;S[s].push([x.c,x.i,b,s])});
-    const lots=Object.values(S).flatMap(mix),need=(r,k)=>Math.min(k,Math.floor(.8*N[r]/m));
-    return {cl,tok,fast:o.fast?1:0,n,gk:Math.min(2,Math.floor(N.GK/m)),min:{GK:1,DEF:need('DEF',3),MID:need('MID',3),ATT:need('ATT',1)},q:(o.fast?.55:1)*(o.pct||100)/100,seed,t:cl.map(()=>tok),lots,ord:lots.map((l,i)=>i),j:-1,i:-1,rd:1,
-      ph:'hello',at:now,end:now+Math.round(9000*(o.fast?.55:1)*(o.pct||100)/100),p:0,w:-1,out:[],log:[],r:[],aw:[],pau:null,sec:{}}},
+  open(cl,o,seed,now){const full=AUC.full(cl.length,o.fast);if(!full)return null;const tok=o.tok||100,R=mulberry32(seed),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+    const P=AUC.pool().slice().sort((a,b)=>b.p[1]-a.p[1]||(a.p[0]<b.p[0]?-1:1)),S={GK:[],DEF:[],MID:[],ATT:[]};
+    P.forEach((x,i)=>{const r=ROLE(x.p[2]),q=i/P.length;S[r].push([x.c,x.i,Math.max(1,Math.round((q<.1?5:q<.3?3:q<.6?2:1)*tok/100)),r])});const lots=Object.values(S).flatMap(mix);
+    return {cl,tok,fast:o.fast?1:0,n:AUC.size(cl.length,o.fast),full,g:0,q:(o.fast?.55:1)*(o.pct||100)/100,seed,t:cl.map(()=>tok),lots,ord:lots.map((l,i)=>i),j:-1,i:-1,rd:1,
+      ph:'hello',at:now,end:now+Math.round(9000*(o.fast?.55:1)*(o.pct||100)/100),p:0,w:-1,out:[],log:[],r:[],aw:[],off:[],pau:null,sec:{}}},
   got:(d,k)=>d.r.filter(x=>x[1]===k),
   have(d,k){const H={GK:0,DEF:0,MID:0,ATT:0,n:0};for(const x of d.r)if(x[1]===k){H[AUC.role(d.lots[x[0]])]++;H.n++}return H},
-  step:(p,tok)=>Math.max(1,Math.round((p<.1*tok?1:p<.3*tok?2:5)*tok/100)),
+  // what can be added at a price: the smallest step first
+  adds:(p,tok)=>(p<.1*tok?[1,3,5]:p<.3*tok?[2,5,10]:[5,10,20]).map(v=>Math.max(1,Math.round(v*tok/100))),step:(p,tok)=>AUC.adds(p,tok)[0],
   ms:(d,t)=>Math.round(t*d.q),first:d=>d.rd>1?1:d.lots[d.i][2],next:d=>d.w<0?AUC.first(d):d.p+AUC.step(d.p,d.tok),
   // the most a manager can bid: one token stays for every other empty place, so nobody ends without a full squad
   cap(d,k){const e=d.n-AUC.have(d,k).n;return e<1?0:d.t[k]-(e-1)},
-  // players of a kind who are still to come (the one on the block, the ones after him and, in the first round, those who come back)
-  left(d,r){const L=new Set([...d.ord.slice(Math.max(0,d.j)),...(d.rd<2?d.r.filter(x=>x[1]<0).map(x=>x[0]):[])]);let n=0;for(const l of L)if(AUC.role(d.lots[l])===r)n++;return n},
+  // how many players of a kind are still to be bought, by everybody or only by the managers in K; and who is here (all, if nobody is)
+  short:(d,r,K)=>(K||d.cl.map((c,k)=>k)).reduce((s,k)=>s+Math.max(0,d.full[r]-AUC.have(d,k)[r]),0),
+  here(d){const A=d.cl.map((c,k)=>k),K=A.filter(k=>!d.off.includes(k));return K.length?K:A},
+  lock:r=>({GK:'You have your goalkeeper',DEF:'You have all your defenders',MID:'You have all your midfielders',ATT:'You have all your forwards'}[r]),
   // why manager k cannot bid a for the player on the block ('' = he can)
   why(d,k,a){if(d.ph!=='bid')return 'Bidding is closed';if(d.pau!=null)return 'The auction is paused';if(d.w===k)return 'You have the highest bid';if(d.out.includes(k))return 'You are out for this player';
-    const H=AUC.have(d,k),r=AUC.role(d.lots[d.i]),e=d.n-H.n,W={GK:'goalkeeper',DEF:'defender',MID:'midfielder',ATT:'forward'};if(e<1)return 'Your squad is full';
-    if(r==='GK'&&H.GK>=d.gk)return d.gk>1?'You have two goalkeepers already':'You have your goalkeeper already';
-    if(H[r]>=d.min[r]&&AUC.left(d,r)<=d.cl.reduce((s,c,j)=>s+(j===k?0:Math.max(0,d.min[r]-AUC.have(d,j)[r])),0))return `Others still need this ${W[r]}`;
-    const u=AUC.ROLES.filter(q=>d.min[q]-H[q]-(q===r?1:0)>0);if(u.reduce((s,q)=>s+d.min[q]-H[q]-(q===r?1:0),0)>e-1)return 'Keep your last places: you still need a '+u.map(q=>W[q]).join(' and a ');
+    const H=AUC.have(d,k),r=AUC.role(d.lots[d.i]),e=d.n-H.n;if(H[r]>=d.full[r])return AUC.lock(r);
     const m=d.t[k]-(e-1),x=AUC.next(d);if(x>m)return `You can bid up to ${m}: one token stays for each empty place`;if(a>m)return `Your highest bid now is ${m}: one token stays for each empty place`;if(!Number.isInteger(a)||a<x)return `The next bid is ${x}`;return ''},
   able:(d,k)=>!AUC.why(d,k,AUC.next(d)),
   bid(d,k,a,now){const w=d.pau==null&&now>=d.end?'Too late, the hammer is down':AUC.why(d,k,a);if(w)return w;d.p=a;d.w=k;d.log=[...d.log.slice(-7),[k,a]];d.end=now+AUC.ms(d,1e4);return ''},
-  pass(d,k){if(d.ph!=='bid'||d.pau!=null)return 'Bidding is closed';if(d.w===k)return 'You have the highest bid';if(!d.out.includes(k))d.out.push(k);return ''},
+  // a tap on a bid button. While it was on its way others may have been quicker: then it counts as the next bid, up to two steps
+  // (or four tokens) above what the button said.
+  // Every bid counts once: a second tap, or the same one sent again on a bad line, changes nothing
+  tap(d,k,a,now){if(d.w===k||d.log.some(x=>x[0]===k&&x[1]>=a))return '';const x=AUC.next(d);let m=a;for(let i=0;i<2;i++)m+=AUC.step(m,d.tok);return AUC.bid(d,k,Number.isInteger(a)&&a<x&&x<=Math.max(m,a+Math.round(.04*d.tok))?x:a,now)},
+  pass(d,k){if(d.w===k)return 'You have the highest bid';if(!d.out.includes(k))d.out.push(k);return ''},
+  back(d,k){d.out=d.out.filter(x=>x!==k);return ''},
   // a manager's secret highest bid for this player: raised step by step, only when somebody bids more
   auto(d,k,x){const m=AUC.cap(d,k);if(!Number.isInteger(x)||x<AUC.next(d))return `The next bid is ${AUC.next(d)}`;if(x>m)return `Your highest bid now is ${m}: one token stays for each empty place`;const w=d.w===k?'':AUC.why(d,k,AUC.next(d));if(w)return w;(d.sec.auto=d.sec.auto||{})[k]=x;return ''},
   autos(d,now){if(d.ph==='bid')for(let g=0;g<200;g++){const n=AUC.next(d),k=Object.keys(d.sec.auto||{}).map(Number).find(k=>k!==d.w&&d.sec.auto[k]>=n&&AUC.able(d,k));if(k==null||AUC.bid(d,k,n,now))return}},
   // ---- the computer bids for clubs without a manager here (d.aw)
   hash(d,k,s){let h=(d.seed^Math.imul(k+7,2654435761)^Math.imul(d.i+3,40503)^Math.imul(s+1,69069))>>>0;return mulberry32(h)()},
-  worth(d,k){const ov=l=>AUC.man(d.lots[l])[1],l=d.lots[d.i],r=AUC.role(l),H=AUC.have(d,k),rest=d.ord.slice(d.j).map(ov).sort((a,b)=>b-a),emp=d.cl.map((c,j)=>d.n-AUC.have(d,j).n),need=emp.reduce((a,b)=>a+b,0),low=rest[Math.min(need,rest.length)-1]||0,w=o=>Math.pow(Math.max(0,o-low)+.5,1.5);
-    const spare=d.cl.map((c,j)=>Math.max(0,d.t[j]-emp[j])),all=spare.reduce((a,b)=>a+b,0),avg=all/d.cl.length||1,W=rest.slice(0,need).reduce((s,o)=>s+w(o),0)||1,st=Math.floor(AUC.hash({...d,i:0},k,9)*3),big=l[3]==='TOP';
-    return Math.min(AUC.cap(d,k),Math.round(1+all*w(ov(d.i))/W*Math.sqrt(Math.max(.15,spare[k]/avg))*(H[r]<{GK:1,DEF:4,MID:3,ATT:3}[r]?r==='GK'?1.7:1.2:.55)*[.85,big?1.3:.85,1][st]*(.88+.24*AUC.hash(d,k,1))))},
+  // what a player is worth to the computer: all tokens in play, shared out over the players who will still be sold, by how much better they are than the worst of their kind that will be
+  worth(d,k){const ov=l=>AUC.man(d.lots[l])[1],l=d.lots[d.i],r=AUC.role(l),low={},w=(o,z)=>Math.pow(Math.max(0,o-low[z])+.5,1.5),come=[...new Set(d.ord.slice(d.j))];let W=0;
+    for(const z of AUC.ROLES){const L=come.filter(i=>AUC.role(d.lots[i])===z).map(ov).sort((a,b)=>b-a).slice(0,AUC.short(d,z));low[z]=L[L.length-1]||0;W+=L.reduce((s,o)=>s+w(o,z),0)}
+    const spare=d.cl.map((c,j)=>Math.max(0,d.t[j]-(d.n-AUC.have(d,j).n))),all=spare.reduce((a,b)=>a+b,0),avg=all/d.cl.length||1,st=Math.floor(AUC.hash({...d,i:0},k,9)*3),big=l[2]>=.05*d.tok;
+    return Math.min(AUC.cap(d,k),Math.round(1+all*w(ov(d.i),r)/(W||1)*Math.sqrt(Math.max(.15,spare[k]/avg))*1.2*[.85,big?1.3:.85,1][st]*(.88+.24*AUC.hash(d,k,1))))},
   robots(d,now){const s=d.sec,B=d.ph==='bid'&&d.pau==null?d.aw.filter(k=>k!==d.w&&AUC.able(d,k)):[];if(!B.length){s.nb=0;return}
     if(!s.nb){s.nb=now+AUC.ms(d,(d.w<0?2200:1100)+2300*AUC.hash(d,d.p,2));return}if(now<s.nb)return;s.nb=0;
     const x=AUC.next(d),V=B.map(k=>[AUC.worth(d,k),k]);for(const [v,k] of V)if(v<x)d.out.push(k);const C=V.filter(v=>v[0]>=x);if(C.length)AUC.bid(d,C[Math.floor(AUC.hash(d,d.p,3)*C.length)][1],x,now)},
   // ---- the clock
-  short:d=>d.cl.some((c,k)=>AUC.have(d,k).n<d.n),
-  go(d,now){const was=d.i>=0?d.rd>1?'LAST':d.lots[d.i][3]:'';d.p=0;d.w=-1;d.out=[];d.log=[];d.sec={};
-    for(;;){d.j++;if(d.j>=d.ord.length){const U=d.r.filter(x=>x[1]<0).map(x=>x[0]);if(d.rd<2&&U.length&&AUC.short(d)){d.rd=2;d.r=d.r.filter(x=>x[1]>=0);d.ord=U.sort((a,b)=>AUC.man(d.lots[b])[1]-AUC.man(d.lots[a])[1]);d.j=-1;continue}return AUC.stop(d,now)}
-      d.i=d.ord[d.j];d.ph='bid';if(d.cl.some((c,k)=>AUC.able(d,k)))break;d.r.push([d.i,-1,0])}
-    const set=d.rd>1?'LAST':d.lots[d.i][3];d.at=now;if(set!==was){d.ph='set';d.end=now+AUC.ms(d,3600)}else d.end=now+AUC.ms(d,12e3)},
-  // who is still short gets players nobody wanted for a token each, the weakest first (so waiting never beats bidding), but first the kind he needs; no luck in it: most empty places first, then fewer tokens
-  stop(d,now){for(let g=0;g<200;g++){const K=d.cl.map((c,k)=>({k,H:AUC.have(d,k)})).filter(x=>x.H.n<d.n).sort((a,b)=>a.H.n-b.H.n||d.t[a.k]-d.t[b.k]||a.k-b.k)[0];if(!K)break;
-      const S=new Set(d.r.filter(x=>x[1]>=0).map(x=>x[0])),F=d.lots.map((l,i)=>i).filter(i=>!S.has(i)&&(AUC.role(d.lots[i])!=='GK'||!K.H.GK)).sort((a,b)=>AUC.man(d.lots[a])[1]-AUC.man(d.lots[b])[1]);if(!F.length)break;
-      const q=AUC.ROLES.find(r=>K.H[r]<d.min[r]&&F.some(i=>AUC.role(d.lots[i])===r)),i=q?F.find(i=>AUC.role(d.lots[i])===q):F.find(i=>AUC.role(d.lots[i])!=='GK')??F[0],pr=Math.min(1,d.t[K.k]);d.r=d.r.filter(x=>x[0]!==i);d.t[K.k]-=pr;d.r.push([i,K.k,pr,1])}
-    d.ph='done';d.i=-1;d.at=now;d.end=now+AUC.ms(d,25e3);d.sec={}},
+  go(d,now){const was=d.i<0?'':d.g+'.'+d.rd,ov=l=>AUC.man(d.lots[l])[1];d.p=0;d.w=-1;d.out=[];d.log=[];d.sec={};
+    for(;;){const r=AUC.ROLES[d.g],H=AUC.here(d),n=AUC.short(d,r,H),kind=l=>AUC.role(d.lots[l])===r;
+      if(n&&d.j+1<d.ord.length&&kind(d.ord[d.j+1])){d.i=d.ord[++d.j];d.ph='bid';if(H.some(k=>AUC.able(d,k)))break;d.r.push([d.i,-1,0]);continue}
+      // somebody is still short: the best of those nobody wanted come once more
+      const U=d.r.filter(x=>x[1]<0&&kind(x[0])).map(x=>x[0]).sort((a,b)=>ov(b)-ov(a)).slice(0,n+2);
+      if(n&&d.rd<2&&U.length){d.rd=2;d.r=d.r.filter(x=>!U.includes(x[0]));d.ord.splice(d.j+1,0,...U);continue}
+      // everybody here has all of this kind: on to the next one, without those who are left
+      d.ord=d.ord.filter((l,i)=>i<=d.j||!kind(l));AUC.give(d,r);d.rd=1;if(++d.g>3){d.ph='done';d.i=-1;d.at=now;d.end=now+AUC.ms(d,25e3);return}}
+    d.at=now;if(was!==d.g+'.'+d.rd){d.ph='set';d.end=now+AUC.ms(d,3600)}else d.end=now+AUC.ms(d,12e3)},
+  // who is still short of a kind then gets players nobody bought for a token each, the weakest first (so waiting never beats bidding)
+  give(d,r){for(let n=AUC.short(d,r);n>0;n--){const k=d.cl.map((c,k)=>k).sort((a,b)=>AUC.have(d,a)[r]-AUC.have(d,b)[r]||d.t[a]-d.t[b]||a-b)[0],S=new Set(d.r.filter(x=>x[1]>=0).map(x=>x[0])),
+      i=d.lots.map((l,i)=>i).filter(i=>!S.has(i)&&AUC.role(d.lots[i])===r).sort((a,b)=>AUC.man(d.lots[a])[1]-AUC.man(d.lots[b])[1])[0],pr=Math.min(1,d.t[k]);d.r=d.r.filter(x=>x[0]!==i);d.t[k]-=pr;d.r.push([i,k,pr,1])}},
   // everything that is due by now; true when something changed. Called after every bid and whenever a phone looks
   run(d,now){const was=JSON.stringify(d);AUC.robots(d,now);AUC.autos(d,now);
     if(d.ph==='bid'&&d.pau==null&&!d.cl.some((c,k)=>k!==d.w&&AUC.able(d,k)))d.end=Math.min(d.end,now+AUC.ms(d,d.w<0?500:1200));
@@ -973,7 +994,7 @@ const evIcon=e=>e.g?'goal':e.k==='red'?'card':e.k==='tac'?'tac':['save','post','
 const evHTML=(e,sc,now)=>`<li class="e-${e.g?'goal':e.k==='red'||e.two?'red':e.k} s${e.side}${now?' now':''}"><b>${evMin(e)}</b><i>${TVG.icon(evIcon(e))}</i><span>${evText(e)}</span>${sc?`<em>${sc}</em>`:''}</li>`;
 const finish=(A,B,r)=>{$('clk').textContent='Full time';$('res').innerHTML=r.ga>r.gb?`<b>${A.t.name}</b> win ${r.ga}–${r.gb}.`:r.gb>r.ga?`<b>${B.t.name}</b> win ${r.gb}–${r.ga}.`:`It's a <b>${r.ga}–${r.gb} draw</b>.`;['kick'].forEach(i=>$(i).disabled=false)};
 // ---------- Live match view: 90 minutes in 45 seconds ----------
-const cv=$('cv'),cx=cv.getContext('2d'),PW=105,PH=68,LENGTHS={quick:45000,normal:120000,long:240000},lenOf=()=>{let v='normal';try{v=localStorage.getItem('match-length')||v}catch(e){}return LENGTHS[v]?v:'normal'},matchLen=()=>LENGTHS[lenOf()];
+const cv=$('cv'),cx=cv.getContext('2d'),PW=105,PH=68,LENGTHS={quick:130000,normal:300000,long:500000},lenOf=()=>{let v='normal';try{v=localStorage.getItem('match-length')||v}catch(e){}return LENGTHS[v]?v:'normal'},matchLen=()=>LENGTHS[lenOf()];
 let live=null,raf=0;window.__live=()=>live;
 const toPitch=(sl,side)=>{const X=4+(90-sl.y)*(52/78),Y=sl.x/100*PH;return side?{x:PW-X,y:PH-Y}:{x:X,y:Y}};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -1031,7 +1052,7 @@ const drawFx=()=>{const F=ensureFx(),c=curFx(),N=F.list.length,nm=id=>esc(tShort
     $('fxnew').addEventListener('click',()=>{TOUR={teams:{},players:{}};ensureFx();saveTour();loadFx();drawTour()})}};
 // the match page always shows the next fixture; the team pickers just display it
 const loadFx=()=>{const c=curFx();if(c&&!live){MA=c[0];MB=c[1]}fillSel();$('ha').disabled=$('hb').disabled=true;drawMatch();drawFx();drawLive();$('kick').disabled=!!live||!c};
-const pst=(side,name,f,n=1)=>{if(!live||!name||name==='Empty')return;const mk=side+'|'+name,ms=live.ms[mk]||(live.ms[mk]={});ms[f]=(ms[f]||0)+n;const tid=side?live.B.t.id:live.A.t.id,k=tid+'|'+name;const o=TOUR.players[k]||(TOUR.players[k]={n:name,t:tid,g:0,a:0,sv:0,tk:0,sh:0,yc:0,rc:0,fl:0,cs:0,mp:0});o[f]=(o[f]||0)+n};
+const pst=(side,name,f,n=1)=>{if(!live||live.mp||!name||name==='Empty')return;const mk=side+'|'+name,ms=live.ms[mk]||(live.ms[mk]={});ms[f]=(ms[f]||0)+n;const tid=side?live.B.t.id:live.A.t.id,k=tid+'|'+name;const o=TOUR.players[k]||(TOUR.players[k]={n:name,t:tid,g:0,a:0,sv:0,tk:0,sh:0,yc:0,rc:0,fl:0,cs:0,mp:0});o[f]=(o[f]||0)+n};
 const startLive=(A,B,r,o={})=>{
   FINAL=null;sizeCv();const msMin=o.msMin||matchLen()/90;
   const mk=(X,side)=>X.xi.map((p,i)=>{const b=toPitch(X.slots[i],side);return {...b,bx:b.x,by:b.y,p,side,ph:Math.random()*6}});
@@ -1046,7 +1067,7 @@ const startLive=(A,B,r,o={})=>{
 // a line for an event the view skipped over (this device caught up after a cutscene or the app being in the background):
 // it still goes into the live commentary at its own minute, so the commentary never stops while the clock runs on
 const sayAt=(e)=>{const lg=$('lg');if(!lg||!e||!e.txt)return;lg.insertAdjacentHTML('afterbegin',`<li class="k-${e.g?'goal':'info'}"><i>${e.m}'</i><span>${String(e.txt).replace(/[<>&]/g,'')}</span></li>`);while(lg.children.length>90)lg.lastChild.remove()};
-const say=(t,k='pass')=>{$('cap').textContent=t;if(!live)return;if(!live.mpQuiet&&!live.scene)SND.hear(t);const m=Math.min(live.r.end,Math.floor(mtOf(live)/live.msMin)),lg=$('lg');lg.insertAdjacentHTML('afterbegin',`<li class="k-${k}"><i>${m}'</i><span>${t.replace(/[<>&]/g,'')}</span></li>`);while(lg.children.length>90)lg.lastChild.remove()};
+const say=(t,k='pass')=>{if(!live||!live.mpQuiet)$('cap').textContent=t;if(!live)return;if(!live.mpQuiet&&!live.scene)SND.hear(t);const m=Math.min(live.r.end,Math.floor(mtOf(live)/live.msMin)),lg=$('lg');lg.insertAdjacentHTML('afterbegin',`<li class="k-${k}"><i>${m}'</i><span>${t.replace(/[<>&]/g,'')}</span></li>`);while(lg.children.length>90)lg.lastChild.remove()};
 const tname=sd=>sd?live.B.t.name:live.A.t.name;
 const nm2=q=>q.p.name;
 const goalPt=side=>({x:side?0:PW,y:PH/2});
@@ -1056,21 +1077,31 @@ const newAct=(kind,from,to,dur,after)=>({kind,from:{...from},to:{...to},s:live.n
 const stage3=(L,kind,o,done)=>{if(!in3D()||!CINE.E||!CINE.E.lv||!CINE.E.lv.stage(kind,o))return false;L.st3={t:L.now,done:()=>{if(L.cur)upTo(L,L.cur);done()}};L.k3=kind;return true};
 // a short wipe to another place on the pitch, then f()
 const cutTo=(L,f)=>{L.wp={t:0,f}};
-// two of three saves and posts stay in the running picture, the third gets the full scene; online the shared plan decides
 // 3D: the players play by themselves (cine/src/mind.js). The page tells them which moment of the match engine comes next, and takes over once the play has led there.
-// SLACK: how many seconds the clock may wait for that football; if it cannot get there in time, the picture cuts to the start of the move, as in a highlights show
-const SLACK={quick:1.4,normal:4.5,long:9};
 const brainOf=L=>{const lv=L.v3&&CINE.E&&CINE.E.lv;return lv&&lv.ready&&lv.mind?lv:null};
-const planned=(L,e)=>!!(L.P&&L.P.some(p=>p.items.some(x=>x.ei===L.r.ev.indexOf(e))));
 const play3=(L,lv,ts,over)=>{
-  const u=over?null:L.mp?L.evs.find(e=>!L.done.has(e)&&(e.g||e.k)&&e.k!=='tac'):upNext(L),e=u&&(L.mp||L.htS||u.m<=45)?u:null;if(e&&L.dueE!==e){L.dueE=e;L.due=L.now+e.tm-mtOf(L)}
-  const w=lv.mind.ask(e,e?((L.mp?e.tm:L.due)-L.now)/1000:99,L.mp?0:SLACK[L.len]||5,L.mp?.15:2.4);
+  if(L.mp&&L.pickE!==L.evs){L.pickE=L.evs;[L.show,L.told]=pickMp(L.evs,L.P)}
+  const u=over?null:L.mp?L.evs.find(e=>L.show.has(e)&&!L.done.has(e)):upNext(L),e=u&&(L.mp?!L.P.some(p=>p.at>L.now&&p.at<u.tm):L.htS||u.m<=45)?u:null;if(e&&L.dueE!==e){L.dueE=e;L.due=L.now+e.tm-leadMp(L.evs,e)-mtOf(L)}
+  // (nothing from after a stop, the break above all, is played out before it)
+  // the clock of a match on this device can wait a little for the football, the one of an online match cannot
+  const w=lv.mind.ask(e,e?((L.mp?e.tm-leadMp(L.evs,e):L.due)-L.now)/1000:99,L.mp?e&&e.g?.8:3.2:7,Math.min(e&&e.g?4.5:6,L.msMin/450));
   L.poss=lv.poss;L.hold=lv.holder();L.ball={x:lv.bp[0],y:lv.bp[2]};for(const r of lv.all()){const q=L.T2[r.sd][r.i];if(q&&!q.off){q.x=r.x;q.y=r.z}}
-  if(w==='cut')cutTo(L,()=>{const v=brainOf(L);if(v)v.mind.stage()});
-  else if(w==='go'&&!(L.mp&&(e.sp||planned(L,e)))){if(e.sp){upTo(L,e);setPiece(L,e,ts)}else playEvent(L,e)}};
-// A match has some fifty events. How many of each kind are played out in the picture depends on the chosen length; the others are reported:
-// they still count in the statistics, the feed and the commentary at their own minute. Goals, penalties, free kicks, red cards and stretchers are always shown.
-const SHOWN={quick:{shot:3,miss:0,off:0,corner:1,foul:0,card:1,sub:0,inj:0},normal:{shot:6,miss:2,off:1,corner:2,foul:1,card:2,sub:1,inj:1}};
+  // no time left to get there by football: only a goal is worth a jump, everything else is then just reported
+  if(w==='cut'){if(!e.g){if(L.show)L.show.delete(e);L.told.add(e)}else cutTo(L,()=>{const v=brainOf(L);if(v)v.mind.stage()})}
+  else if(w==='go'){if(e.sp){upTo(L,e);setPiece(L,e,ts)}else playEvent(L,e)}};
+// A match has some fifty events. Those that are not played out in the picture are reported: they still count in the statistics, the feed and the
+// commentary at their own minute. Goals, penalties, free kicks, red cards and stretchers are always shown. Yellow cards after a foul are shown with it;
+// changes and knocks come up as a line on the picture.
+const cardOf=(E,e)=>{const n=E[E.indexOf(e)+1];return e.k==='foul'&&n&&n.k==='card'&&!n.two&&n.m===e.m&&n.pn===e.pn?n:null};
+// It is one match, not a row of scenes: only as many moments are played out as there is time for football between them: every goal, then the biggest
+// ones that keep their distance. leadMp: how long before its minute one has to begin, so that it has been seen by then
+const leadMp=(E,e)=>{if(e.g)return e.k==='corner'?6600:e.ct==='header'||e.ct==='bike'?6600:4400;if(e.k==='foul'){const n=E[E.indexOf(e)+1];return n&&n.m===e.m&&['fk','pen','red','inj'].includes(n.k)?5000:cardOf(E,e)?3400:1800}return e.k==='corner'?4200:1800};
+const pickMp=(E,P)=>{const show=new Set(),told=new Set(),at=e=>e.tm-leadMp(E,e),stop=P.filter(p=>p.at>0),big=e=>{const n=E[E.indexOf(e)+1];return n&&n.m===e.m&&['fk','pen','red'].includes(n.k)};
+  const rank=e=>e.g?['fk','pen'].includes(e.k)?0:9:e.k==='foul'?big(e)?7:cardOf(E,e)?5:1:{post:6,save:e.big!==0?6:4,corner:3,miss:3,off:2}[e.k]||0;
+  // room: 15 seconds from one to the next, 21 before a goal (its attack begins far away), 12 after the game has started again, and it is over before the next stop
+  const free=e=>[...show].every(o=>at(e)>at(o)?at(e)-at(o)>=15000:at(o)-at(e)>=(o.g?21000:15000))&&stop.every(p=>p.at<at(e)?at(e)-p.at>=12000:p.at===e.tm||p.at-at(e)>=6500);
+  for(let r=9;r>0;r--){const A=E.filter(e=>rank(e)===r);for(let i=0;i<A.length;i++){const e=A[r>4?i:(i*7+3)%A.length];if(e&&(r===9||at(e)>7000&&free(e)))show.add(e)}}
+  for(const e of E)if((e.g||e.k)&&e.k!=='tac'&&!show.has(e))told.add(e);return [show,told]};
 // away from the internet every moment is shown in the order of the match engine. upNext: the next one that is played out
 const upNext=L=>L.evs.find(e=>!L.done.has(e)&&!(L.told&&L.told.has(e)));
 // moments that are only reported keep their place in that order: they wait for the one being played out (L.cur)
@@ -1078,41 +1109,42 @@ const report=(L,t,end)=>{if(L.told)for(const e of L.evs){if(e===end||e===L.cur)b
 // the outcome of a moment is about to be shown: reports from before it come first, and the clock moves up to its minute
 const upTo=(L,e)=>{if(L.mp)return;report(L,e.tm,e);const d=e.tm+1-mtOf(L);if(d>0)L.lag=(L.lag||0)-d};
 const kindOf=e=>e.g||e.severe||e.hurt||e.two||e.box?'':e.k==='save'||e.k==='post'?'shot':e.k==='corner'?(e.res==='goal'?'':'corner'):['foul','card','sub','inj','miss','off'].includes(e.k)?e.k:'';
-const pickShown=L=>{const n=SHOWN[L.len],told=new Set();if(L.mp||!n)return told;
-  for(const k in n){const big=e=>k==='foul'&&L.evs.some(o=>o!==e&&o.m===e.m&&(o.k==='red'||o.two||o.k==='fk'||o.severe)),a=L.evs.filter(e=>kindOf(e)===k),keep=new Set(a.filter(big));
-    // one from each stretch of the match, taking turns between the teams, and the last chance of a close game
-    if(k==='shot'&&a.length&&Math.abs(L.r.ga-L.r.gb)<2&&a[a.length-1].m>=80)keep.add(a[a.length-1]);
-    const w=n[k]-keep.size;for(let i=0,sd=(L.r.ev.length&1);i<w;i++){const f=a.filter(e=>!keep.has(e)&&e.m>=90*i/w&&e.m<90*(i+1)/w+(i===w-1?40:0)),e=f.find(e=>e.side===sd&&e.k==='save')||f.find(e=>e.side===sd)||f[0];if(e){keep.add(e);sd=1-e.side}}
-    for(const e of a)if(keep.size<n[k])keep.add(e);for(const e of a)if(!keep.has(e))told.add(e)}
-  return told};
+const pickShown=L=>new Set([...pickMp(L.evs,cutPlan(L.r,{msMin:L.msMin,htMs:0}))[1]].filter(kindOf));
 const tell=(L,e)=>{L.done.add(e);const X=L.T2[e.side],opp=L.T2[1-e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,gk=opp.find(o=>!o.off&&o.p.role==='GK')||opp[0],feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
   if(e.k==='save'||e.k==='post'){L.sh[e.side]++;pst(e.side,nm,'sh');feed();if(e.k==='save'){L.ot[e.side]++;pst(1-e.side,nm2(gk),'sv')}sayAt(e)}
   else if(e.k==='miss'){L.sh[e.side]++;pst(e.side,nm,'sh');feed();sayAt(e)}
   else if(e.k==='corner'){L.co[e.side]++;if(e.res!=='clear'){L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res!=='wide')L.ot[e.side]++}if(e.res==='save')pst(1-e.side,nm2(gk),'sv');if(e.res==='clear')pst(1-e.side,nm2(opp[nearestOn(opp,{x:e.side?12:PW-12,y:PH/2})]),'tk');feed();sayAt(e)}
   else if(e.k==='foul'){L.fo[e.side]++;pst(e.side,e.pn,'fl');sayAt(e)}
-  else if(e.k==='card'){pst(e.side,e.pn,'yc');feed();sayAt(e)}
-  else if(e.k==='sub'){if(q)q.p=e.sub;sayAt(e)}
+  else if(e.k==='card'){pst(e.side,e.pn,'yc');feed();sayAt(e);line3(L,'YELLOW CARD','#f0c64a',`${e.pn} is booked`)}
+  else if(e.k==='sub'){if(q)q.p=e.sub;sayAt(e);line3(L,'SUBSTITUTION','#8fb8ff',`${e.sub.name} comes on for ${e.pn}`)}
   else sayAt(e)};
-const liveShot=(L,e)=>{if(!in3D())return false;if(L.mp)return !planned(L,e);L.nv=(L.nv||0)+1;return L.nv%3!==0};
+// the yellow card for a foul that is still going to be played out waits for it
+const cardWaits=(L,e)=>e.k==='card'&&!!L.show&&L.now-e.tm<6000&&L.evs.some(f=>L.show.has(f)&&!L.done.has(f)&&cardOf(L.evs,f)===e);
+// a line on the running picture: a yellow card, a change
+const line3=(L,k,c,t)=>{L.cap3={k,c,t,at:performance.now()}};
 const evAct=(...a)=>Object.assign(newAct(...a),{ev:1});
-// 3D: he hits it in the running picture, and the scene takes over as the ball leaves his boot
+// 3D, when a moment could not be played out: he hits it, and the scene takes over as the ball leaves his boot
 const hit3=(L,e,to,ms,fin)=>{if(!in3D())return evAct('shot',L.ball,to,ms,fin);if(!stage3(L,'goal',{side:e.side,by:e.pi},fin))fin();return null};
 // a chance or an offside of the match engine is played out
 const playEvent=(L,e)=>{const q=e.pi>=0?L.T2[e.side][e.pi]:null,opp=L.T2[1-e.side];
   // a run in behind that starts too early: the flag goes up, and the other side takes the free kick
   if(e.k==='off'){L.done.add(e);L.cur=e;const h=L.T2[L.poss][L.hold],after=()=>{say(e.txt,'def');L.poss=1-e.side;const lv=brainOf(L);L.hold=lv?lv.nearest(L.poss):nearestOn(L.T2[L.poss],L.ball);L.pause=700};
-    if(!(e.side===L.poss&&q&&!q.off&&e.pi!==L.hold&&stage3(L,'offside',{side:e.side,by:L.hold,to:e.pi},after))){L.cur=null;if(in3D()&&!L.mp){L.done.delete(e);L.told.add(e)}else sayAt(e)}else say(`${nm2(h)} looks for ${nm2(q)} in behind`,'info');return null}
+    if(!(e.side===L.poss&&q&&!q.off&&e.pi!==L.hold&&stage3(L,'offside',{side:e.side,by:L.hold,to:e.pi},after))){L.cur=null;if(in3D()){L.done.delete(e);L.told.add(e);if(L.mp)L.show.delete(e)}else sayAt(e)}else say(`${nm2(h)} looks for ${nm2(q)} in behind`,'info');return null}
   L.poss=e.side;if(q&&!q.off)L.hold=e.pi;const h=L.T2[L.poss][L.hold];
     L.done.add(e);L.cur=e;L.plan=null;const g=goalPt(e.side),gk=opp.find(q=>q.p.role==='GK')||opp[0];
     const SH=(res,cb)=>()=>{upTo(L,e);L.next={type:'shot',side:e.side,name:nm2(h),res,ct:e.ct,as:e.an||'',done:cb}};
-    if(e.g){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');return hit3(L,e,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,SH('goal',()=>{if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;$('feed').insertAdjacentHTML('afterbegin',evHTML(e));const as=e.ai>=0&&e.ai!==e.pi?L.T2[e.side][e.ai]:null;pst(e.side,nm2(h),'g');if(as)pst(e.side,nm2(as),'a');say(`GOAL! ${nm2(h)} scores for ${tname(e.side)}${as?` (assist: ${nm2(as)})`:''}`,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm2(h),taunt:e.tn||0}}))}
+    // a goal is seen where it is scored: the shot, the net and the first joy in the running match, then the celebration
+    if(e.g){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');const nm=nm2(h),in_=()=>{if(!L.mp){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb}$('feed').insertAdjacentHTML('afterbegin',evHTML(e));const as=e.ai>=0&&e.ai!==e.pi?L.T2[e.side][e.ai]:null;pst(e.side,nm,'g');if(as)pst(e.side,nm2(as),'a');say(`GOAL! ${nm} scores for ${tname(e.side)}${as?` (assist: ${nm2(as)})`:''}`,'goal')},joy=()=>{L.poss=1-e.side;L.reset=true;if(!L.mp)L.next={type:'celebrate',side:e.side,name:nm,taunt:e.tn||0}};
+      let seen=0;const over=()=>{if(seen)return;seen=1;upTo(L,e);SND.plain('goal',nm,L,e.side);in_();if(L.mp)(L.hit=L.hit||new Set()).add(e.src)};if(in3D()&&stage3(L,'shot',{side:e.side,by:e.pi,res:'goal',over,till:L.mp?()=>L.now>=e.tm:null},()=>{over();joy()}))return null;
+      // online: tried again in the next picture as long as there is time, as a goal nobody has seen is no goal
+      if(L.mp&&in3D()){const lv=brainOf(L);if(lv&&e.tm-L.now>1800){L.done.delete(e);L.cur=null;return null}over();joy();return null}return hit3(L,e,{x:g.x+(e.side?-1:1),y:PH/2+rnd(-3,3)},420,SH('goal',()=>{in_();joy()}))}
     if(e.k==='save'){L.sh[e.side]++;L.ot[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');const cb=()=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));pst(1-e.side,nm2(gk),'sv');say(`Big save by ${nm2(gk)}!`,'save');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.pause=500};
-      if(liveShot(L,e)&&stage3(L,'shot',{side:e.side,by:L.hold,res:'save'},()=>{SND.plain('save',nm2(gk),L);cb()}))return null;return hit3(L,e,{x:gk.x,y:gk.y},420,SH('save',cb))}
+      if(in3D()&&stage3(L,'shot',{side:e.side,by:L.hold,res:'save'},()=>{SND.plain('save',nm2(gk),L);cb()}))return null;return hit3(L,e,{x:gk.x,y:gk.y},420,SH('save',cb))}
     if(e.k==='miss'){L.sh[e.side]++;pst(e.side,nm2(h),'sh');const bl=/blocked/.test(e.txt||''),end=()=>{upTo(L,e);$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(e.txt,'miss');L.poss=1-e.side;const lv=in3D()&&CINE.E&&CINE.E.lv;L.hold=bl?lv?lv.nearest(L.poss):nearestOn(opp,L.ball):opp.indexOf(gk);L.ball={x:opp[L.hold].x,y:opp[L.hold].y};L.pause=bl?250:700};
       if(stage3(L,'miss',{side:e.side,by:L.hold,res:bl?'block':'wide'},end))return null;
       if(bl){const d=opp[nearestOn(opp,L.ball)];return evAct('shot',L.ball,{x:d.x,y:d.y},420,end)}return evAct('shot',L.ball,{x:g.x+(e.side?-2:2),y:PH/2+(Math.random()<.5?-1:1)*rnd(6,14)},450,end)}
     L.sh[e.side]++;pst(e.side,nm2(h),'sh');say(`${nm2(h)} shoots...`,'shot');const pb=near=>{$('feed').insertAdjacentHTML('afterbegin',evHTML(e));say(`${nm2(h)} hits the post! Missed chance`,'miss');const d=opp.filter(q=>!q.off&&q.p.role==='DEF');const w=(near>=0&&opp[near])||d[Math.floor(Math.random()*d.length)]||opp[1];L.poss=1-e.side;L.hold=opp.indexOf(w);L.ball={x:w.x,y:w.y}};
-    if(liveShot(L,e)&&stage3(L,'shot',{side:e.side,by:L.hold,res:'post'},()=>{SND.plain('post',nm2(h),L);pb(CINE.E&&CINE.E.lv?CINE.E.lv.nearest(1-e.side):-1)}))return null;return hit3(L,e,{x:g.x,y:PH/2+(Math.random()<.5?-3.66:3.66)},420,SH('post',()=>pb(-1)))
+    if(in3D()&&stage3(L,'shot',{side:e.side,by:L.hold,res:'post'},()=>{SND.plain('post',nm2(h),L);pb(CINE.E&&CINE.E.lv?CINE.E.lv.nearest(1-e.side):-1)}))return null;return hit3(L,e,{x:g.x,y:PH/2+(Math.random()<.5?-3.66:3.66)},420,SH('post',()=>pb(-1)))
 };
 const nextAction=()=>{
   const L=live,team=L.T2[L.poss],h=team[L.hold],opp=L.T2[1-L.poss],now=mtOf(L);
@@ -1219,31 +1251,33 @@ const tacOn=(L,e)=>{const X=L.T2[e.side],as=(q,pos)=>({...q.p.re(pos),since:q.p.
   if(e.tx){L.tx=L.tx||[L.A.tx,L.B.tx];SND.order(L.tx[e.side]||{},e.tx);L.tx[e.side]=e.tx}
   const lv=brainOf(L);if(lv)lv.orders(L,e.side,e.sw)};
 const setPiece=(L,e,ts)=>{
-  L.done.add(e);L.cur=e;const brief=!L.mp&&L.len==='quick'&&in3D();const X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
+  L.done.add(e);if(!L.mpQuiet)L.cur=e;const X=L.T2[e.side],q=e.pi!=null&&e.pi>=0?X[e.pi]:null,nm=q?nm2(q):e.pn,feed=()=>$('feed').insertAdjacentHTML('afterbegin',evHTML(e));
   const opp=L.T2[1-e.side],gk=opp.find(o=>!o.off&&o.p.role==='GK')||opp[0];
   if(e.k==='foul'){L.fo[e.side]++;pst(e.side,e.pn,'fl');L.marks.push({x:L.ball.x,y:L.ball.y,c:'#fff'});say(e.txt,'def');L.poss=1-e.side;L.hold=nearestOn(L.T2[L.poss],L.ball);
     const KINDS=['slide','trip','push','shirt','high','clip'];let kd;do{kd=KINDS[Math.floor(Math.random()*KINDS.length)]}while(kd===L.lastFoul);L.lastFoul=kd;
-    {const f=X.findIndex(q=>q.p.name===e.pn),v=opp.findIndex(q=>q.p.name===e.vn);if(!L.mp&&!e.hurt&&f>=0&&v>=0&&in3D()&&stage3(L,'foul',{side:e.side,by:f,victim:v},()=>{L.pause=500}))return}
+    {const f=X.findIndex(q=>q.p.name===e.pn),v=opp.findIndex(q=>q.p.name===e.vn),cd=cardOf(L.evs,e);if(!L.mpQuiet&&f>=0&&v>=0&&in3D()&&stage3(L,'foul',{side:e.side,by:f,victim:v,box:e.box,card:cd&&!L.done.has(cd)?()=>{if(!L.done.has(cd))tell(L,cd)}:0},()=>{L.pause=L.mp?0:500}))return;if(in3D())return}
     startScene(L,{type:'foul',side:e.side,name:e.pn,victim:e.vn,vo:ovrOf(L,1-e.side,e.vn),kind:kd,hurt:e.hurt,ca:Math.random()*Math.PI*2,mz:Math.random()<.5?1:-1},ts);return}
   if(e.k==='tac'){tacOn(L,e);say(e.txt,'info');return}
-  if(e.k==='sub'){if(q)q.p=e.sub;say(e.txt,'info');startScene(L,{type:'sub',side:e.side,name:e.pn,sub:e.sub.name},ts);return}
-  if(e.k==='inj'&&!e.severe){say(e.txt,'info');startScene(L,{type:'knock',side:e.side,name:e.pn},ts);return}
-  if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');
+  if(e.k==='sub'){if(q)q.p=e.sub;say(e.txt,'info');if(in3D())line3(L,'SUBSTITUTION','#8fb8ff',`${e.sub.name} comes on for ${e.pn}`);else startScene(L,{type:'sub',side:e.side,name:e.pn,sub:e.sub.name},ts);return}
+  if(e.k==='inj'&&!e.severe){say(e.txt,'info');if(!in3D())startScene(L,{type:'knock',side:e.side,name:e.pn},ts);return}
+  if(e.k==='card'||e.k==='red'){const red=e.k==='red'||!!e.two;L.marks.push({x:L.ball.x+rnd(-1,1),y:L.ball.y+rnd(-1,1),c:red?'#e0262a':'#ffd23f'});feed();say(e.txt,red?'lose':'miss');pst(e.side,e.pn,red?'rc':'yc');if(e.two)pst(e.side,e.pn,'yc');if(!red&&in3D()){line3(L,'YELLOW CARD','#f0c64a',`${e.pn} is booked`);return}
     const cs={type:'card',side:e.side,name:e.pn,red,two:e.two,taunt:e.taunt||0,done:()=>{if(red&&q){q.off=true;if(L.poss===e.side&&L.hold===e.pi){L.hold=nearestOn(X,L.ball)}}}};
     // sometimes tempers flare first (more likely for a red). Only for show: it changes nothing in the match.
     if(Math.random()<(red?.5:.25)){say(`Tempers flare after the foul! The players square up`,'def');startScene(L,{type:'brawl',side:e.side,name:e.pn,red},ts);L.next=cs}else startScene(L,cs,ts);return}
-  if(e.k==='inj'){feed();say(e.txt,'lose');startScene(L,{type:'stretcher',side:e.side,name:e.pn,sub:e.sub&&e.sub.name,done:()=>{if(!q)return;if(e.sub){q.p=e.sub;say(`${e.sub.name} comes on for ${e.pn}`,'info');L.next={type:'sub',side:e.side,name:e.pn,sub:e.sub.name}}else{q.off=true;if(L.poss===e.side&&L.hold===e.pi)L.hold=nearestOn(X,L.ball)}}},ts);return}
+  if(e.k==='inj'){feed();say(e.txt,'lose');startScene(L,{type:'stretcher',side:e.side,name:e.pn,sub:e.sub&&e.sub.name,done:()=>{if(!q)return;if(e.sub){q.p=e.sub;say(`${e.sub.name} comes on for ${e.pn}`,'info');if(in3D())line3(L,'SUBSTITUTION','#8fb8ff',`${e.sub.name} comes on for ${e.pn}`);else L.next={type:'sub',side:e.side,name:e.pn,sub:e.sub.name}}else{q.off=true;if(L.poss===e.side&&L.hold===e.pi)L.hold=nearestOn(X,L.ball)}}},ts);return}
   if(e.k==='fk'||e.k==='pen'||e.k==='corner'){
     const tk=e.k==='corner'&&e.ti>=0?X[e.ti]:null;
     if(e.k==='corner'){L.co[e.side]++;say(tk?`Corner to ${tname(e.side)}. ${nm2(tk)} takes it`:`Corner to ${tname(e.side)}`,'info')}
     else{L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res==='goal'||e.res==='save')L.ot[e.side]++;say(`${nm} steps up for the ${e.k==='pen'?'penalty':'free kick'}`,'shot')}
     if(e.k==='corner'&&e.res!=='clear'){L.sh[e.side]++;pst(e.side,nm,'sh');if(e.res!=='wide')L.ot[e.side]++}
-    const done=()=>{feed();
-      if(e.res==='goal'){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb;pst(e.side,nm,'g');if(tk)pst(e.side,nm2(tk),'a');say(e.txt,'goal');L.poss=1-e.side;L.reset=true;L.next={type:'celebrate',side:e.side,name:nm,from:'sp',taunt:e.tn||0}}
+    const done=hold=>{feed();
+      if(e.res==='goal'){if(!L.mp){if(e.side)L.gb++;else L.ga++;$('sc').textContent=L.ga+' – '+L.gb}pst(e.side,nm,'g');if(tk)pst(e.side,nm2(tk),'a');say(e.txt,'goal');L.poss=1-e.side;L.reset=true;if(!hold)L.next={type:'celebrate',side:e.side,name:nm,from:'sp',taunt:e.tn||0}}
       else if(e.res==='clear'){say(e.txt,'def');const d=nearestOn(opp,{x:e.side?12:PW-12,y:PH/2});pst(1-e.side,nm2(opp[d]),'tk');L.poss=1-e.side;L.hold=d;L.ball={x:opp[d].x,y:opp[d].y}}
       else{if(e.res==='save')pst(1-e.side,nm2(gk),'sv');say(e.txt,e.res==='save'?'save':'miss');L.poss=1-e.side;L.hold=opp.indexOf(gk);L.ball={x:gk.x,y:gk.y}}};
-    const scene=t=>startScene(L,{type:e.k,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?nm2(tk):'',res:e.res,done},t);
-    if(e.k==='corner'&&e.res!=='goal'&&!L.mp&&in3D()&&(brief||(L.nc=(L.nc||0)+1)%3))cutTo(L,()=>{if(!stage3(L,'corner',{side:e.side,taker:e.ti,head:e.pi,res:e.res,name:nm},()=>{if(e.res==='save')SND.plain('save',nm2(gk),L);done();if(e.res==='clear')L.hold=CINE.E&&CINE.E.lv?CINE.E.lv.nearest(1-e.side):L.hold;L.pause=500}))scene(performance.now())});else scene(ts)}
+    const scene=t=>startScene(L,{type:e.k,spot:e.side?[105-L.ball.x,68-L.ball.y]:[L.ball.x,L.ball.y],side:e.side,name:nm,taker:tk?nm2(tk):'',res:e.res,done:()=>done()},t);
+    // a corner is taken in the running match; the picture only wipes to the corner flag
+    if(e.k==='corner'&&in3D()&&!L.mpQuiet){const gl=e.res==='goal';let seen=0;const over=()=>{if(seen)return;seen=1;SND.plain('goal',nm,L,e.side);done(1)};cutTo(L,()=>{if(!stage3(L,'corner',{side:e.side,taker:e.ti,head:e.pi,res:e.res,name:nm,over:gl?over:null,till:gl&&L.mp?()=>L.now>=e.tm:null},()=>{
+      if(gl){over();if(!L.mp)L.next={type:'celebrate',side:e.side,name:nm,from:'sp',taunt:e.tn||0};return}if(e.res==='save')SND.plain('save',nm2(gk),L);done();if(e.res==='clear')L.hold=CINE.E&&CINE.E.lv?CINE.E.lv.nearest(1-e.side):L.hold;L.pause=L.mp?0:500})){if(L.mp)done();else scene(performance.now())}})}else if(L.mp&&in3D()&&e.k==='corner')done();else scene(ts)}
 };
 
 // ---------- 3D cutscenes: a small software renderer on the canvas (no library) ----------
@@ -1636,7 +1670,7 @@ CINE.fail=e=>{console.warn('3D cutscenes switched to the canvas renderer',e);CIN
 CINE.oops=(S,e)=>{CINE.hide();S.flat=1;console.warn('scene shown on the canvas: '+S.type,e);if((CINE.bad=(CINE.bad||0)+1)>=3){CINE.bad=0;CINE.fail(e)}};
 // reduced-motion preference: no handheld sway or impact shake
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
-CINE.url='./cine/cine.js?v=c7bf9ec3c0';
+CINE.url='./cine/cine.js?v=4764807eb1';
 CINE.init=()=>{if(CINE.state!=='off')return;CINE.state='loading';const my=++CINE.run;SPEED.t0=performance.now();SPEED.who();
   (async()=>{let E=null;try{
     const M=await import(CINE.url);if(my!==CINE.run)return;
@@ -1713,11 +1747,11 @@ addEventListener('pagehide',()=>SPEED.send());
   document.querySelector('#mc .score').addEventListener('pointerdown',tap);$('cv').parentNode.addEventListener('pointerdown',tap)}
 // ----- recordings from real stadiums and two invented commentators (sound.js); they arrive in the background after the first tap -----
 const SND={S:null,D:null,p:null,old:{play:AUD.play,crowd:AUD.crowd,level:AUD.level,unlock:AUD.unlock},want:false,
-  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=03992a87d6').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
+  load(){if(SND.p||!AUD.ctx||!AUD.on())return SND.p;return SND.p=import('./sound.js?v=265522ff94').then(M=>{const S=M.create(AUD.ctx,'audio/');SND.D=M.director(S);SND.S=S;S.load().then(()=>{if(SND.want){SND.old.crowd(false);S.crowd(true)}}).catch(()=>0);if(S.voiceOn())S.loadVoice().catch(()=>0)}).catch(e=>{SND.p=null;console.warn('sound',e)})},
   on:()=>!!(SND.S&&SND.S.ready()&&AUD.on()),
   // what the written commentary says is also what the voices react to
   hear(t){const D=SND.D;if(!D||!AUD.on())return;let m;if(m=/^(.+) takes on /.exec(t))D.ev('take',m[1]);else if(/through ball|into space for/.test(t))D.ev('thru');else if(/hits it long/.test(t))D.ev('long');else if(/ crosses /.test(t))D.ev('cross');else if(/slides in/.test(t))D.ev('slide');else if(/offside/i.test(t))D.ev('off');else if(/throw-in|throws it/i.test(t))D.ev('throwin');else if(/goal kick/i.test(t))D.ev('goalkick');else if(m=/passes to (.+)$|(?:finds|plays it to) (.+)$/.exec(t)){const n=m[1]||m[2];D.ev(live&&live.T2&&live.T2.some(X=>X[0]&&X[0].p.name===n)?'back0':'pass',n)}else if(m=/^(.+?) (?:dribbles forward|drives forward|takes on )/.exec(t))D.ev('drib',m[1]);else if(/clears it$/.test(t))D.ev('clear');else if(m=/^(.+?) (?:wins the ball|slides in|intercepts)/.exec(t))D.ev('win',m[1]);else if(/defensive block|close the gaps/.test(t))D.ev('shape');else if(/over the bar|(?:shoots|heads) wide|it's wide/.test(t))D.ev('wide');else if(/shot is blocked/.test(t))D.ev('blocked')},
-  scene(S,t){if(SND.D&&AUD.on())SND.D.scene(S,t)},plain(k,n,L){if(SND.D&&AUD.on())SND.D.plain(k,n,[L.ga,L.gb])},stop(){if(SND.D)SND.D.stop()},go(k){if(SND.D&&AUD.on())SND.D.go(k)},
+  scene(S,t){if(SND.D&&AUD.on())SND.D.scene(S,t)},plain(k,n,L,sd){if(!SND.D||!AUD.on())return;const g=L.mp?(L.mpGoals||[0,0]).slice():[L.ga,L.gb];if(L.mp&&sd!=null)g[sd]++;SND.D.plain(k,n,[...g,sd])},stop(){if(SND.D)SND.D.stop()},go(k){if(SND.D&&AUD.on())SND.D.go(k)},
   order(o,n){if(SND.D&&AUD.on())SND.D.order((n.ment||0)-(o.ment||0),(n.press||0)-(o.press||0))},
   // tells the stands and the commentators which match this is and how late it is
   time(L,m){const D=SND.D;if(!D||!AUD.on())return;if(SND.L!==L){SND.L=L;D.match(L.A.t.id,L.B.t.id,{wet:!!(CINE.E&&CINE.E.stage&&CINE.E.stage.wetK>.05),final:!!(L.mp&&L.mp.final)});if(SND.S)setTimeout(()=>SND.S.rest(),L.now>0?200:9000)}const k=Math.floor(m);if(k!==SND.m){SND.m=k;D.clock(k)}}};
@@ -1781,7 +1815,7 @@ CINE.play=(L,ts)=>{if(CINE.state!=='ready'||L.no3||!CINE.E||!CINE.E.live)return 
   if(CINE.lvL!==L){CINE.lvL=L;const run=CINE.run;CINE.warmed=Promise.resolve(CINE.warmed).then(()=>{if(run===CINE.run&&live===L&&CINE.E)CINE.E.openLive(L,{teams:[sceneTeam(L,0).team,sceneTeam(L,1).team],nos:[shirtNos(L.A.t),shirtNos(L.B.t)],mgrs:[L.A.t.mgr||'',L.B.t.mgr||''],feet:[feetOf(L.A.t),feetOf(L.B.t)],hook:{say:(t,k)=>{if(live===L&&!L.scene)say(t,k)},book:(k,sd,i)=>{const q=L.T2[sd][i];if(live!==L||!q)return;if(k==='fail')L.pf[sd]++;else{if(k==='pass')L.pc[sd]++;pst(sd,q.p.name,k==='pass'?'ps':'tk')}}}})}).catch(()=>{})}
   try{CAPS.begin();if(!CINE.E.live(L,ts/1000,CAPS,cv.clientWidth,cv.clientHeight))return false}catch(e){console.warn('live view switched off for this match',e);L.no3=1;L.v3=0;try{CINE.E.closeLive()}catch(x){}return false}
   L.v3=1;return true};
-const view=(L,ts)=>{const was=CINE.on;if(CINE.play(L,ts)){if(!was)CINE.show();if(!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});if(FS.on)CAPS.sub($('cap').textContent)}return true}
+const view=(L,ts)=>{const was=CINE.on;if(CINE.play(L,ts)){if(!was)CINE.show();if(!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});if(L.cap3&&ts-L.cap3.at<3600)CAPS.card(L.cap3.k,L.cap3.c,L.cap3.t);if(FS.on)CAPS.sub($('cap').textContent)}return true}
   L.v3=0;CINE.hide();draw2D(L,ts);if(FS.on&&!L.scene){CAPS.score({sc:{a:L.A.t.name,b:L.B.t.name,ga:L.mp&&L.mpGoals?L.mpGoals[0]:L.ga,gb:L.mp&&L.mpGoals?L.mpGoals[1]:L.gb,min:clockOf(L,Math.max(0,mtOf(L)/L.msMin))}});CAPS.sub($('cap').textContent)}return false};
 const tick=ts=>{
   const L=live;if(!L)return;CINE.dress(L);
@@ -1808,9 +1842,9 @@ const tick=ts=>{
   if(L.rts)L.lastT=L.now||0;L.rts=ts;
   if(!L.mp&&ts-(L.lbT||0)>1000){L.lbT=ts;drawLive()}   // live leaderboard, refreshed once a second
   if(L.next&&!L.act){const n=L.next;L.next=null;startScene(L,n,ts);raf=requestAnimationFrame(tick);return}
-  L.now=ts-L.t0;if(!L.mp){if(!L.len)L.len=lenOf();if(!L.told&&in3D())L.told=pickShown(L);if(L.cur&&!L.act&&!L.st3&&!L.wp&&!L.next)L.cur=null;const f=L.cur||upNext(L);if(f&&f.tm+1<mtOf(L))L.lag=L.now-f.tm-1;report(L,mtOf(L))}const min=mtOf(L)/L.msMin,left=m=>!L.mp&&L.evs.some(e=>!L.done.has(e)&&e.m<=m),over=min>=L.r.end&&!left(L.r.end);
+  L.now=ts-L.t0;if(!L.mp){if(!L.told&&in3D())L.told=pickShown(L);if(L.cur&&!L.act&&!L.st3&&!L.wp&&!L.next)L.cur=null;const f=L.cur||upNext(L);if(f&&f.tm+1<mtOf(L))L.lag=L.now-f.tm-1;report(L,mtOf(L))}const min=mtOf(L)/L.msMin,left=m=>!L.mp&&L.evs.some(e=>!L.done.has(e)&&e.m<=m),over=min>=L.r.end&&!left(L.r.end);
   if(!L.act&&!L.st3&&!L.wp&&!L.next&&((!L.htS&&min>=45&&min<L.r.end&&(L.mp?L.mp.ht:!left(45)))||(!L.ftS&&over&&!L.mp))){const ft=min>=L.r.end;if(ft)L.ftS=1;else L.htS=1;L.ftCine=ft&&CINE.can({type:'whistle'});startScene(L,{type:'whistle',side:0,name:'',ft},ts);raf=requestAnimationFrame(tick);return}
-  const lv=brainOf(L);if((!lv||L.mp)&&!L.act&&!L.st3&&!L.wp&&!(L.pause>0)&&!L.reset){const u=L.mp?L.evs.find(e=>e.sp&&!L.done.has(e)):upNext(L),sp=u&&u.sp&&mtOf(L)>=u.tm?u:null;if(sp){setPiece(L,sp,ts);if(L.scene){raf=requestAnimationFrame(tick);return}}}
+  const lv=brainOf(L);if((!lv||L.mp)&&!L.act&&!L.st3&&!L.wp&&!(L.pause>0)&&!L.reset){const u=L.mp?L.evs.find(e=>e.sp&&!L.done.has(e)&&!(lv&&L.show&&L.show.has(e))&&!cardWaits(L,e)):upNext(L),sp=u&&u.sp&&mtOf(L)>=u.tm?u:null;if(sp){const q=L.mpQuiet;if(L.mp&&lv&&sp.k!=='tac')L.mpQuiet=true;setPiece(L,sp,ts);L.mpQuiet=q;if(L.scene){raf=requestAnimationFrame(tick);return}}}
   const dt=L.now-(L.lastT||0);L.lastT=L.now;if(!L.mp&&L.r.pm&&L.r.pm.length){const n=Math.max(1,Math.min(L.r.pm.length,Math.floor(min)+1));let a=0;for(let i=0;i<n;i++)a+=L.r.pm[i];L.pt=[a,n-a]}else if(dt>0&&dt<1000)L.pt[L.poss]+=dt;
   if(L.now-L.shape>(lv?13000:7000)&&!L.act&&!L.st3){L.shape=L.now;const d=1-L.poss,w=lv?lv.mind.word(d):Math.random()<.5?'drop into a compact defensive block':'close the gaps and guard the pockets between the lines';if(w)say(`${tname(d)} ${w}`,'def')}
   if(!L.mp&&(L.n=(L.n||0)+1)%15===0){const tp=L.pt[0]+L.pt[1]||1;const pa=L.pt[0]+L.pt[1]>0?Math.round(L.pt[0]/tp*100):50;put($('mst'),statRow('Possession, %',pa,100-pa)+statRow('Shots',L.sh[0],L.sh[1])+statRow('On target',L.ot[0],L.ot[1])+statRow('Corners',L.co[0],L.co[1])+statRow('Fouls',L.fo[0],L.fo[1]))}
@@ -2046,7 +2080,7 @@ const syncClock=(now,t0,t1)=>{const rtt=t1-t0;if(!(now>0))return;const off=now-(
 const SID=(()=>{try{let v=localStorage.getItem('hypo-sid');if(!v||!/^[a-z0-9]{8,40}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint32Array(3)),x=>x.toString(36)).join('').slice(0,20).padEnd(10,'0');localStorage.setItem('hypo-sid',v)}return v}catch(e){return ('t'+Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g,'').slice(0,24)}})();
 const lapi=async(action,extra={})=>{if(!CLOUD.me)return {ok:false,error:'Log in as your club’s manager first'};
   // a request that hangs (weak mobile signal) is given up after a while, so it can never stop the page talking to the server
-  const ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),action==='state'?9000:15000):0;
+  const ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),action==='auction'?6000:action==='state'?9000:15000):0;
   try{const r=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,club:CLOUD.me.club,sid:SID,...extra}),signal:ac?ac.signal:undefined});
     const j=await r.json().catch(()=>null);return j||{ok:false,error:'The server could not be reached. Try again',net:1}}catch(e){return {ok:false,error:'No connection. Trying again…',net:1}}finally{clearTimeout(tm)}};
 const meId=()=>CLOUD.me&&CLOUD.me.club;
@@ -2110,8 +2144,10 @@ const freshPage=j=>{if(!j.engine||j.engine===ENGINE||live||location.hash==='#mat
 const applyState=j=>{freshPage(j);
   if('other_device' in j)ON.otherDev=!!j.other_device;
   if(!j.lobby){ON.s=null;ON.inv=j.invites||[];rtClose();drawDock();navBadge();return}
-  {const mm=j.members.find(m=>m.club===meId());if(mm&&!mm.active&&!['COMPLETED','CANCELLED'].includes(j.lobby.status)){ON.s=null;ON.view=null;rtClose();ON.err=false;
-    ON.msg=mm.status==='REMOVED'?'The host took your club out of the lobby.':`You are no longer in lobby ${j.lobby.code}. You can join again with this code.`;drawDock();navBadge();return}}
+  {const mm=j.members.find(m=>m.club===meId());if(mm&&!mm.active&&!['COMPLETED','CANCELLED'].includes(j.lobby.status)){ON.s=null;ON.view=null;rtClose();ON.err=mm.status==='REMOVED';
+    ON.msg=ON.err?'Your club was removed from the lobby.':`You are no longer in lobby ${j.lobby.code}. You can join again with this code.`;drawDock();navBadge();return}}
+  // an answer that was overtaken on its way by a newer one must not bring an old price back
+  {const o=ON.s&&ON.s.auction,n=j.auction;if(o&&n&&o.seed===n.seed&&o.ver>n.ver)j.auction=o}
   ON.inv=[];ON.s=j;ON.view=j.lobby.id;rtSync();
   const l=j.lobby,me=meId();
   // the tactical room: the first time in (per lobby and round), this device takes the preparation saved on the server
@@ -2126,23 +2162,26 @@ const applyState=j=>{freshPage(j);
 // * a club with no match this round (a bye) is taken to watch the live match when the round kicks off
 // * when a round is over and the next one is being prepared, everyone is taken back to set up their team
 // * the server keeps one countdown per round (ON.s.flow, see db/013): it is the same on every phone and survives a reload.
-//   When it runs out the round kicks off, whoever is here: a manager who is not ready plays with the team as it is, the
-//   computer looks after a club whose manager is away. Anybody in the lobby can press Start to go sooner.
+//   When it runs out the round kicks off, whoever is here: a manager who is not ready plays with the team as it is, one who
+//   is away with the last one. Anybody in the lobby can press Start to go sooner.
+// * only the first match has no countdown: it waits for its host (flow.waits), or for anybody while the host is away
 const flow=()=>(ON.s&&ON.s.flow)||{},nmS=c=>escA(shortClub(clubName(c))),namesOf=a=>a.map(nmS).join(a.length>2?', ':' and ');
 const goClock=()=>flow().at?`${cdOf(flow().at)}<small>to kick-off</small>`:'<b>v</b>';
 // what the clock is waiting for, in one or two sentences
-const goLine=()=>{const f=flow(),me=meId();if(!f.at)return '';const wait=(f.here||[]).filter(c=>c!==me),gone=f.gone||[],mine=(f.here||[]).includes(me),one=gone.length===1;
-  return (f.by&&f.by!==me&&(f.here||[]).length?nmS(f.by)+' wants to start. ':'')+(gone.length?`${namesOf(gone)} ${one?'is':'are'} away and ${one?'plays':'play'} with their last team. The computer looks after them until they are back. `:'')
-    +(mine?'If you are not ready when the clock runs out, your team plays as it is.':wait.length?`Waiting for ${namesOf(wait)}. The match starts when the clock runs out, ready or not.`:gone.length?'':'Everybody is ready.')};
-// Start, the same for everybody in the lobby: kick off now, or make the clock shorter while somebody here is not ready yet
-const goBtn=cls=>{const f=flow(),mine=(f.here||[]).includes(meId());return f.can?`<button type="button" class="pbtn pri ${cls}" id="r-start" ${ON.busy?'disabled':''}>Start now</button>`
-  :f.cut&&!mine?`<button type="button" class="pbtn ${cls}" id="r-start" ${ON.busy?'disabled':''}>Start in ${f.cut>=60?'1 min':f.cut+' s'}</button>`:''};
+const mayGo=()=>{const f=flow();return !f.waits||!!f.host_away||LBY().host===meId()};
+const goLine=()=>{const f=flow(),me=meId(),H=nmS(LBY().host);if(!f.at&&!f.waits)return '';const wait=(f.here||[]).filter(c=>c!==me),gone=f.gone||[],mine=(f.here||[]).includes(me),one=gone.length===1;
+  return (f.by&&f.by!==me&&(f.here||[]).length?nmS(f.by)+' wants to start. ':'')+(gone.length?`${namesOf(gone)} ${one?'is':'are'} away and ${one?'plays':'play'} with their last team. `:'')
+    +(f.waits?(f.host_away?`${H} is not here, so everybody can start this match. `:'')+(!mayGo()?`${H} is the host and starts this match.${wait.length?` Not ready yet: ${namesOf(wait)}.`:''}`:wait.length?`${namesOf(wait)} ${wait.length>1?'are':'is'} not ready yet. If you start now, the match begins in a minute.`:'Nobody else has to get ready. Start when you like.')
+    :mine?'If you are not ready when the clock runs out, your team plays as it is.':wait.length?`Waiting for ${namesOf(wait)}. The match starts when the clock runs out, ready or not.`:gone.length?'':'Everybody is ready.')};
+// Start: the first match is the host's, every game after it anybody's. One tap also says ready. It kicks off at once, or begins (shortens) the clock while somebody else here is not ready yet
+const goBtn=cls=>{const f=flow(),oth=(f.here||[]).some(c=>c!==meId());if(!f.here||!mayGo()||oth&&!f.cut)return '';
+  return `<button type="button" class="pbtn ${oth?'':'pri '}${cls}" id="r-start" ${ON.busy?'disabled':''}>${oth?`Start in ${f.cut>=60?'1 min':f.cut+' s'}`:LBY().round>1?'Start next game':'Start match'}</button>`};
 // who runs the lobby before the preparation, and what starting does right now
-const hostLine=()=>{const l=LBY(),f=flow(),me=meId(),H=nmS(l.host);
-  if(f.at)return `<b>${f.by===me?'You want':nmS(f.by)+' wants'} to start.</b> It begins in ${cdOf(f.at)}${l.host===me?'':`, unless ${H} says wait`}.`;
+const hostLine=()=>{const l=LBY(),f=flow(),me=meId(),H=nmS(l.host),own=l.host===me,who=`${own?'You are':H+' is'} the host${l.host0?` until ${nmS(l.host0)} is back`:''}`;
+  if(f.at)return `<b>${f.by===me?'You want':nmS(f.by)+' wants'} to start.</b> It begins in ${cdOf(f.at)}${own?'':`, unless ${H} says wait`}.`;
   if(f.host_away)return `${H} is not here right now, so everybody can start and choose the format.${f.host_to&&f.host_to!==l.host?` ${f.host_to===me?'You become':nmS(f.host_to)+' becomes'} the host in ${cdOf(f.host_at)}, until ${H} is back.`:''}`;
-  if(l.host0)return `${l.host===me?'You are':H+' is'} the host until ${nmS(l.host0)} is back.`;
-  return l.host===me?'':`${H} is the host and then has 15 seconds to say wait.`};
+  if(f.waits)return `${who} and start${own?'':'s'} the first match. After it, everybody here can start the next one.`;
+  return own?l.host0?who+'.':'':`${who}. If you start, ${H} has 15 seconds to say wait.`};
 const onlineAuto=j=>{const l=j.lobby,me=meId();if(!l||!me)return;const rk=l.id+'|'+l.round,now=Date.now();
   // kick-off: a club on a bye watches the live match
   if(['STARTING','IN_MATCH'].includes(l.status)&&!j.matches.some(m=>(m.home===me||m.away===me)&&m.status==='LIVE')){
@@ -2164,6 +2203,7 @@ const toast=(m,err)=>{ON.msg=m;ON.err=!!err;drawPlay()};
 // ---- the room: your own editor, changes sent to the server as you make them ----
 const sendPrep=async()=>{clearTimeout(ON.prepT);ON.prepT=null;const l=LBY();if(!l||!['PREPARING','READY_CHECK'].includes(l.status))return;
   const j=await lapi('prep',{data:JSON.parse(JSON.stringify(st)),...(SQ?{auc:1}:{})});if(j.ok)applyState(j);else if(!j.net){ON.msg=j.error;ON.err=true}drawPlay()};
+const sayReady=then=>{const er=readyErr();if(er){toast(er,1);return}clearTimeout(ON.prepT);ON.prepT=null;lact('ready',{data:JSON.parse(JSON.stringify(st)),...(SQ?{auc:1}:{})},()=>{ON.wasReady=false;if(then)then()})};
 const roomOn=()=>{const l=LBY(),f=myFx();return !!l&&['PREPARING','READY_CHECK'].includes(l.status)&&!!f&&f.st==='pending'&&location.hash==='#play'};
 {const cp0=window.cloudPush;window.cloudPush0=cp0;window.cloudPush=()=>{if(roomOn()&&cur===meId()){ON.cpLater=1;const me=mOf(meId());clearTimeout(ON.prepT);ON.prepT=setTimeout(sendPrep,me&&me.status==='READY'?0:500)}else if(!SQ)cp0()}}
 const okPrep=p=>p&&Array.isArray(p.xi)&&p.xi.length===11&&F[p.f]&&T[p.t];
@@ -2263,7 +2303,7 @@ const compHTML=()=>{const l=LBY(),T=[['m','Matches',resultsHTML()],['t','Table',
 const netHTML=m=>{const [c,t]=netOf(m||{seen:99});return `<span class="net ${c}"><i></i>${t}</span>`};
 const roundTxt=l=>FMT[l.format]+(roundsTotal()>1?`, round ${l.round} of ${roundsTotal()}`:'');
 // ---- the auction: the hall on top (cine/src/hall.js), the player, the price and the bids below. The server decides, this only shows and asks
-const AUV={tab:null,max:0,ver:-1,t:0,raf:0,said:'',done:0},SETN={GK:'Goalkeepers',TOP:'The stars',DEF:'Defenders',MID:'Midfielders',ATT:'Forwards',LAST:'Unsold players, last chance'};
+const AUV={tab:null,see:null,fo:null,mx:null,hold:0,sent:'',say:null,ver:-1,t:0,raf:0,said:'',done:0},SETN={GK:'Goalkeepers',DEF:'Defenders',MID:'Midfielders',ATT:'Forwards',LAST:'Unsold players, last chance'};
 const auD=()=>ON.s&&ON.s.auction,sqOf=c=>{const a=auD();return a&&a.sq&&a.sq[c]||null},aucTeam=c=>squadTeam(tOf(c),sqOf(c));
 // the squad editor works on the bought squad while this is set (it is never saved as the club's own team)
 const useSq=q=>{const k=q?JSON.stringify(q):null;if((SQ?JSON.stringify(SQ):null)===k)return false;SQ=q;return true};
@@ -2277,54 +2317,103 @@ const auLoop=()=>{cancelAnimationFrame(AUV.raf);const go=()=>{AUV.raf=0;const bo
 const auOpen=()=>{const box=$('au-hall');document.body.classList.add('aucmode');CINE.init();box.prepend($('cv3'));AUD.crowd(true);AUD.level(.18);auLoop()};
 const auClose=()=>{if(!document.body.classList.contains('aucmode'))return;document.body.classList.remove('aucmode');cancelAnimationFrame(AUV.raf);if(CINE.E&&CINE.E.closeHall)CINE.E.closeHall();const c=$('cv3');c.hidden=true;document.querySelector('.cvw').prepend(c);AUD.crowd(false);if(location.hash!=='#match'&&CINE.state!=='off')CINE.release();if(SND.S)SND.S.desk([])};
 // the clock on the screen runs on the server's time; going once, going twice in the last seconds
-const auClock=()=>{const d=auD(),b=$('au-bar'),s=$('au-sec');if(!d||!b)return;const run=d.ph==='bid'&&d.pau==null,left=Math.max(0,d.end-serverNow()),full=AUC.ms(d,d.w<0?12e3:1e4),n=Math.ceil(left/1000);b.style.transform=`scaleX(${run?Math.min(1,left/full):0})`;b.parentNode.classList.toggle('hot',run&&left<3600);const t=d.pau!=null?'Paused':run?String(n):'';if(s.textContent!==t)s.textContent=t;
+// the clock here stops 0.8 seconds before the hammer falls: that is how long a tap in the last moment may take to arrive
+const auClock=()=>{const d=auD(),b=$('au-bar'),s=$('au-sec');if(!d||!b)return;const run=d.ph==='bid'&&d.pau==null,left=Math.max(0,d.end-800-serverNow()),full=AUC.ms(d,d.w<0?12e3:1e4),n=Math.ceil(left/1000);b.style.transform=`scaleX(${run?Math.min(1,left/full):0})`;b.parentNode.classList.toggle('hot',run&&left<3600);const t=d.pau!=null?'Paused':run?String(n):'';if(s.textContent!==t)s.textContent=t;
   if(run&&d.w>=0){const k=left<1500*d.q?2:left<3300*d.q?1:0,g=[d.i,d.rd,d.p,k].join();if(k&&AUV.go!==g){AUV.go=g;const o=$('au-call');if(o)o.textContent=k>1?'Going twice':'Going once';auSay([k>1?'twice':'once'])}}};
 const auSay=(p,o)=>{if(SND.S&&AUD.on())SND.S.desk(p,o)};
 // what the auctioneer says when something changes; nothing on the first look
 const auVoice=(d,o)=>{if(!o||o.ver===d.ver)return;const club=k=>'n.'+shortClub(clubName(d.cl[k])).split(' ')[0],nm='n.'+(d.i>=0?AUC.man(d.lots[d.i])[0].replace(/ [A-Z]\.$/,''):'');
   if(d.ph!==o.ph||d.i!==o.i){if(d.ph==='set')auSay(['set.'+(d.rd>1?'LAST':d.lots[d.i][3])]);else if(d.ph==='bid')auSay([nm,'from','k'+AUC.first(d)]);else if(d.ph==='sold')auSay(['sold','to',club(d.w),'for','k'+d.p],{at:.35});else if(d.ph==='unsold')auSay(['unsold']);else if(d.ph==='done')auSay(['done'])}
   else if(d.ph==='bid'&&d.p!==o.p)auSay(d.p>=.3*d.tok&&d.p-o.p>=.05*d.tok&&d.p%3===0?['k'+d.p,'big']:['k'+d.p]);
-  if(d.ph==='bid'&&o.w>=0&&d.w!==o.w&&d.cl[o.w]===meId()&&d.i===o.i){snack(`${nmS(d.cl[d.w])} bids ${d.p}. You are outbid.`);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}
-  if(d.ph==='sold'&&o.ph!=='sold'&&d.cl[d.w]===meId())snack(`${AUC.man(d.lots[d.i])[0]} is yours for ${d.p}.`)};
+  if(d.ph==='bid'&&o.w>=0&&d.w!==o.w&&d.cl[o.w]===meId()&&d.i===o.i){AUV.say={i:d.i,t:`${nmS(d.cl[d.w])} bids ${d.p}. You are outbid.`,at:Date.now()};if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}};
 const auPos=(q,cls='')=>`<span class="p ${cls}">${q}</span>`;
+// which places of a squad are taken, always in sight above the bids: one box for every place, with the position of the player who fills it
+const KINDS={GK:'Keeper',DEF:'Defenders',MID:'Midfield',ATT:'Forwards'};
+const auSlots=(d,k,small)=>{const now=d.i>=0?AUC.role(d.lots[d.i]):null,H=AUC.have(d,k);
+  return `<div class="au-sl${small?' sm':''}"${small?' aria-hidden="true"':''}>${AUC.ROLES.map(r=>`<div class="${H[r]>=d.full[r]?'ok':r===now?'now':''}">${small?'':`<small>${KINDS[r]} <b>${H[r]}/${d.full[r]}</b></small>`}<p>${Array.from({length:d.full[r]},(_,i)=>`<i${i<H[r]?' class="f"':''}></i>`).join('')}</p></div>`).join('')}</div>`};
+// ---- a team to look at: the grass, shirts and plates of the line-up page. The lawn is painted once and all of them share it
+const sod=()=>{if(sod.on)return;sod.on=1;setTimeout(()=>{const c=document.createElement('canvas');drawTurf(c,390,488,2);document.documentElement.style.setProperty('--turf',`url(${c.toDataURL('image/webp',.86)})`)},0)};
+const showTok=(id,no,p,pos,e,at='')=>{if(!p)return `<li class="tok" style="${at}"><span class="shirt empty"><svg class="kit" viewBox="0 0 48 44" aria-hidden="true"><use href="#kit-o"/></svg></span><span class="ov"><i class="ps">${pos}</i></span></li>`;
+  const gk=p[2]==='GK',off=e<p[1];return `<li class="tok" style="${at}"><span class="shirt" style="--kt:${(gk?tintGk:tintOf)(id).on}">${kit(id,gk)}<b class="no">${no[p[7]||p[0]]||''}</b></span><span class="ov${off?' off':top90(e)}"><i class="ps">${pos}</i>${e}</span><span class="nm">${escA(p[0])}</span></li>`};
+// id: whose shirts, S: [{s: place, p: player, e: what he is worth there}], rest: the bench
+const teamSheet=(id,{f,S,rest,ovr,on,att,def,t})=>{sod();const no=shirtNos(t);return `<section class="ts" style="--c1:${escA(kitOf(id))};--ct:${tintOf(id).on}"><header><p><b>${ovr}</b>Rating</p><div><h3>${escA(clubName(id))}</h3><p>${on<11?`${on} of 11 places filled`:`Strongest 11, ${f}`}</p></div>${att?`<dl><div><dt>Attack</dt><dd>${Math.round(att)}</dd></div><div><dt>Defence</dt><dd>${Math.round(def)}</dd></div></dl>`:''}</header>
+  <ul class="pitch show">${S.map(({s,p,e})=>showTok(id,no,p,s.p,e,`left:${(pvX(s.x/100,s.y/100)*100).toFixed(2)}%;top:${(pvY(s.y/100)*100).toFixed(2)}%`)).join('')}</ul>${rest.length?`<div class="subs"><h3>Bench</h3><ul class="bench">${rest.map(p=>showTok(id,no,p,p[2],p[1])).join('')}</ul></div>`:''}</section>`};
 // the strongest eleven of what somebody has bought so far: the same rule that picks the line-up after the auction. Places nobody fills yet stay empty
 const auXI=(d,k)=>{const sq=AUC.got(d,k).map(x=>d.lots[x[0]].slice(0,2)),t=squadTeam(tOf(d.cl[k]),sq),n=t.players.length;if(!n||!sq.length)return null;const pl=t.players.slice();if(!pl.some(p=>p[2]==='GK'))pl.push(['',75,'GK',[1,1,1,1,1,1]]);if(n<11||pl.length>n)while(pl.length<11+n)pl.push(['',40,'CM',[1,1,1,1,1,1]]);
-  const q=bestSetup({...t,players:pl}),S=F[q.f].slots.map((s,i)=>{const p=pl[q.xi[i]];return p[0]&&(p[2]==='GK')===(s.p==='GK')?{s,p,e:Math.max(40,p[1]-dropP([p[2],...((t.alt||{})[p[0]]||'').split(' ').filter(Boolean)],s.p))}:{s}}),on=S.filter(x=>x.p);return {f:F[q.f].n,S,on:on.length,ovr:Math.round(on.reduce((a,x)=>a+x.e,0)/on.length),rest:t.players.filter(p=>!on.some(x=>x.p===p))}};
-const auPitch=(d,k)=>{const x=auXI(d,k);if(!x)return '<p class="none">Nobody yet. The first players bought appear here.</p>';
-  return `<p class="sub">${x.f}, ${x.on<11?`${x.on} of 11 places filled, `:''}average rating ${x.ovr}</p><div class="au-xi" style="--k:${escA(kitOf(d.cl[k]))};--kt:${tintOf(d.cl[k]).on}"><svg viewBox="0 0 68 86" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h66v84H1zM1 43h66M21 1v9h26V1M21 85v-9h26v9M26 43a8 8 0 0 0 16 0 8 8 0 0 0-16 0"/></svg><ul>${x.S.map(({s,p,e})=>`<li style="left:${(8+s.x*.84).toFixed(1)}%;top:${(s.p==='GK'?92:4+s.y*.87).toFixed(1)}%" class="${p?'':'no'}"><b class="${p?top90(e):''}">${p?e:'–'}</b><span>${p?escA(p[0]):'Empty'}</span><small>${s.p}</small></li>`).join('')}</ul></div>${x.rest.length?`<p class="sub">On the bench: ${x.rest.map(p=>`${escA(p[0])} ${p[1]}`).join(', ')}</p>`:''}`};
-const auSquad=(d,k)=>{const L=AUC.got(d,k).map(x=>({x,m:auMan(d,x[0])})),H=AUC.have(d,k);return `<p class="sub">${H.n} of ${d.n} players, ${d.t[k]} tokens left${H.n?`, average rating ${Math.round(L.reduce((s,q)=>s+q.m.ovr,0)/H.n)}`:''}</p>${AUC.ROLES.map(r=>{const q=L.filter(z=>AUC.role(z.m.l)===r).sort((a,b)=>b.m.ovr-a.m.ovr),need=Math.max(0,d.min[r]-q.length);return `<h4>${SETN[r]}${need?` <small>${need} more needed</small>`:''}</h4>${q.length?`<ul class="au-l">${q.map(z=>`<li>${auPos(z.m.pos)}<span class="n">${escA(z.m.full)}</span><b class="${top90(z.m.ovr)}">${z.m.ovr}</b><small>${z.x[3]?'given, ':''}${z.x[2]}</small></li>`).join('')}</ul>`:'<p class="none">Nobody yet</p>'}`}).join('')}`};
+  const q=bestSetup({...t,players:pl}),S=F[q.f].slots.map((s,i)=>{const p=pl[q.xi[i]];return p[0]&&(p[2]==='GK')===(s.p==='GK')?{s,p,e:Math.max(40,p[1]-dropP([p[2],...((t.alt||{})[p[0]]||'').split(' ').filter(Boolean)],s.p))}:{s}}),on=S.filter(x=>x.p);P=on.length>10?profileOf(t,{...q,e:2}):{};return {t,f:F[q.f].n,S,on:on.length,ovr:Math.round(on.reduce((a,x)=>a+x.e,0)/on.length),att:P.att,def:P.def,rest:t.players.filter(p=>!on.some(x=>x.p===p))}};
+// the same team lying on its side: low enough to stay in sight while the bidding goes on. Empty shirts are the places still to be filled
+const auBoard=(d,k)=>{const id=d.cl[k],x=auXI(d,k)||{S:F[1].slots.map(s=>({s})),rest:[],t:{players:[]}},no=shirtNos(x.t);return `<ul class="bd">${x.S.map(({s,p,e})=>showTok(id,no,p,s.p,e,`left:${(7+(91-s.y)*1.13).toFixed(1)}%;top:${(10+s.x*.74).toFixed(1)}%`)).join('')}</ul>${x.rest.length?`<p class="bd-b"><span>Bench</span>${x.rest.map(p=>`<b>${escA(p[0])} <i class="${top90(p[1])}">${p[1]}</i></b>`).join('')}</p>`:''}`};
+const auPitch=(d,k)=>{const x=auXI(d,k);return x?teamSheet(d.cl[k],x):'<p class="none">Nobody yet. The first players bought appear here.</p>'};
+// every club's team of an auction that is over: a tab for each, the strongest eleven, and all players with what they cost
+const auTeams=d=>{const k=d.cl[AUV.see]?AUV.see:Math.max(0,d.cl.indexOf(meId()));return `<div class="lgv" role="tablist">${d.cl.map((c,i)=>`<button type="button" role="tab" data-ausee="${i}" aria-selected="${i===k}">${c===meId()?'You':nmS(c)}</button>`).join('')}</div>${auPitch(d,k)}<details class="fold"><summary><b>All players and prices</b></summary>${auSquad(d,k)}</details>`};
+// ---- the auctions of this club, also when their lobbies are long closed: the list under Play, one of them in the window of a finished match
+const AUH={list:null,me:null,at:0,busy:0,id:null};
+// how it ended for a club: its place in the league, how far it came in the cup, or the result
+const auEnd=(x,me)=>{const F0=x.fixtures.filter(f=>f.b&&f.st==='done'),mine=F0.filter(f=>f.a===me||f.b===me);if(!mine.length)return 'No match played';const last=mine[mine.length-1];
+  if(x.format==='league'){const P={};for(const f of F0)for(const [c,g,h] of [[f.a,f.ga,f.gb],[f.b,f.gb,f.ga]]){const t=P[c]=P[c]||{c,p:0,d:0,g:0};t.p+=g>h?3:g===h?1:0;t.d+=g-h;t.g+=g}const T=Object.values(P).sort((a,b)=>b.p-a.p||b.d-a.d||b.g-a.g),i=T.findIndex(t=>t.c===me);return `${x.over?'':'So far '}${i+1}${['st','nd','rd'][i]||'th'} of ${T.length}, ${P[me].p} point${P[me].p===1?'':'s'}`}
+  if(x.format==='knockout')return last.w!==me?`Out in round ${last.r}`:x.over?'Cup winners':'Still in the cup';const [g,h]=last.a===me?[last.ga,last.gb]:[last.gb,last.ga];return `${g>h?'Won':g<h?'Lost':'Drew'} ${g}–${h}`};
+const auhShow=()=>{const x=(AUH.list||[]).find(q=>q.id===AUH.id);if(!x)return;const me=meId(),b=$('after-b');b.innerHTML=`<h2 class="pt">Your auction team</h2><p class="lead">${auEnd(x,me)}. ${favDay(x.at)}, with ${namesOf(x.d.cl.filter(c=>c!==me))}.</p>${auTeams(x.d)}`};
+const auhOpen=id=>{AUH.id=id;AUV.see=null;auhShow();const d=$('after');if(!d.open)d.showModal();d.scrollTop=0};
+const drawAuh=()=>{const el=$('pl-auh'),me=meId();if(!el||!me)return;const L=AUH.me===me&&AUH.list,li=x=>{const q=x.q=x.q||auXI(x.d,x.d.cl.indexOf(me));return `<li><button type="button" data-auh="${escA(x.id)}"><b class="rt${top90(q?q.ovr:0)}">${q?q.ovr:'–'}</b><span>${auEnd(x,me)}<small>${q?q.f+', ':''}${favDay(x.at)}, with ${namesOf(x.d.cl.filter(c=>c!==me))}</small></span>${ic('right')}</button></li>`};put(el,!L||!L.length?'':`<details class="fold"${el.querySelector(':scope>details:not([open])')?'':' open'}><summary><b>Your auction teams</b><small>${L.length}</small></summary><ul class="fav-l">${L.slice(0,3).map(li).join('')}</ul>${L.length>3?`<details class="fold in"${el.querySelector('.in[open]')?' open':''}><summary><b>Older ones</b></summary><ul class="fav-l">${L.slice(3).map(li).join('')}</ul></details>`:''}</details>`);
+  if((AUH.me!==me||Date.now()-AUH.at>6e4)&&!AUH.busy){AUH.busy=1;lapi('auctions').then(j=>{if(j.ok&&me===meId()){AUH.list=j.list||[];AUH.me=me;AUH.at=Date.now()}}).finally(()=>{AUH.busy=0;if(AUH.me===me)drawAuh()})}};
+const auSquad=(d,k)=>{const L=AUC.got(d,k).map(x=>({x,m:auMan(d,x[0])})),H=AUC.have(d,k);return `<p class="sub">${H.n} of ${d.n} players, ${d.t[k]} tokens left${H.n?`, average rating ${Math.round(L.reduce((s,q)=>s+q.m.ovr,0)/H.n)}`:''}</p>${AUC.ROLES.map(r=>{const q=L.filter(z=>AUC.role(z.m.l)===r).sort((a,b)=>b.m.ovr-a.m.ovr),all=(d.full||{})[r];return `<h4>${SETN[r]}${all?` <small class="${q.length<all?'':'ok'}">${q.length} of ${all}</small>`:''}</h4>${q.length?`<ul class="au-l">${q.map(z=>`<li>${auPos(z.m.pos)}<span class="n">${escA(z.m.full)}</span><b class="${top90(z.m.ovr)}">${z.m.ovr}</b><small>${z.x[3]?'given, ':''}${z.x[2]}</small></li>`).join('')}</ul>`:'<p class="none">Nobody yet</p>'}`}).join('')}`};
 function drawAuction(box,conn){
   const l=LBY(),d=auD(),me=d.cl.indexOf(meId()),host=l.host===meId(),fresh=!box.firstChild;
-  if(fresh)box.innerHTML=`<div class="au"><div class="au-hall" id="au-hall"><div class="au-top" id="au-top"></div><div class="au-low" id="au-low"></div></div><div id="pl-conn"></div><div class="au-clk"><i id="au-bar"></i></div><div class="au-pr"><div id="au-pr"></div><div class="au-t"><b id="au-sec" role="timer" aria-live="off"></b><small id="au-call"></small></div></div><div id="au-card"></div><div class="au-riv" id="au-riv"></div><div id="pl-msg"></div><section id="au-sq"></section><section id="au-nx"></section><div class="prow" id="au-end"></div></div><div class="au-bid" id="au-bid"></div>`;
-  if(fresh)auOpen();if(AUV.tab==null||!d.cl[AUV.tab])AUV.tab=me>=0?me:0;
+  if(fresh)box.innerHTML=`<div class="au"><div class="au-hall" id="au-hall"><div class="au-top" id="au-top"></div><ul class="au-stx" id="au-stx"></ul><div class="au-low" id="au-low"></div></div><div id="pl-conn"></div><div class="au-clk"><i id="au-bar"></i></div><div class="au-pr"><div id="au-pr"></div><div class="au-t"><b id="au-sec" role="timer" aria-live="off"></b><small id="au-call"></small></div></div><div id="pl-msg"></div><section id="au-sq"></section><details class="fold" id="au-oth"><summary id="au-ots"></summary><div class="au-riv" id="au-riv"></div><div id="au-osq"></div></details><section id="au-nx"></section><div class="prow" id="au-end"></div></div><div class="au-bid" id="au-bid"><div id="au-b1"></div><div id="au-b2"></div><div id="au-b3"></div></div>`;
+  if(fresh){auOpen();scrollTo(0,0);AUV.tab=null;$('au-oth').open=me<0}
   const o=AUV.last;if(!o||o.ver!==d.ver){auVoice(d,o&&o.seed===d.seed?o:null);AUV.last=d;const c=$('au-call');if(c&&(d.ph!=='bid'||!o||o.p!==d.p||o.i!==d.i))c.textContent=''}
-  put($('pl-conn'),conn);const m=d.i>=0?auMan(d,d.i):null,set=d.i>=0?SETN[d.rd>1?'LAST':d.lots[d.i][3]]:'',num=d.r.filter(x=>x[1]>=0).length;
-  put($('au-top'),d.ph==='done'?'<b>The squads are complete</b>':d.ph==='hello'?'<b>Player auction</b>':`<b>${set}</b><span>${num} sold, ${d.ord.length-d.j-1} to come</span>`);
+  put($('pl-conn'),conn);const m=d.i>=0?auMan(d,d.i):null,kind=d.i>=0?AUC.role(d.lots[d.i]):null,set=kind?SETN[d.rd>1?'LAST':kind]:'',all=kind?d.cl.length*d.full[kind]:0,see=m&&d.ph!=='set'&&d.ph!=='done';
+  put($('au-top'),d.ph==='done'?'<b>The squads are complete</b>':d.ph==='hello'?'<b>Player auction</b>':`<b>${set}</b><span>${all-AUC.short(d,kind)} of ${all} bought</span>`);
   const W=d.w>=0?d.cl[d.w]:null;
-  put($('au-low'),!m||d.ph==='set'||d.ph==='done'?'':d.ph==='sold'?`<div class="au-sold" style="--k:${escA(kitOf(W))};--kt:${tintOf(W).on}"><b>Sold</b><span>${escA(m.n)} to ${nmS(W)}</span><em>${d.p}</em></div>`:`<div class="au-name"><b class="${top90(m.ovr)}">${m.ovr}</b><span>${escA(m.full)}<small>${FULL[m.pos]||m.pos}, ${escA(m.club)}</small></span></div>`);
-  const best=me>=0&&m?AUC.got(d,me).map(x=>auMan(d,x[0])).filter(q=>AUC.role(q.l)===AUC.role(m.l)&&q.p!==m.p).sort((a,b)=>b.ovr-a.ovr)[0]:null;
-  put($('au-pr'),d.ph==='done'?`<b>Line-ups open in ${cdOf(d.end)}</b>`:d.ph==='hello'?`<b>The auction starts in ${cdOf(d.end)}</b><small>${d.tok} tokens each, ${d.n} players for every squad</small>`:d.ph==='set'?`<b>Next: ${set}</b>`:!m?'':W?`<span class="au-w">${smb(W)}<span><small>${d.ph==='sold'?'Sold to':'Highest bid'}</small><b>${W===meId()?'You':nmS(W)}</b></span></span><strong>${d.p}</strong>`:d.ph==='unsold'?`<b>${d.rd>1?'No bids':'No bids. Back again at the end'}</b>`:`<span><small>Nobody has bid yet</small><b>From ${AUC.first(d)}</b></span>`);
-  put($('au-card'),!m||d.ph==='set'?'':`<div class="au-card"><div class="au-f">${auPos(m.pos)}${m.alt.map(a=>auPos(a,'alt')).join('')}<span>${m.p[4]} foot</span><span>Weak foot ${m.p[5]}</span><span>Skills ${m.p[6]}</span></div><div class="au-st">${m.p[3].map((v,i)=>`<div class="${cls(v)}"><span>${m.lab[i]}</span><b class="${top90(v)}">${v}</b><i><s style="transform:scaleX(${v/99})"></s></i></div>`).join('')}</div>${best?`<p class="sub">Your best ${SETN[AUC.role(m.l)].toLowerCase().replace(/s$/,'')} now: ${escA(best.n)}, ${best.ovr}</p>`:''}</div>`);
-  put($('au-riv'),d.cl.map((c,k)=>{const H=AUC.have(d,k),mm=mOf(c),aw=d.aw.includes(k);return `<button type="button" data-ausq="${k}" class="${k===d.w&&d.ph==='bid'?'lead':''}${d.out.includes(k)&&d.ph==='bid'?' out':''}" aria-pressed="${AUV.tab===k}" style="--k:${escA(kitOf(c))}">${smb(c)}<span>${c===meId()?'You':nmS(c)}<small>${aw?(mm&&mm.ai?'Computer':'Away, computer bids'):d.out.includes(k)&&d.ph==='bid'?'Out':`${H.n}/${d.n}${H.GK?'':', no keeper'}`}</small></span><b>${d.t[k]}</b></button>`}).join(''));
-  put($('au-sq'),`<h2>${d.cl[AUV.tab]===meId()?'Your squad':escA(clubName(d.cl[AUV.tab]))}</h2><div class="lgv" role="tablist"><button type="button" role="tab" data-auv="" aria-selected="${!AUV.xi}">All players</button><button type="button" role="tab" data-auv="1" aria-selected="${!!AUV.xi}">Strongest 11</button></div>${AUV.xi?auPitch(d,AUV.tab):auSquad(d,AUV.tab)}`);
-  const nx=d.ph==='done'?[]:d.ord.slice(d.j+1),last=d.r.filter(x=>x[1]>=0).slice(-6).reverse(),row=(x,e)=>{const q=auMan(d,x);return `<li>${auPos(q.pos)}<span class="n">${escA(q.full)}</span><b class="${top90(q.ovr)}">${q.ovr}</b>${e}</li>`};
-  put($('au-nx'),`${nx.length?`<h2>Up next</h2><ul class="au-l">${nx.slice(0,6).map(x=>row(x,'<small></small>')).join('')}</ul>${nx.length>6?`<details class="fold"><summary><b>All ${nx.length} to come</b></summary><ul class="au-l">${nx.slice(6).map(x=>row(x,'<small></small>')).join('')}</ul></details>`:''}`:''}${last.length?`<h2>Last sold</h2><ul class="au-l">${last.map(x=>row(x[0],`<small>${nmS(d.cl[x[1]])} ${x[2]}</small>`)).join('')}</ul>`:''}<p class="sub">Tokens are play money. They have no real value and end with this auction.</p>`);
-  put($('au-end'),`${host&&d.ph!=='done'?`<button type="button" class="pbtn sm" data-au="${d.pau!=null?'resume':'pause'}">${d.pau!=null?'Go on':'Pause'}</button>`:''}<button type="button" class="pbtn sm ghost" id="pl-leave">Leave</button>`);
+  put($('au-stx'),!see?'':m.p[3].map((v,i)=>`<li class="${cls(v)}"><span>${m.lab[i]}</span><b class="${top90(v)}">${v}</b></li>`).join(''));
+  put($('au-low'),!see?'':d.ph==='sold'?`<div class="au-sold" style="--k:${escA(kitOf(W))};--kt:${tintOf(W).on}"><b>Sold</b><span>${escA(m.n)} to ${W===meId()?'you':nmS(W)}</span><em>${d.p}</em></div>`:`<div class="au-name"><b class="${top90(m.ovr)}">${m.ovr}</b><span>${escA(m.full)}<small>${auPos(m.pos)}${m.alt.map(a=>auPos(a,'alt')).join('')}<em>${escA(m.club)}</em></small><small><em>${m.p[4]} foot, weak foot ${m.p[5]}, skills ${m.p[6]}</em></small></span></div>`);
+  put($('au-pr'),d.ph==='done'?`<b>Line-ups open in ${cdOf(d.end)}</b>`:d.ph==='hello'?`<b>The auction starts in ${cdOf(d.end)}</b><small>${d.tok} tokens each. Every squad gets 1 goalkeeper, ${d.full.DEF} defenders, ${d.full.MID} midfielders and ${d.full.ATT} forwards</small>`:d.ph==='set'?`<b>Next: ${set}</b>`:!m?'':W?`<span class="au-w">${smb(W)}<span><small>${d.ph==='sold'?'Sold to':'Highest bid'}</small><b>${W===meId()?'You':nmS(W)}</b></span></span><strong>${d.p}</strong>`:d.ph==='unsold'?`<b>${d.rd>1?'No bids':'No bids. Comes back once if somebody is still short'}</b>`:`<span><small>Nobody has bid yet</small><b>Starts at ${AUC.first(d)}</b></span>`);
+  const team=(k,t)=>{const n=AUC.have(d,k).n;return `<div class="au-th"><h2>${t}</h2><p><b>${n}</b> of ${d.n} players</p></div>${auSlots(d,k)}${auBoard(d,k)}${n?`<details class="fold" data-fo="${k}"${AUV.fo===k?' open':''}><summary><b>Players and prices</b></summary>${auSquad(d,k)}</details>`:''}`};
+  put($('au-sq'),me<0?'':team(me,'Your team'));
+  put($('au-ots'),`<b>${me<0?'Managers':'Other managers'}</b><small>${d.cl.map((c,k)=>k===me?'':`${nmS(c)} ${d.t[k]}`).filter(Boolean).join(', ')}</small>`);
+  put($('au-riv'),d.cl.map((c,k)=>{if(k===me)return '';const H=AUC.have(d,k),mm=mOf(c);return `<button type="button" data-ausq="${k}" class="${k===d.w&&d.ph==='bid'?'lead':''}${d.out.includes(k)&&d.ph==='bid'?' out':''}" aria-pressed="${AUV.tab===k}" style="--k:${escA(kitOf(c))}">${smb(c)}<span>${nmS(c)}<small>${!mm||!mm.active?'Left':d.off.includes(k)?'Away':d.out.includes(k)&&d.ph==='bid'?'Out for this player':kind&&H[kind]>=d.full[kind]?KINDS[kind]+' done':mm.ai?'Computer':`${H.n} of ${d.n} players`}</small></span><b>${d.t[k]}</b>${auSlots(d,k,1)}</button>`}).join(''));
+  put($('au-osq'),AUV.tab==null||AUV.tab===me?'':team(AUV.tab,escA(clubName(d.cl[AUV.tab]))));
+  const last=d.r.filter(x=>x[1]>=0).slice(-6).reverse();
+  put($('au-nx'),`${last.length?`<h2>Last sold</h2><ul class="au-l">${last.map(x=>{const q=auMan(d,x[0]);return `<li>${auPos(q.pos)}<span class="n">${escA(q.full)}</span><b class="${top90(q.ovr)}">${q.ovr}</b><small>${nmS(d.cl[x[1]])} ${x[2]}</small></li>`}).join('')}</ul>`:''}<p class="sub">Tokens are play money. They have no real value and end with this auction.</p>`);
+  put($('au-end'),`${host&&d.ph!=='done'?`<button type="button" class="pbtn sm" data-au="${d.pau!=null?'resume':'pause'}">${d.pau!=null?'Go on':'Pause'}</button>`:''}${voteBtn()}<button type="button" class="pbtn sm ghost" id="pl-leave">Leave</button>`);
   auBid(d,me);put($('pl-msg'),msgHTML(1))}
-// the bids: whole amounts, so a slow phone never pays more than what the thumb pressed
-function auBid(d,me){const b=$('au-bid'),x=d.i>=0?AUC.next(d):0;b.hidden=me<0||d.i<0;if(b.hidden)return;const why=d.ph==='bid'?AUC.why(d,me,x):'-',s=AUC.step(d.w<0?x:d.p,d.tok),cap=AUC.cap(d,me),A=[x,x+2*s,x+5*s].filter((a,i)=>!i||a<=cap),dis=ON.busy?' disabled':'';
-  if(document.activeElement&&document.activeElement.id==='au-max'&&why==='')return;
-  put(b,d.ph!=='bid'?`<p class="au-why">${d.ph==='sold'?'Next player in a moment':d.ph==='unsold'?'Nobody wanted this one':'Get ready to bid'}</p>`:why&&d.w!==me?`<p class="au-why">${escA(why)}</p>`:d.w===me?`<p class="au-why ok">${ic('ok')}You have the highest bid: ${d.p}</p>${auMax(d,x,cap,dis)}`
-    :`<div class="au-b">${A.map((a,i)=>`<button type="button" class="pbtn ${i?'':'pri'}" data-bid="${a}"${dis}>${i?'':'<small>Bid</small>'}${a}</button>`).join('')}<button type="button" class="pbtn ghost" data-au="pass"${dis}>I’m out</button></div>${auMax(d,x,cap,dis)}`)}
-const auMax=(d,x,cap,dis)=>d.mine?`<p class="au-why sm">Your secret maximum: ${d.mine}. It bids for you, one step at a time.</p>`:cap>=x?`<form class="au-m" id="au-m"><label for="au-max">Secret maximum</label><input id="au-max" class="inp" type="number" inputmode="numeric" min="${x}" max="${cap}" placeholder="${x}–${cap}"><button class="pbtn sm"${dis}>Set</button></form>`:'';
+document.addEventListener('toggle',e=>{const f=e.target.dataset&&e.target.dataset.fo;if(f!=null)AUV.fo=e.target.open?+f:AUV.fo===+f?null:AUV.fo},true);
+// a tap in the bar goes out at once, also while an earlier one is still on its way, for the player the button was drawn for. The bar says what became of it.
+// Without an answer it is sent once more
+const auSend=async(op,i,a)=>{const key=[op,i,a].join();if(AUV.sent===key)return;AUV.sent=key;AUV.say=null;drawPlay();
+  const go=async()=>{const t0=Date.now(),j=await lapi('auction',{op,a,i});if(j.now)syncClock(j.now,t0,Date.now());return j};let j=await go();if(j.net)j=await go();
+  if(AUV.sent===key)AUV.sent='';if(j.relogin)return relogin(j.error);if(j.lobby)applyState(j);
+  const d=auD();AUV.say=!j.ok?{i,t:j.error,at:Date.now()}:op==='bid'&&d&&d.i===i&&d.p>a&&d.cl[d.w]===meId()?{i,t:`Somebody else took ${a}, so your tap counted as the next bid.`,ok:1,at:Date.now()}:null;drawPlay();ponPoll()};
+// while a finger is on the bar nothing in it is redrawn, or the tap would be lost
+for(const t of ['pointerdown','pointerup','pointercancel'])document.addEventListener(t,e=>{if(t==='pointerdown'){if(e.target.closest('#au-bid'))AUV.hold=Date.now()}else if(AUV.hold)setTimeout(()=>{AUV.hold=0;if(auD())drawPlay()},120)},true);
+// what is left of the credit: the price now, what can still be added to it, and a protected token for every place that stays empty after this player
+const auCred=(d,me)=>{const t=d.t[me],cap=Math.max(0,AUC.cap(d,me)),p=d.w<0?0:d.p,e=t-cap,add=Math.max(0,cap-p);return `<div class="au-cr"><div><small>Your credit</small><b>${t}</b></div><div class="ad${add?'':' no'}"><small>You can add</small><b>${add}</b></div><div class="au-pt"><small>Protected</small><b>${e}</b></div><p aria-hidden="true"><s style="flex:${Math.min(p,cap)}"></s><s class="a" style="flex:${add}"></s><s class="k" style="flex:${e}"></s></p></div>`};
+function auBid(d,me){const b=$('au-bid'),x=d.i>=0?AUC.next(d):0;b.hidden=me<0||d.i<0;if(b.hidden||Date.now()-AUV.hold<1500)return;
+  const why=d.ph==='bid'?AUC.why(d,me,x):'-',cap=AUC.cap(d,me),kd=AUC.role(d.lots[d.i]),full=AUC.have(d,me)[kd]>=d.full[kd],nk=AUC.ROLES[AUC.ROLES.indexOf(kd)+1],lead=d.w===me,open=d.ph==='bid'&&(!why||lead),say=AUV.say&&AUV.say.i===d.i&&Date.now()-AUV.say.at<5000&&(!AUV.say.ok||lead)?AUV.say:null;
+  const add=AUC.adds(d.w<0?x:d.p,d.tok),A=d.w<0?[[x,0],[x+add[1],0],[x+add[2],0]]:add.map(v=>[d.p+v,v]),e=d.n-AUC.have(d,me).n-1;
+  put($('au-b1'),auCred(d,me));
+  // one line that is always there, so the buttons under it never move: what just happened, and the way to a secret maximum. The box for it stays
+  // as it is while somebody types in it, but only for this player
+  const f=$('au-max'),may=open&&!d.mine&&cap>=x;
+  if(!(f&&may&&+f.form.dataset.i===d.i&&(f.value||document.activeElement===f)))put($('au-b2'),may&&AUV.mx===d.i?`<form class="au-m" id="au-m" data-i="${d.i}"><label for="au-max">Secret maximum</label><input id="au-max" class="inp" type="number" inputmode="numeric" min="${x}" max="${cap}" placeholder="${x}–${cap}"><button class="pbtn sm">Set</button></form>`
+    :`<div class="au-ln"><p class="${say?say.ok?'ok':'bad':''}" role="status">${say?escA(say.t):open&&d.mine?`Secret maximum ${d.mine}: it bids for you`:''}</p>${may?`<button type="button" data-aumx="${d.i}">Secret maximum</button>`:''}</div>`);
+  put($('au-b3'),full&&d.ph!=='sold'?`<p class="au-why ok">${ic('ok')}${AUC.lock(kd)}. ${nk?SETN[nk]+' come next.':'Your squad is complete.'}</p>`:d.ph!=='bid'?`<p class="au-why${d.ph==='sold'&&lead?' ok':''}">${d.ph==='sold'?lead?`${ic('ok')}${escA(AUC.man(d.lots[d.i])[0])} is yours`:'Next player in a moment':d.ph==='unsold'?'Nobody wanted this one':'Get ready to bid'}</p>`:lead?`<p class="au-why ok">${ic('ok')}You have the highest bid: ${d.p}</p>`:d.out.includes(me)?`<div class="au-b two"><p class="au-why">You are out for this player</p><button type="button" class="pbtn" data-au="back" data-i="${d.i}">Back in</button></div>`:why?`<p class="au-why">${x>cap&&d.pau==null?`${e} ${e===1?'token is':'tokens are'} protected, so your last ${e===1?'place gets':e+' places get'} a player too`:escA(why)}</p>`
+    :`<div class="au-b">${A.map(([a,v],i)=>{const on=AUV.sent===['bid',d.i,a].join();return `<button type="button" class="pbtn ${i?'':'pri'}" data-bid="${a}" data-i="${d.i}"${on?' aria-busy="true"':''}${a>cap?' disabled':''}><small>${i?v?'+'+v:'Bid':on?'Bidding':'Bid'}</small>${a}</button>`}).join('')}<button type="button" class="pbtn no" data-au="pass" data-i="${d.i}">I’m out</button></div>`)}
+// ---- voting somebody out: the window to start a vote, and the plate at the top of every page while one runs. The server counts (lobby_vote)
+const voteOn=()=>activeM().filter(m=>!m.ai&&m.club!==meId()),seenT=m=>m.seen<=30?'Here':`Away for ${m.seen<90?Math.round(m.seen)+' seconds':Math.round(m.seen/60)+' minutes'}`;
+const voteBtn=()=>{const me=mOf(meId()),M=voteOn();return isActiveLobby()&&me&&me.active&&!me.watch&&(M.length>1||M.some(m=>m.seen>30))?'<button type="button" class="pbtn sm ghost" id="pl-kick">Vote someone out</button>':''};
+const voteAsk=()=>{$('votes-l').innerHTML=voteOn().map(m=>`<li>${smb(m.club)}<span>${escA(clubName(m.club))}<small>${seenT(m)}</small></span><button type="button" class="pbtn sm no" data-kick="${escA(m.club)}">Vote out</button></li>`).join('');$('votes').showModal()};
+const drawVote=()=>{const v=ON.s&&isActiveLobby()&&ON.s.vote,el=$('vote');if(!el)return;el.hidden=!v;if(!v){put(el,'');return}const me=meId(),mine=v.yes.includes(me)?1:v.no.includes(me)?0:-1,m=mOf(v.club),n=v.yes.length;
+  put(el,`<div class="vt-h">${smb(v.club)}<p><b>${v.club===me?'The others vote about you':`Vote ${nmS(v.club)} out?`}</b><small>${v.club===me?`${nmS(v.by)} asked for it`:`${v.by===me?'You':nmS(v.by)} asked. ${m&&m.seen>30?nmS(v.club)+' is away':nmS(v.club)+' is here'}`}</small></p>${cdOf(v.till)}</div>
+  <div class="vt-n"><p aria-hidden="true">${Array.from({length:v.need},(_,i)=>`<i${i<n?' class="f"':''}></i>`).join('')}</p><span>${n} of ${v.need} votes needed</span></div>${v.may?`<div class="vt-b"><button type="button" class="pbtn no" data-vy="1" aria-pressed="${mine===1}">${mine===1?ic('ok'):''}Vote out</button><button type="button" class="pbtn" data-vy="0" aria-pressed="${mine===0}">${mine===0?ic('ok'):''}Keep</button></div>`:''}`)};
 // after the matches: who was worth the tokens (match ratings of this competition)
 const aucReport=()=>{const d=auD(),S=HIST.st,l=LBY();if(!d||!d.sq)return '';const B=d.r.filter(x=>x[1]>=0).map(x=>({m:auMan(d,x[0]),c:d.cl[x[1]],p:x[2],q:S&&HIST.key.split(':')[0]===l.id?S.P.find(z=>z.n===auMan(d,x[0]).n&&z.t===d.cl[x[1]]):null})),P=B.slice().sort((a,b)=>b.p-a.p),R=B.filter(b=>b.q&&b.q.ok),mid=P[P.length>>1].p,good=R.filter(b=>b.p<=mid).sort((a,b)=>b.q.avg-a.q.avg||a.p-b.p)[0],bad=R.filter(b=>P.slice(0,Math.max(5,d.cl.length*2)).includes(b)).sort((a,b)=>a.q.avg-b.q.avg)[0],li=(t,b)=>b?`<li><span class="n"><small>${t}</small>${escA(b.m.full)}<small>${nmS(b.c)}${b.q&&b.q.rn?`, average rating ${b.q.avg.toFixed(2)}`:''}</small></span><b>${b.p}</b></li>`:'';
-  return `<ul class="au-l rep">${li('Dearest player',P[0])}${li('Best buy',good)}${li('Worst buy',bad)}</ul>${d.cl.map((c,k)=>`<details class="fold"><summary><b>${escA(clubName(c))}</b></summary><h4>Strongest 11</h4>${auPitch(d,k)}${auSquad(d,k)}</details>`).join('')}`};
+  return `<ul class="au-l rep">${li('Dearest player',P[0])}${li('Best buy',good)}${li('Worst buy',bad)}</ul>${auTeams(d)}`};
 // ---- after a match: its big moments to watch again and to send as a clip, the best player, everybody's rating. All of it is worked out
 // again from the stored match, so every phone shows the same
 const AM={raw:null,key:'',by:new Map(),m:new Map(),sd:0};
 // the moments worth a second look, with the cutscenes they had: its [[place in the match, cutscene]], a and b the score before and after
-const momentsOf=r=>{const by={},g=[0,0],M=[];cutPlan(r,{msMin:2000,htMs:0}).forEach((p,k)=>p.items.forEach((it,i)=>{if(it.ei!=null&&!['foul','sub','knock','stretcher','drama'].includes(it.type))(by[it.ei]=by[it.ei]||[]).push([k+':'+i,it])}));
+const momentsOf=r=>{const by={},g=[0,0],M=[];cutPlan(r,{msMin:2000,htMs:0,all:1}).forEach((p,k)=>p.items.forEach((it,i)=>{if(it.ei!=null&&!['foul','sub','knock','stretcher','drama'].includes(it.type))(by[it.ei]=by[it.ei]||[]).push([k+':'+i,it])}));
   r.ev.forEach((e,ei)=>{const a=g.slice();if(e.g)g[e.side]++;if(by[ei]&&(e.g||e.k==='red'||e.two||e.k==='pen'||e.k==='post'||e.ct==='bike'))M.push({e,its:by[ei],a,b:g.slice()})});return M};
 const amOf=(id,PA,PB,r,fmt,mt)=>{const o={id,PA,PB,r,fmt,mt,M:momentsOf(r),...ratePlayers([PA,PB],r)};AM.m.set(id,o);return o};
 const amLoad=async f=>{const l=LBY(),id=[l.id,f.r,f.a,f.b].join('|');if(AM.by.has(id))return AM.by.get(id);const k=l.id+':'+doneLeague(l).length;
@@ -2363,7 +2452,7 @@ const favOpen=id=>{const x=favList().find(q=>q.id===id);if(!x)return;const d=$('
   setTimeout(()=>{const o=favGame(x),el=$('after-m');if(!el)return;if(o)amShow(el,o);else el.innerHTML=`${favBtn({id:x.id,mt:1})}<p class="none">The game has changed since this match, so its scenes cannot be played again. These were the goals:</p><ol class="am-l">${x.g.map(([m,,n])=>`<li><p><b>${m}'</b> ${escA(n)}</p></li>`).join('')}</ol>`},30)};
 const favWhat=x=>(x.auc?'Auction, ':'')+(x.fmt==='league'?'league match':x.fmt==='knockout'?'knockout match':'single match');
 const drawFav=()=>{const el=$('pl-fav');if(!el)return;const L=favList();put(el,!favOn()?'':`<details class="fold favs"${el.querySelector('details[open]')?' open':''}><summary><b>Saved matches</b><small>${FAV.acct===CLOUD.acct&&FAV.d?L.length||'None yet':''}</small></summary>${L.length?`<ul class="fav-l">${L.map(x=>`<li><button type="button" data-favopen="${escA(x.id)}">${smb(x.a)}<b>${x.ga} – ${x.gb}</b>${smb(x.b)}<span>${escA(shortClub(clubName(x.a)))} v ${escA(shortClub(clubName(x.b)))}<small>${favWhat(x)}, ${favDay(x.at)}</small></span>${ic('play')}</button></li>`).join('')}</ul>`:'<p class="none">Open a finished match and tap “Save this match”. It stays here even after the lobby is closed.</p>'}</details>`);if(favOn()&&FAV.acct!==CLOUD.acct&&!FAV.busy){FAV.busy=1;favPull().finally(()=>{FAV.busy=0;if(FAV.acct===CLOUD.acct)drawFav()})}};
-const amClose=()=>{const d=$('after');if(d.open)d.close()};
+const amClose=()=>{const d=$('after');AUH.id=null;if(d.open)d.close()};
 // the player: the same cutscenes with the same people, upright on the whole screen. A clip is the same picture, recorded while it plays
 const HL={on:0,all:0,o:null,i:0,k:0,el:0,last:0,st:'',L:null,Q:[],raf:0,rec:null,file:null,caps:null,cx:null,W:0};
 HL.start=(id,i,all)=>{const o=AM.m.get(id);if(!o||live)return;AUD.unlock();HL.on=1;HL.o=o;HL.all=all;HL.wet=0;HL.file=null;const d=$('hlv');if(!d.open)d.showModal();applyKits(o.PA.t,o.PB.t);
@@ -2406,6 +2495,11 @@ HL.draw=()=>{const M=HL.o.M,m=M[HL.i],n=M.length,rec=HL.st==='rec',file=HL.st===
     :`<button type="button" class="pbtn" data-hv="prev" aria-label="Moment before" ${HL.i?'':'disabled'}>${ic('left')}</button><button type="button" class="pbtn" data-hv="again" aria-label="Watch again">${ic('again')}</button><button type="button" class="pbtn" data-hv="next" aria-label="Next moment" ${HL.i<n-1?'':'disabled'}>${ic('right')}</button>${HL.can()?`<button type="button" class="pbtn pri big" data-hv="rec">Make a clip</button>`:''}`)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.after){const [r,a,c]=d.after.split('|'),l=LBY(),f=l&&l.fixtures.find(x=>x.r===+r&&x.a===a&&x.b===c);if(f)amOpen(f)}
+  else if(d.kick){$('votes').close();lact('vote',{target:d.kick,yes:true})}
+  else if(d.vy){const v=ON.s&&ON.s.vote;if(v)lact('vote',{target:v.club,yes:d.vy==='1'})}
+  else if(b.id==='pl-kick')voteAsk();
+  else if(d.aumx){AUV.mx=+d.aumx;AUV.hold=0;drawPlay();const f=$('au-max');if(f)f.focus()}
+  else if(d.auh)auhOpen(d.auh);else if(d.ausee!=null){AUV.see=+d.ausee;if($('after').open&&AUH.id)auhShow();else drawPlay()}
   else if(d.fav)favSet(d.fav,AM.m.get(d.fav));else if(d.favopen)favOpen(d.favopen);
   else if(d.hl){const p=d.hl.split('|'),all=p.length>5?1:0,k=p.slice(0,4).join('|');HL.start(k,+p[4],all)}
   else if(d.ams){const p=d.ams.split('|');AM.sd=+p.pop();const o=AM.m.get(p.join('|')),el=b.closest('[data-am]');if(o&&el)amShow(el,o)}
@@ -2414,6 +2508,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.hv==='rec')HL.record();else if(d.hv==='stop'){HL.drop();HL.go(HL.i)}else if(d.hv==='send')HL.send();else if(d.hv==='save')HL.save()});
 document.addEventListener('cancel',e=>{if(e.target.id==='hlv'){e.preventDefault();HL.close()}},true);
 function drawPlay(){
+  drawVote();
   drawHome();if(ON.msg&&ON.msg!==ON.said)snack(ON.msg,ON.err);ON.said=ON.msg;
   const v=location.hash==='#play';if(!v){editorHome();if(useSq(null)){loadTeam(cur);render()}auClose();if(ON.key==='auc')ON.key='';return}
   paintNow();const box=$('play'),room=$('room'),me=meId(),l=LBY();
@@ -2428,12 +2523,12 @@ function drawPlay(){
   if(key==='off'){put(box,`<h2 class="pt">Play</h2><p class="lead">Online play is not available right now. Everything else still works on this device.</p><a class="pbtn big wide" href="#${cur}">Set up your team</a>`);return}
   if(key==='login'){put(box,`<h2 class="pt">Play</h2>${fix({id:cur,f:factsOf(cur,1)},open1)}<p class="lead">Two managers, one live match. You both pick your team, press Ready and watch the same match on your own phones.</p>${ON.pendJoin?`<p class="connbar">You are invited to lobby ${escA(ON.pendJoin)}. Log in and you will join it.</p>`:''}<a class="pbtn pri big wide" href="#account">Log in to play</a>`);return}
   if(key==='hub'){
-    if(!box.firstChild)box.innerHTML=`<h2 class="pt">Play</h2><div id="pl-fix"></div><div id="pl-invin"></div><button type="button" class="pbtn pri big wide" id="pl-create">Create a match</button><button type="button" class="pbtn big wide" id="pl-auc">Start a player auction</button><p class="sub au-hint">Everybody gets the same tokens and bids for the players of all clubs. Then your new squads play each other.</p>
-      <form class="or" id="pl-join"><h3>Got a code from a friend?</h3><div class="join"><input type="text" class="inp code-in" name="c" maxlength="8" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escA(ON.pendJoin)}"><button class="pbtn big">Join</button></div></form><div id="pl-msg"></div><div id="pl-fav"></div>
-      <details class="fold"><summary><b>How it works</b></summary><ol class="steps"><li>One of you creates a match and sends the code.</li><li>The others join with their own club.</li><li>Everybody sets up a team: formation, players, tactics, set pieces.</li><li>Press Ready. The match starts when everybody is ready or the clock runs out. Nobody waits for somebody who is away.</li><li>In a league or knockout the next match comes by itself.</li></ol></details>`;
+    if(!box.firstChild)box.innerHTML=`<h2 class="pt">Play</h2><div id="pl-fix"></div><div id="pl-invin"></div><button type="button" class="pbtn pri big wide" id="pl-create">Create a match</button><button type="button" class="pbtn big wide" id="pl-auc">Start a player auction</button><p class="sub au-hint">Everybody gets the same tokens and bids for the players of all clubs: first goalkeepers, then defenders, midfielders and forwards. Then your new squads play each other.</p>
+      <form class="or" id="pl-join"><h3>Got a code from a friend?</h3><div class="join"><input type="text" class="inp code-in" name="c" maxlength="8" placeholder="Code" aria-label="Lobby code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${escA(ON.pendJoin)}"><button class="pbtn big">Join</button></div></form><div id="pl-msg"></div><div id="pl-auh"></div><div id="pl-fav"></div>
+      <details class="fold"><summary><b>How it works</b></summary><ol class="steps"><li>One of you creates a match and sends the code.</li><li>The others join with their own club.</li><li>Everybody sets up a team: formation, players, tactics, set pieces.</li><li>Press Ready. The host starts the first match. Nobody has to wait for somebody who is away.</li><li>In a league or knockout the next match comes by itself, and everybody can start it sooner.</li><li>If a manager only holds the others up, more than half of them can vote that club out.</li></ol></details>`;
     put($('pl-fix'),fix({id:me,f:factsOf(me,1)},open1));
     put($('pl-invin'),(ON.inv||[]).length?`<div class="inv">${ON.inv.map(i=>`<div class="prow">${smb(i.by)}<span><b>${escA(i.by_name||i.by)}</b> wants to play you</span><button type="button" class="pbtn sm pri" data-joincode="${escA(i.code)}">Join</button></div>`).join('')}</div>`:'');
-    drawFav();$('pl-create').disabled=$('pl-auc').disabled=ON.busy;put($('pl-msg'),msgHTML());return}
+    drawAuh();drawFav();$('pl-create').disabled=$('pl-auc').disabled=ON.busy;put($('pl-msg'),msgHTML());return}
   const head=`<div class="lhead"><p class="lcode"><small>Lobby code</small><b>${escA(l.code)}</b></p><div class="prow"><button type="button" class="pbtn sm" id="pl-share">${ic('share')}Share</button><button type="button" class="pbtn sm" id="pl-copy">${ic('copy')}Copy code</button></div></div>`;
   const odev=ON.otherDev?`<p class="connbar odev" role="status">Your club is open on another device, so this one can only watch. <button type="button" class="pbtn sm" id="od-claim">Use this device</button></p>`:'';
   const conn=odev+(ON.fails?'<p class="connbar" role="status">Connection lost. Reconnecting. Your place in the lobby is kept.</p>':'');
@@ -2445,13 +2540,13 @@ function drawPlay(){
     put($('pl-conn'),conn);
     const sd=m=>({id:m.club,s:m.ai?'The computer':'Manager '+escA(m.manager||''),x:`<div class="fs-x">${m.ai?'':netHTML(m)}${rm(m)}</div>`,f:factsOf(m.club,m.club===me)});
     put($('pl-lob'),`${head}${duel?fix(sd(act2[0]),act2[1]?sd(act2[1]):open1):`<ul class="mems">${act2.map(m=>`<li>${badge(m.club)}<span class="who"><b>${escA(m.name)}</b><small>${m.ai?'The computer':'Manager '+escA(m.manager||'')}${m.club===l.host?', host':''}</small></span><span class="end">${m.club===me?'<span class="tag you">You</span>':''}${m.ai?'':netHTML(m)}${rm(m)}</span></li>`).join('')}${Array.from({length:Math.max(0,l.max-n)},()=>'<li class="free"><span class="badge"><svg class="kit" viewBox="0 0 48 44" aria-hidden="true"><use href="#kit-o"/></svg></span><span class="who"><small>Free place</small></span></li>').join('')}</ul>`}${wat.length?`<p class="sub">${wat.includes(me)?'The lobby is full, so you are watching. You get the next free place.':`${namesOf(wat)} ${wat.length>1?'are':'is'} watching.`}</p>`:''}`);
-    if(boss){const sig=`${JSON.stringify(l.auc)}|${l.max}|${l.format}|${n}|${ON.busy}|${l.host}|${l.host0}|${fl.at}|${fl.host_at}|${fl.host_to}`;const c=$('pl-ctl');if(c._sig!==sig&&!c.contains(document.activeElement)){c._sig=sig;c._h=null;c.innerHTML=`<button type="button" class="pbtn pri big wide" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>${l.auc?'Start the auction':'Start preparation'}</button>
+    if(boss){const sig=`${JSON.stringify(l.auc)}|${l.max}|${l.format}|${n}|${ON.busy}|${l.host}|${l.host0}|${fl.waits}|${fl.at}|${fl.host_at}|${fl.host_to}`;const c=$('pl-ctl');if(c._sig!==sig&&!c.contains(document.activeElement)){c._sig=sig;c._h=null;c.innerHTML=`<button type="button" class="pbtn pri big wide" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>${l.auc?'Start the auction':'Start preparation'}</button>
       ${fl.at?'<button type="button" class="pbtn big wide" id="pl-wait">Wait</button>':''}<p class="sub">${hostLine()} ${canPrep?(l.auc?'First the auction, then everybody sets up the new squad.':'Everybody gets up to three minutes to set up their team.'):'Waiting for a friend. Send them the code above.'}</p>
       <div class="hostc"><label>Players<select id="pl-am"><option value="0">Your own clubs</option><option value="1" ${l.auc?'selected':''}>Auction</option></select></label>${l.auc?`<label>Tokens each<select id="pl-at">${[50,100,200].map(k=>`<option ${k===l.auc.tok?'selected':''}>${k}</option>`).join('')}</select></label><label>Speed<select id="pl-as"><option value="0">Normal, squads of ${AUC.size(Math.max(2,n),false)||11}</option><option value="1" ${l.auc.fast?'selected':''}>Fast, 11 each</option></select></label>`:''}</div>${l.auc?'<p class="sub">Tokens are play money without real value. Nobody can end without a full team.</p>':''}
       <div class="hostc"><label>Format<select id="pl-fmt">${Object.entries(FMT).map(([k,t])=>`<option value="${k}" ${k===l.format?'selected':''}>${t}</option>`).join('')}</select></label><label>Clubs<select id="pl-max">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k===l.max?'selected':''} ${k<n||l.auc&&k>AUC.most()?'disabled':''}>Up to ${k}</option>`).join('')}</select></label></div>
       <p class="sub">${l.format==='single'?'One match between two clubs.':l.format==='knockout'?'Winners go through, a draw goes to penalties. With an odd number of clubs one goes straight through.':'Everybody plays everybody once. With an odd number of clubs one rests each round.'}</p>
-      ${host?'<button type="button" class="pbtn sm ghost" id="pl-close">Close lobby</button>':'<button type="button" class="pbtn sm ghost" id="pl-leave">Leave lobby</button>'}`;cdTick()}}
-    else{$('pl-ctl')._sig='';put($('pl-ctl'),`${fl.at?(fl.by===me?'<button type="button" class="pbtn big wide" id="pl-wait">Wait</button>':''):`<button type="button" class="pbtn pri big wide" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>${l.auc?'Start the auction':'Start preparation'}</button>`}
+      ${host?'<button type="button" class="pbtn sm ghost" id="pl-close">Close lobby</button>':'<button type="button" class="pbtn sm ghost" id="pl-leave">Leave lobby</button>'}${voteBtn()}`;cdTick()}}
+    else{$('pl-ctl')._sig='';put($('pl-ctl'),`${fl.waits?'':fl.at?(fl.by===me?'<button type="button" class="pbtn big wide" id="pl-wait">Wait</button>':''):`<button type="button" class="pbtn pri big wide" id="pl-prep" ${canPrep&&!ON.busy?'':'disabled'}>${l.auc?'Start the auction':'Start preparation'}</button>`}
       <p class="sub">${hostLine()}${canPrep?'':' Waiting for a friend to join.'}</p><p class="sub">${l.auc?`Player auction with ${l.auc.tok} tokens each, then a ${FMT[l.format].toLowerCase()}`:FMT[l.format]}, up to ${l.max} clubs.</p><button type="button" class="pbtn sm ghost" id="pl-leave">Leave lobby</button>`)}
     put($('pl-msg'),msgHTML(1));drawChat('pl');return}
   if(key==='auc'){drawAuction(box,conn);return}
@@ -2462,17 +2557,16 @@ function drawPlay(){
     const MF=m=>({a:{id:m.home,s:'Manager '+escA(mgrOf(m.home)),f:m.home_setup?factsIn(m.home,m.home_setup):null},b:{id:m.away,s:'Manager '+escA(mgrOf(m.away)),f:m.away_setup?factsIn(m.away,m.away_setup):null}});
     let top='',comp=compHTML();
     if(key==='bye'){
-      // the host still starts the round when their own club has the bye (the server only lets the host start)
       const req=roundFx().filter(x=>x.b&&x.st==='pending').flatMap(x=>[x.a,x.b]),rd=c=>{const m=mOf(c);return m&&m.status==='READY'},nR=req.filter(rd).length,wt=(mOf(me)||{}).watch,tg=c=>`<span class="tag ${rd(c)?'rdy':'nrdy'}">${rd(c)?'Ready':'Not ready'}</span>`;
-      top=`<h2 class="pt">${wt?'You are watching':'You rest this round'}</h2><p class="lead">The others are getting ready. Their match starts by itself, and you watch it here.${wt?' You play in the next one if there is a free place.':''}</p>${roundFx().filter(f=>f.b&&f.st==='pending').map(f=>fix({id:f.a,x:`<div class="fs-x">${tg(f.a)}</div>`,f:factsOf(f.a)},{id:f.b,x:`<div class="fs-x">${tg(f.b)}</div>`,f:factsOf(f.b)},goClock())).join('')}
+      top=`<h2 class="pt">${wt?'You are watching':'You rest this round'}</h2><p class="lead">The others are getting ready. You watch their match here.${wt?' You play in the next one if there is a free place.':''}</p>${roundFx().filter(f=>f.b&&f.st==='pending').map(f=>fix({id:f.a,x:`<div class="fs-x">${tg(f.a)}</div>`,f:factsOf(f.a)},{id:f.b,x:`<div class="fs-x">${tg(f.b)}</div>`,f:factsOf(f.b)},goClock())).join('')}
         ${goBtn('big wide')}<p class="sub">${goLine()} ${nR} of ${req.length} managers are ready.</p>`}
     else if(key==='live')top=`<h2 class="pt">${l.status==='STARTING'?'Kick-off in a few seconds':'Match on now'}</h2>${ON.s.matches.map(m=>{const q=MF(m),mine=m.home===me||m.away===me;return `${fix(q.a,q.b)}<button type="button" class="pbtn big wide ${mine||ON.s.matches.length===1?'pri':''}" data-watch="${escA(m.id)}">${mine?'Go to your match':'Watch'}</button>`}).join('')}`;
     else if(key==='done'){const ch=champion(),f1=l.fixtures[0],m1=ON.s.matches.find(m=>m.home===f1.a&&m.away===f1.b),q=m1&&l.format==='single'?MF(m1):null,w=f1&&f1.w;
       top=l.format==='single'?`<h2 class="pt">Full time</h2>${f1&&f1.b?fix(q?q.a:{id:f1.a},q?q.b:{id:f1.b},f1.st==='done'?scoreOf(f1):'<b>v</b>','sc'):''}<p class="lead">${f1.st!=='done'&&w?escA(clubName(w))+' win without playing.':w===me?'You won. Well played.':w?escA(clubName(w))+' win.':'A draw.'}</p>`
         :`<h2 class="pt">${l.format==='league'?'League winners':'Cup winners'}</h2>${ch?stage(ch,'Champions',1,clubName(ch).split(' ')[0],clubName(ch).split(' ').slice(1).join(' '),'Manager '+escA(mgrOf(ch))):''}`;
-      if(l.format==='single')comp='';top+=`<div class="prow two"><button type="button" class="pbtn pri big" id="pl-again">Play again</button><button type="button" class="pbtn big" id="pl-done">Done</button></div>`}
+      if(l.format==='single')comp=aucReport();top+=`<div class="prow two"><button type="button" class="pbtn pri big" id="pl-again">Play again</button><button type="button" class="pbtn big" id="pl-done">Done</button></div>`}
     else top=`<h2 class="pt">This lobby is closed</h2><button type="button" class="pbtn pri big wide" id="pl-done">Back to Play</button>`;
-    if(put($('pl-sum'),`${top}${comp?`<section class="comp"><p class="sub">${roundTxt(l)}, lobby ${escA(l.code)}</p>${comp}</section>`:''}${key==='done'||key==='closed'?'':'<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>'}`))dress($('pl-sum'));
+    if(put($('pl-sum'),`${top}${comp?`<section class="comp"><p class="sub">${roundTxt(l)}, lobby ${escA(l.code)}</p>${comp}</section>`:''}${key==='done'||key==='closed'?'':'<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button> '+voteBtn()}`))dress($('pl-sum'));
     if(key==='done'&&l.format==='single'&&l.fixtures[0]&&l.fixtures[0].st==='done')amInto($('pl-after'),l.fixtures[0]);
     put($('pl-msg'),msgHTML(1));drawChat('pl')}
 }
@@ -2485,12 +2579,12 @@ function drawRoom(conn){
   if(!rh.firstChild)rh.innerHTML=`<div id="r-top"></div><div id="r-vs"></div><div class="readybar stick" id="r-ready"></div><div class="rstat" id="r-stat"></div><div id="r-last"></div><div id="r-msg"></div>`;
   put($('r-top'),`${conn}<div class="rt1"><h2 class="pt">Get ready</h2><p>${roundTxt(l)}</p></div>`);
   put($('r-vs'),fix(sd(f.a),sd(f.b),goClock()));
-  put($('r-ready'),mm&&mm.status==='READY'?`${flow().can||flow().cut?`<div class="prow two">${goBtn('big')}`:'<div>'}<button type="button" class="pbtn big on" id="r-unready" aria-pressed="true">${ic('ok')}You are ready</button></div>`
-    :`<button type="button" class="pbtn pri big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">Ready</button>`);
+  {const g=goBtn('big');put($('r-ready'),`<div${g?' class="prow two"':''}>${g}${mm&&mm.status==='READY'?`<button type="button" class="pbtn big on" id="r-unready" aria-pressed="true">${ic('ok')}You are ready</button>`
+    :`<button type="button" class="pbtn ${/ pri /.test(g)?'':'pri '}big" id="r-go" ${ON.busy?'disabled':''} aria-pressed="false">Ready</button>`}</div>`)}
   put($('r-stat'),`<p class="cnt">${mm&&mm.status==='READY'?`${goLine()} Your team is locked in. Tap the ready button again to change it.`:`${ON.wasReady?'You changed your team, so press Ready again. ':''}Set up your team below, then press Ready. ${goLine()}`} ${req.length>2?`<b>${nReady} of ${req.length}</b> managers are ready.`:''}</p>`);
   {const d=l.fixtures.filter(x=>x.st==='done'&&x.b),x=d.filter(x=>x.a===me||x.b===me).pop()||d[d.length-1];put($('r-last'),x?`<button type="button" class="am-last" data-after="${x.r}|${x.a}|${x.b}">${smb(x.a)}<b>${x.ga} – ${x.gb}</b>${smb(x.b)}<span>Watch the last match’s big moments</span>${ic('play')}</button>`:'')}
   put($('r-msg'),msgHTML(1));
-  const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button>`;
+  const rs=$('rside');if(!rs.firstChild)rs.innerHTML=`<div class="panel opp" id="r-opp"></div><div class="panel" id="r-round"></div>${chatBox('r')}<div class="prow"><button type="button" class="pbtn ghost sm" id="pl-leave">Leave lobby</button><span id="r-kick"></span></div>`;put($('r-kick'),voteBtn());
   const ot=tOf(opp)&&aucTeam(opp);
   put($('r-opp'),ot?`<h2>${smb(opp)}${escA(ot.name)}</h2><p class="lock">${ic('lock')}Their formation, team and tactics stay secret until kick-off.</p><ol>${ot.players.map(p=>`<li><span class="p">${escA(p[2])}</span><span class="f">${escA(p[7]||p[0])}</span><span class="n${top90(p[1])}">${p[1]}</span></li>`).join('')}</ol>`:'');
   const others=roundFx().filter(x=>x!==f);
@@ -2503,7 +2597,7 @@ function drawRoom(conn){
   if(mm)ON.wasReady=mm.status==='READY'?true:ON.wasReady&&mm.prepared;
 }
 // ---- clicks and forms ----
-const leaveTxt=()=>{const l=LBY();return !l?'':['STARTING','IN_MATCH'].includes(l.status)?'The computer plays on with your club. You cannot come back to this lobby.':l.status==='OPEN'||l.format==='single'?'You can come back with the code while a place is free.':l.format==='knockout'?'Your opponent goes through, and you cannot come back.':'Your matches that are still to play are cancelled, and you cannot come back.'};
+const leaveTxt=()=>{const l=LBY();return !l?'':['STARTING','IN_MATCH'].includes(l.status)?'Your team plays on with your last orders. You cannot come back to this lobby.':l.status==='OPEN'||l.format==='single'?'You can come back with the code while a place is free.':l.format==='knockout'?'Your opponent goes through, and you cannot come back.':'Your matches that are still to play are cancelled, and you cannot come back.'};
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-watch]');if(!b)return;
   if(b.id==='dk-btn'){DOCK.open=true;DOCK.collapsed=false;try{localStorage.removeItem('hypo-chat-hidden')}catch(e){}drawDock();const i=document.querySelector('#chatdock input');if(i)i.focus();return}
   if(b.id==='dk-x'){DOCK.open=false;if(wideDock()){DOCK.collapsed=true;try{localStorage.setItem('hypo-chat-hidden','1')}catch(e){}}drawDock();return}
@@ -2513,12 +2607,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   if(id==='mp-leave'){ask('Leave this match?',leaveTxt(),'Leave match').then(y=>{if(y)lact('leave',{},()=>{ON.view=null;ON.roomKey='';location.hash='#play'})});return}
   if(id.startsWith('lgb-')){HIST.tab=id.slice(4);drawPlay();return}
   if(id.startsWith('lgv-')){HIST.view=id.slice(4);drawPlay();return}
-  if(id==='mp-reclaim'&&ON.live){lact('reclaim',{match:ON.live.mt.id});return}
   if(id==='pl-auc')lact('create',{},()=>lact('settings',{format:'league',max:AUC.most(),auc:{tok:100,fast:false}}));
-  else if(b.dataset.bid)lact('auction',{op:'bid',a:+b.dataset.bid});
-  else if(b.dataset.au)lact('auction',{op:b.dataset.au});
-  else if(b.dataset.auv!=null){AUV.xi=b.dataset.auv?1:0;drawPlay()}
-  else if(b.dataset.ausq){AUV.tab=+b.dataset.ausq;drawPlay();$('au-sq').scrollIntoView({block:'nearest'})}
+  else if(b.dataset.bid)auSend('bid',+b.dataset.i,+b.dataset.bid);
+  else if(b.dataset.au)b.dataset.i?auSend(b.dataset.au,+b.dataset.i):lact('auction',{op:b.dataset.au});
+  else if(b.dataset.ausq){AUV.tab=+b.dataset.ausq;drawPlay();$('au-osq').scrollIntoView({block:'nearest'})}
   else if(id==='pl-create'||id==='ac-create')lact('create',{},()=>{if(location.hash!=='#play')location.hash='#play'});
   else if(id==='pl-share'||id==='pl-copy'){const c=LBY().code,url=location.origin+location.pathname+'#join-'+c;
     if(id==='pl-share'&&navigator.share)navigator.share({title:'HYPO FC match',text:`Join my HYPO FC match: lobby code ${c}`,url}).catch(()=>{});
@@ -2528,10 +2620,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
   else if(id==='pl-close'){if(b.dataset.c)lact('close');else{b.dataset.c=1;b.textContent='Tap again to close';setTimeout(()=>{delete b.dataset.c;b.textContent='Close lobby'},3000)}}
   else if(id==='pl-leave')ask('Leave this lobby?',leaveTxt(),'Leave lobby').then(y=>{if(y)lact('leave',{},()=>{ON.view=null;ON.roomKey=''})});
   else if(id==='pl-again')lact('rematch',{lobby:LBY().id});
-  else if(id==='pl-done'){ON.view=null;ON.s=null;ON.msg='';drawPlay()}
-  else if(id==='r-go'){const er=readyErr();if(er){toast(er,1);return}clearTimeout(ON.prepT);ON.prepT=null;lact('ready',{data:JSON.parse(JSON.stringify(st)),...(SQ?{auc:1}:{})},()=>{ON.wasReady=false})}
+  else if(id==='pl-done'){AUH.at=0;ON.view=null;ON.s=null;ON.msg='';drawPlay()}
+  else if(id==='r-go')sayReady();
   else if(id==='r-unready')lact('unready',{},()=>{ON.wasReady=false});
-  else if(id==='r-start')lact('start',{round:LBY().round});
+  else if(id==='r-start'){const go=()=>lact('start',{round:LBY().round});if((flow().here||[]).includes(meId()))sayReady(go);else go()}
   else if(id==='pl-wait')lact('hold');
   else if(b.dataset.watch){ON.watchId=b.dataset.watch;if(location.hash!=='#match')location.hash='#match';else mpEnsure()}
   else if(id==='mp-back'){location.hash='#play'}
@@ -2539,7 +2631,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-wat
 document.addEventListener('change',e=>{const s=e.target;if(s.id==='pl-max')lact('settings',{max:+s.value});else if(s.id==='pl-fmt')lact('settings',{format:s.value});else if(['pl-am','pl-at','pl-as'].includes(s.id)){const a=LBY().auc||{tok:100,fast:0},on=$('pl-am').value==='1';lact('settings',{auc:on?{tok:s.id==='pl-at'?+s.value:a.tok,fast:s.id==='pl-as'?s.value==='1':!!a.fast}:null,...(on&&LBY().max>AUC.most()?{max:AUC.most()}:{})})}});
 document.addEventListener('submit',e=>{const f=e.target;
   if(f.classList.contains('chatf')){e.preventDefault();const t=f.elements.t.value.trim();if(!t)return;f.elements.t.value='';lapi('chat',{text:t}).then(j=>{if(j.ok)applyState(j);else toast(j.error,1);drawPlay()})}
-  else if(f.id==='au-m'){e.preventDefault();const a=Math.round(+$('au-max').value);$('au-max').blur();if(a)lact('auction',{op:'auto',a})}
+  else if(f.id==='au-m'){e.preventDefault();const a=Math.round(+$('au-max').value);$('au-max').blur();if(a)auSend('auto',+f.dataset.i,a)}
   else if(f.id==='pl-ai'){e.preventDefault();const c=f.elements.c.value;if(c)lact('addai',{target:c},()=>toast(clubName(c)+' joins, run by the computer. Start the preparation when you are ready.'))}
   else if(f.id==='pl-inv'){e.preventDefault();const c=f.elements.c.value;if(c)lact('invite',{target:c},()=>toast('Invitation sent to '+clubName(c)+'. They will see it when they open HYPO FC.'))}
   else if(f.id==='pl-join'||f.id==='ac-join'){e.preventDefault();const c=f.elements.c.value.trim().toUpperCase();if(!c)return;ON.pendJoin='';lact('join',{lobby_code:c},()=>{if(location.hash!=='#play')location.hash='#play'})}});
@@ -2611,7 +2703,7 @@ const mpClock=(L,ts)=>{const m=L.mp,w=serverNow()-m.start;let now;m.ht=false;
   L.now=now;L.t0=ts-now;return w};
 // events this device has fallen behind on (a cutscene, or the app was in the background) are applied without showing them
 const mpCatch=(L,ts)=>{const lim=L.now-(L.mp.ht?0:2500);let n=0;L.mpQuiet=true;
-  for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e))continue;n++;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
+  for(const e of L.evs){if(e.tm>=lim)break;if(L.done.has(e)||L.show&&L.show.has(e)&&L.now-e.tm<6000||cardWaits(L,e))continue;n++;if(!e.sp)sayAt(e.src||e);if(e.sp)setPiece(L,e,ts);else{L.done.add(e);if(e.g){L.reset=true;L.poss=1-e.side}}}
   L.mpQuiet=false;if(n){L.act=null;L.next=null;L.pause=0}};
 const KEYK=e=>e.g||e.k==='card'||e.k==='red'||e.k==='sub'||e.k==='tac'||(e.k==='inj'&&(e.severe||e.sub))||(e.k==='pen'&&!e.g);
 const shortClub=n=>n.replace(/ Hypothesis FC$| Hypo FC$/,'');
@@ -2626,7 +2718,8 @@ const lineHTML=(L,vis)=>{const X=[L.A,L.B],mk=[{},{}],out=[[],[]],add=(sd,n,k)=>
   const man=(q,sd)=>{if(q.p.name==='Empty')return '';const d=Math.min(1,((sd?PW-q.bx:q.bx)-4)/51),z=d**.8*41,top=sd?4.6+z:91-z;return `<li class="s${sd}${q.off?' off':''}" style="left:${(9+q.by/PH*82).toFixed(1)}%;top:${top.toFixed(1)}%"><b class="${q.p.role==='GK'?'gk':''}">${nos[sd][q.p.name]||''}</b><span>${escA(q.p.name)}</span><em>${marks(sd,q.p.name)}</em></li>`};
   const head=sd=>`<div class="lh s${sd}"><b>${escA(shortClub(X[sd].t.name))}</b><span>${escA(X[sd].form)}, ${escA(X[sd].tac)}</span></div>`,foot=sd=>{const on=new Set(L.T2[sd].map(q=>q.p.name)),b=(X[sd].bench||[]).filter(p=>!on.has(p.name)&&!out[sd].some(o=>o.startsWith(escA(p.name)+' '))).map(p=>escA(p.name));return `<div class="lf"><b>${escA(shortClub(X[sd].t.name))}</b><p>Bench: ${b.join(', ')||'nobody'}</p>${out[sd].length?`<p>Went off: ${out[sd].join(', ')}</p>`:''}</div>`};
   return `${head(1)}<div class="lup"><svg viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2h64v101H2zM2 52.5h64M34 43.400a9.100 9.100 0 1 0 0 18.200 9.100 9.100 0 0 0 0-18.200zM14 2v16h40V2M14 103V87h40v16M25 2v5.500h18V2M25 103v-5.500h18v5.500"/></svg><ol>${L.T2[1].map(q=>man(q,1)).join('')}${L.T2[0].map(q=>man(q,0)).join('')}</ol></div>${head(0)}<div class="lfs">${foot(0)}${foot(1)}</div>`};
-const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
+// a goal counts on the board as soon as the ball is in the net on this screen, a few seconds before its minute is full (L.hit)
+const mpBoard=L=>{const pz=L.mpPi>=0&&L.P[L.mpPi],vis=L.r.ev.filter((e,j)=>e.m*L.msMin<L.now||L.hit&&L.hit.has(e)||(e.m*L.msMin===L.now&&(!pz||pz.at!==L.now||!L.mpHas.has(j)||L.mpRev.has(j))));let ga=0,gb=0;for(const e of vis)if(e.g){if(e.side)gb++;else ga++}
   const s=ga+' – '+gb;if($('sc').textContent!==s)$('sc').textContent=s;L.mpGoals=[ga,gb];
   const w=serverNow()-L.mp.start,mn=L.now/L.msMin,c=w<0?'Walk-out in '+Math.ceil(-w/1000)+'s':L.mp.ht?'Half time':L.mpPi===0&&L.now===0?'Walk-out':mn<=90?Math.floor(mn)+"'":'90+'+Math.min(L.r.end-90,Math.ceil(mn-90))+"'";SND.time(L,mn);if($('clk').textContent!==c)$('clk').textContent=c;
   if(vis.length===L.mpShown)return;L.mpShown=vis.length;
@@ -2667,17 +2760,15 @@ function drawMpHead(){const o=ON.live,el=$('mph');if(!o||!el)return;const l=LBY(
   [mt.home,mt.away].forEach((id,i)=>{const t=TVG.tone(teamKit(tOf(id)).s);c.setProperty('--d'+i,t[0]);c.setProperty('--o'+i,t[1])});
   put(el,`${o.done?'':`<button type="button" class="ib" id="mp-back" aria-label="Back to the lobby"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}<div><b>${roundsTotal()>1?'Round '+mt.round:'Online match'}${o.side<0?', you are watching':''}</b><small>${l?`${FMT[l.format]}, lobby ${escA(l.code)}`:''}</small></div><button type="button" class="ib" id="m-snd" aria-pressed="${on}" aria-label="${on?'Turn sound off':'Turn sound on'}"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z${on?'M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11':'M16 9.500l5 5M21 9.500l-5 5'}"/></svg></button><button type="button" class="ib" id="m-set" aria-label="Match settings"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400zM9 14.800a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"/></svg></button>`);
   put($('mdone'),o.done?'<button type="button" class="pbtn pri" id="mp-back">Back to lobby</button>':'');
-  put($('mlv'),o.side>=0&&!o.done?'<button type="button" class="pbtn" id="mp-leave">Leave match</button>':'')}
+  put($('mlv'),o.side>=0&&!o.done?'<button type="button" class="pbtn" id="mp-leave">Leave match</button>'+voteBtn():'')}
 // your own club during the match: new team instructions and substitutions (they start a few seconds later, for everyone)
-// who is in charge of each club right now: its manager, or the AI (after 30 seconds away, or after leaving)
+// what a manager should know about the connection and about who plays the other club
 const ctrlHTML=o=>{const mt=o.mt,ct=mt.ctrl||[null,null];let h='';if(o.done)return '';
   const stale=Date.now()-(ON.polledAt||0)>10000;   // this device has not heard from the server for a while
   if(stale){h+=`<p class="aiw warn" role="status">Your connection to the match server is slow. Reconnecting…</p>`;clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(),1000)}
   [0,1].forEach(sd=>{const club=sd?mt.away:mt.home,m=mOf(club),nm=escA(clubName(club));
-    if(ct[sd]){if(sd===o.side&&ct[sd].by==='timeout')h+=`<div class="aiw mine" role="alert">You were away for 30 seconds, so the AI took over your club. <button class="pbtn sm pri" id="mp-reclaim">Take back control</button></div>`;
-      else h+=`<p class="aiw">The AI ${ct[sd].by==='ai'?`manages ${nm} in this match`:`is managing ${nm}${ct[sd].by==='left'?' (the manager left the match)':' until the manager is back'}`}.</p>`}
-    else if(!stale&&m&&m.active&&m.seen>6&&sd!==o.side){const left=Math.max(0,Math.ceil(30-m.seen-(Date.now()-(ON.polledAt||Date.now()))/1000));h+=`<p class="aiw warn" role="status">${nm} lost connection. The AI takes over in ${left}s unless the manager comes back.</p>`;
-      clearTimeout(ON.cdT);ON.cdT=setTimeout(()=>drawMpCtl(),1000)}});
+    if(ct[sd])h+=`<p class="aiw">The computer manages ${nm} in this match.</p>`;
+    else if(!stale&&sd!==o.side&&(!m||!m.active||m.seen>6))h+=`<p class="aiw warn" role="status">${nm} ${m&&m.active?'lost connection':'left the match'}. The team plays on with its last orders.</p>`});
   return h};
 // Orders during the match. Calls from the touchline: one tap changes how the whole team plays. The numbers on them are the
 // match engine's own rates: how many more or fewer chances each side makes from now on.
@@ -2744,6 +2835,8 @@ addEventListener('hashchange',route);route();
 }
 </script>
 <dialog class="ask" id="ask" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p></p><div class="prow"><button class="pbtn" value="no"></button><button class="pbtn pri" value="yes"></button></div></form></dialog>
+<dialog class="ask" id="votes" aria-labelledby="votes-t"><form method="dialog"><h2 id="votes-t">Vote a manager out</h2><p>More than half of the other managers who are here must agree within 45 seconds.</p><ul id="votes-l"></ul><div class="prow"><button class="pbtn" value="no">Close</button></div></form></dialog>
+<div class="vt" id="vote" role="status" hidden></div>
 <dialog class="after" id="after" aria-label="After the match"><div class="after-h"><button type="button" class="pbtn sm" id="after-x"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Close</button></div><div id="after-b"></div></dialog>
 <dialog class="hlv" id="hlv" aria-label="Watch again"><div class="hlv-b" id="hl-box"><canvas id="hl-c" aria-hidden="true"></canvas><button type="button" class="hlv-x" id="hl-x" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="hlv-t" id="hl-t" aria-live="polite"></div><div class="hlv-p" id="hl-p"></div><canvas id="hl-r" class="hlv-r" aria-hidden="true"></canvas></dialog>
 <footer class="legal" id="legal">
