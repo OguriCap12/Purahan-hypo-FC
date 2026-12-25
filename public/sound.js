@@ -81,7 +81,7 @@ export function director(S) {
     else if (k === 'pen') { at(.2, () => S.say('pen', { pr: 3 })); at(2.6, () => S.say([nm(c.name)], { pr: 2, wait: 1 })); at(3.4, () => S.say('penwait', { pr: 1, wait: 1 })) }
     else if (k === 'fk') at(.3, () => S.say(['fk', nm(c.name)], { pr: 2 })); else if (k === 'corner') at(.2, () => S.say('corner', { pr: 2 }));
     else if (k === 'brawl') { at(.3, () => S.say('brawl', { pr: 3 })); at(3.4, () => S.say('brawl2', { pr: 1, wait: 1 })) } else if (k === 'stretcher') at(.4, () => S.say(['=hurt.1'], { pr: 2 })); else if (k === 'knock') at(.4, () => S.say(['=hurt.0'], { pr: 2 }));
-    else if (k === 'sub') { at(.4, () => S.say(['sub', nm(c.sub || '')], { pr: 1 })); at(3.4, () => p(.5) && S.say('sub2', { pr: 1, wait: .6 })) }
+    else if (k === 'sub') { at(.4, () => S.say(['=sub.0', nm(c.sub || '')], { pr: 1 })); at(3.4, () => p(.5) && S.say('sub2', { pr: 1, wait: .6 })) }
     else if (k === 'whistle') { at(c.ft ? .9 : 1.5, () => S.say([c.ft ? 'full' : 'half', scoreClip() || ''], { pr: 3, gap: .18 })); if (!c.ft) at(4.0, () => S.say('half2', { pr: 1, wait: .8 })) }
     else if (k === 'ftcel') { at(.6, () => S.say(c.win == null ? 'draw' : ['winner'], { pr: 2, wait: 1.5 })); if (c.win != null) at(5.6, () => S.say('sad', { pr: 1, wait: 1 })) }
     else if (k === 'drama') { const late = c.kind === 'late'; at(.5, () => S.say(late ? 'joy' : 'angry', { pr: 2, wait: 1 })); if (!late) at(4.8, () => S.say('smug', { pr: 1, wait: .7 })) }

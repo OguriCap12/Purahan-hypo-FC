@@ -24,7 +24,7 @@ export class Runner {
     this.gifts(at, (o.feet || {})[a.name]); this.A = newPose(); this.C = newPose(); this.D = newPose(); this.O = newPose(); this.adopt(a);
   }
   // what he can do: his feet, his pace, his ball control
-  gifts(at, f) { f = f || [/^(LB|LWB|LM)$/.test(this.pos) ? 'Left' : 'Right', 3, 3]; this.dom = f[0] === 'Left' ? 0 : 1; this.weak = lerp(.62, .06, clamp((f[1] - 1) / 4)); this.skill = f[2]; this.top = this.top0 = lerp(7.3, 8.9, clamp((at[0] - 55) / 40)); this.dri = clamp((at[3] - 50) / 45); this.pas = clamp((at[2] - 50) / 45); this.def = clamp((at[4] - 40) / 52); }
+  gifts(at, f) { f = f || [/^(LB|LWB|LM)$/.test(this.pos) ? 'Left' : 'Right', 3, 3]; this.dom = f[0] === 'Left' ? 0 : 1; this.weak = lerp(.62, .06, clamp((f[1] - 1) / 4)); this.skill = f[2]; this.top = lerp(7.3, 8.9, clamp((at[0] - 55) / 40)); this.dri = clamp((at[3] - 50) / 45); this.pas = clamp((at[2] - 50) / 45); this.def = clamp((at[4] - 40) / 52); }
   adopt(a) { this.a = a; this.k = a.k; a.tr = { seg: [], at: () => this.pose(), rootAt: () => ({ x: this.x, z: this.z, yaw: this.yaw, v: this.v }) }; a.looks = [{ t0: -1, to: () => this.gz, w: .85, T: .16 }]; a.effort = .55; a.body.fresh = true; }
   set(x, z, yaw, v = 0) { this.x = this.tx = x; this.z = this.tz = z; if (yaw != null) this.yaw = yaw; this.v = v; this.vx = Math.sin(this.yaw) * v; this.vz = Math.cos(this.yaw) * v; this.ax = this.az = 0; this.go = v > 0; this.one = this.arr = this.syn = null; this.st = 'std'; this.fw = 1; this.fl = this.fs = v > 2.4 ? 3.2 : 0; this.slow = this.burst = 0; this.a.acts.length = 0; this.a.body.fresh = true; }
   get busy() { return !!(this.one && !this.one.out); }

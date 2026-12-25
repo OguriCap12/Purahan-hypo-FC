@@ -37,7 +37,7 @@ export function cleanSetup(E, club, d, sq) {
   const gi = E.F[d.f].slots.findIndex(x => x.p === 'GK');
   if (gi >= 0 && !isGK(d.xi[gi])) return { error: 'Put your goalkeeper in goal before pressing READY' };
   if (d.xi.some((pid, i) => i !== gi && isGK(pid))) return { error: 'A goalkeeper cannot start in an outfield position' };
-  const s = { e: 2, t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice(), ...(sq ? { sq } : {}) };   // e: the match engine's version these line-ups play with
+  const s = { e: 3, t: d.t, f: d.f, xi: d.xi.slice(), bench: bench.slice(), ...(sq ? { sq } : {}) };   // e: the match engine's version these line-ups play with
   if (d.tx && typeof d.tx === 'object') { s.tx = E.txFix(d.tx); if (d.txc) s.txc = 1; }
   for (const k of ['cap', 'pk', 'fk', 'ck']) if (d[k] != null) { if (!isP(d[k])) return { error: 'Choose a player from your squad' }; s[k] = d[k]; }
   if (d.pi && typeof d.pi === 'object') {
@@ -281,9 +281,10 @@ export async function auction(E, base, b) {
     const d = s.d; if (!d) return { ok: false, error: 'There is no auction in this lobby' };
     const was = JSON.stringify(d), k = d.cl.indexOf(base.club), view = async e => { const j = await rpc({ ...base, action: 'state' }); return e && j.ok ? { ...j, ok: false, error: e } : j; };
     if (d.ph === 'done') return view();
-    // the computer bids for its own clubs and for nobody else. A manager who left, or was not seen for 40 seconds, does not bid, and the others do not wait for him
+    // the computer bids for its own clubs and for nobody else. Nobody waits for a manager who left or was not seen for 40 seconds: who is only away gets
+    // the next players that come, who left or was voted out gets nobody any more (AUC.go)
     const who = d.cl.map(c => s.members.find(m => m.club === c)), at = f => who.flatMap((m, i) => f(m) ? [i] : []);
-    d.aw = at(m => m && m.ai); d.off = at(m => !m || !m.ai && (!m.active || m.seen > 40));
+    d.aw = at(m => m && m.ai); d.gone = at(m => !m || !m.ai && !m.active); d.off = at(m => !m || !m.ai && (!m.active || m.seen > 40));
     A.run(d, s.now);
     let error = '';
     if (b.op === 'pause' || b.op === 'resume') {
@@ -403,10 +404,10 @@ export async function aiUpkeep(E, base, s) {
 // The AI weighs its choices with the match engine's own rates, against the way the other manager plays right now:
 // behind it looks for chances of its own, in front late on for few against it. Returns {tx, xi} => how good that is.
 export function aiWeigh(E, mt, r, PA, PB, side, diff, minute) {
-  const V = PA.ev >= 2 && PB.ev >= 2 ? 2 : 1, P = [PA, PB], now = k => { const x = (mt.tl[k] || []).filter(c => c[0] <= minute).pop(); return E.txFix(x ? x[1] : P[k].tx); };
-  const o = 1 - side, m = Math.min(90, minute + 8), foe = E.teamM(E.stateAt(PA === P[o] ? PA : PB, r, o, minute).xi, m), theirs = now(o), late = minute > 58, wa = diff < 0 ? 1.25 : diff > 0 && late ? .6 : 1, wd = diff < 0 ? late ? .45 : .8 : diff > 0 && late ? 1.3 : 1;
+  const V = E.verOf(PA, PB), P = [PA, PB], now = k => { const x = (mt.tl[k] || []).filter(c => c[0] <= minute).pop(); return E.txFix(x ? x[1] : P[k].tx); };
+  const o = 1 - side, m = Math.min(90, minute + 8), foe = E.teamM(E.stateAt(PA === P[o] ? PA : PB, r, o, minute).xi, m, V), theirs = now(o), late = minute > 58, wa = diff < 0 ? 1.25 : diff > 0 && late ? .6 : 1, wd = diff < 0 ? late ? .45 : .8 : diff > 0 && late ? 1.3 : 1;
   const mine = now(side), S = E.stateAt(P[side], r, side, minute);
-  return { mine, S, worth: ({ tx = mine, xi = S.xi }) => { const M = E.teamM(xi, m), p = E.possOf(M, foe, tx, theirs); return wa * E.rateOf(M, foe, tx, theirs, m, p, V) - wd * E.rateOf(foe, M, theirs, tx, m, 1 - p, V); } };
+  return { mine, S, worth: ({ tx = mine, xi = S.xi }) => { const M = E.teamM(xi, m, V), p = E.possOf(M, foe, tx, theirs); return wa * E.rateOf(M, foe, tx, theirs, m, p, V) - wd * E.rateOf(foe, M, theirs, tx, m, 1 - p, V); } };
 }
 // what the AI does: answer the other side's plan with the score in mind, or, when its own plan still fits,
 // use its substitutions on the weakest player still on the pitch (only if the engine can really make that change)
@@ -425,7 +426,7 @@ export function aiDecide(E, mt, side, key, cur, minute) {
   cands.sort((a, b) => b[0] - a[0]);
   const count = rr => rr.ev.filter(x => x.k === 'sub' && x.side === side && x.m === minute).length, base0 = count(r);
   for (const [w, i, pid] of cands.slice(0, 8)) {
-    if (w < w0 + .0005) break;   // fresh legs must be worth more than what the tired man still gives
+    if (w < w0 + .0005) break;   // the substitute must be worth more than the man who goes off
     const subs = JSON.parse(JSON.stringify(mt.subs)); subs[side].push([minute, i, pid]);
     if (count(runMatch(E, mt, subs).r) === base0 + 1) return { kind: 'sub', entry: [i, pid] };
   }
