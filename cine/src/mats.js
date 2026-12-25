@@ -5,12 +5,15 @@ import { ZONE } from './paint.js';
 import { hash } from './math.js';
 import { SCALP_F, SCALP_N, SCALP_P } from './hair.js';
 const lamp = () => ({ v: { value: new THREE.Vector4() }, c: { value: new THREE.Color(0, 0, 0) }, w: new THREE.Vector3(), k: 0, r: 5 });
-export const G = { uT: { value: 0 }, wet: { value: 0 }, fx0: lamp(), fx1: lamp(), bg: { value: new THREE.Color(1, 1, 1) }, mark: { value: 0 } };
+export const G = { uT: { value: 0 }, wet: { value: 0 }, fx0: lamp(), fx1: lamp(), bg: { value: new THREE.Color(1, 1, 1) }, mark: { value: 0 }, cw: { value: new THREE.Matrix4() }, bd: { value: null } };
 // light thrown by effects: two coloured lamps, no cost while they are off
 export const FXU = { uF0: G.fx0.v, uF1: G.fx1.v, uFc0: G.fx0.c, uFc1: G.fx1.c };
+// light of the LED boards on whoever stands near them: legs more than heads, the side that faces them
+const BDP = `uniform mat4 uCW;uniform sampler2D uBd;uniform float uBT;vec3 bdOne(float d,float u,float nl){return d>0.&&d<8.?textureLod(uBd,vec2(u/30.+uBT*.012,.5),4.).rgb*exp(-d*.42)*max(0.,nl*.75+.25):vec3(0.);}
+vec3 bdLit(vec3 n,vec3 p,vec3 al){vec3 w=(uCW*vec4(-p,1.)).xyz;if(w.x>3.6&&w.x<101.4&&w.z>4.4&&w.z<64.1)return vec3(0.);n=mat3(uCW)*n;vec3 s=bdOne(w.z+3.6,w.x+3.5,-n.z)+bdOne(w.x+4.4,71.-w.z,-n.x)+bdOne(109.4-w.x,w.z+3.,n.x);if(abs(w.x-52.5)>16.)s+=bdOne(72.1-w.z,w.x<52.5?36.5-w.x:108.5-w.x,n.z);return s*(al*4.6+.05)*mix(.30,1.,exp(-max(0.,w.y-.6)*1.1));}`;
 export const FXP = `uniform vec4 uF0,uF1;uniform vec3 uFc0,uFc1;vec3 fxOne(vec4 F,vec3 C,vec3 n,vec3 p,vec3 al,float rk){vec3 d=F.xyz+p;float l=length(d),f=max(0.,1.-l/F.w);f*=f;float nl=dot(n,d/max(l,.001));float r=pow(1.-clamp(dot(n,normalize(p)),0.,1.),2.4);return C*f*(al*max(0.,nl*.72+.28)+rk*r*(.2+.8*clamp(nl+.45,0.,1.)));}
 vec3 fxLit(vec3 n,vec3 p,vec3 al,float rk){vec3 o=vec3(0.);if(uF0.w>0.)o+=fxOne(uF0,uFc0,n,p,al,rk);if(uF1.w>0.)o+=fxOne(uF1,uFc1,n,p,al,rk);return o;}`;
-export const fxLight = (s, rk = .30) => { Object.assign(s.uniforms, FXU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FXP).replace('#include <opaque_fragment>', `outgoingLight+=fxLit(normal,vViewPosition,diffuseColor.rgb,${rk.toFixed(2)});\n#include <opaque_fragment>`); };
+export const fxLight = (s, rk = .30) => { Object.assign(s.uniforms, FXU, { uCW: G.cw, uBd: G.bd, uBT: G.uT }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FXP + BDP).replace('#include <opaque_fragment>', `outgoingLight+=fxLit(normal,vViewPosition,diffuseColor.rgb,${rk.toFixed(2)})+bdLit(normal,vViewPosition,diffuseColor.rgb);\n#include <opaque_fragment>`); };
 // everything that is not a person or the ball: can be darkened for a big moment, and leaves a mark (alpha 0) so the picture finish can tell them apart
 export function backdrop(m, k = 1) { // k: how much of the darkening it takes
   if (m.userData.bg) return m; m.userData.bg = 1; const prev = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), keep = m.transparent || m.alphaToCoverage, mul = k === 1 ? 'uBg' : `mix(vec3(1.),uBg,${k.toFixed(2)})`;

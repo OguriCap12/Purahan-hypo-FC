@@ -47,7 +47,7 @@ export function create(ctx, base = 'audio/') {
   // ---- songs: the fans of a club shout its name, clap and drum. One at a time, from their side of the ground, and quiet again when it matters
   const SONG = new Map(); let song = null;
   S.sing = (k, o = {}) => {
-    if (song || !fx.ix || !k) return false; const me = song = { g: g(0, bus.crowd) }; if (!SONG.has(k)) { const p = k === 'drums' ? fx.get(ctx, 'drums') : grab(base + 'ch-' + k + '.mp3').then(b => decode(ctx, b)); SONG.set(k, p); p.catch(() => SONG.delete(k)) }
+    if (song || !fx.ix || !k) return false; S.song = k; const me = song = { g: g(0, bus.crowd) }; if (!SONG.has(k)) { const p = k === 'drums' ? fx.get(ctx, 'drums') : grab(base + 'ch-' + k + '.mp3').then(b => decode(ctx, b)); SONG.set(k, p); p.catch(() => SONG.delete(k)) }
     SONG.get(k).then(b => { if (song !== me) return; const s = me.s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.far ? 1900 : 5200; s.buffer = b; s.connect(f); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan || 0; f.connect(p); p.connect(me.g) } else f.connect(me.g); me.g.gain.setValueAtTime(0, now()); me.g.gain.linearRampToValueAtTime(o.gain || .4, now() + 1.2); s.onended = () => { if (song === me) song = null }; s.start() }).catch(() => { if (song === me) song = null }); return true;
   };
   S.singing = () => !!song; S.quiet = (t = .5) => { const m = song; if (!m) return; song = null; slide(m.g.gain, 0, t / 3); setTimeout(() => { try { m.s && m.s.stop() } catch (e) {} m.g.disconnect() }, t * 1000 + 300) };

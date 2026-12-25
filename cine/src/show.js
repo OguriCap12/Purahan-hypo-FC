@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Person, loadSet } from './people.js';
 import { Actor, GEST } from './actor.js';
+import { Spin } from './ball.js';
 import { clip, sample, newPose, strideAt } from './anim.js';
 import { G } from './mats.js';
 import { REAL } from './hair.js';
@@ -29,6 +30,7 @@ export class Ball {
   // let nature take over (bounces, roll, net) from the last point, with a new velocity if it was hit
   free(v, T = 6, t0 = this.end) { const h = 1 / 120, N = Math.round(T / h), P = new Float32Array((N + 1) * 3), p = this.p.slice(), u = (v || this.v).slice(); this.net = this.net || null; for (let i = 0; i <= N; i++) { P[i * 3] = p[0]; P[i * 3 + 1] = p[1]; P[i * 3 + 2] = p[2]; const s = Math.hypot(...u), d = Math.exp(-(.012 * s + (p[1] < .115 && Math.abs(u[1]) < .4 ? .55 : 0)) * h); u[0] *= d; u[2] *= d; u[1] = u[1] * d - 9.81 * h; for (let k = 0; k < 3; k++) p[k] += u[k] * h; if (p[1] < .11) { p[1] = .11; if (u[1] < -.5) { u[1] *= -.58; u[0] *= .86; u[2] *= .86; } else u[1] = 0; } const gx = p[0] > 52 ? p[0] - 105 : -p[0], sg = p[0] > 52 ? 1 : -1; // inside a goal the net catches it
       if (gx > .15 && gx < 3 && Math.abs(p[2] - 34) < 3.9 && p[1] < 2.6) { const sag = 1.95; if (gx > sag - .12 && !this.net) this.net = { t: t0 + i * h - .02, p: p.slice(), v: Math.hypot(...u), side: sg > 0 ? 1 : 0 }; if (gx > sag) { const out = u[0] * sg > 0; u[0] *= Math.exp(-(out ? 15 : 26) * h); u[2] *= Math.exp(-7 * h); u[1] *= Math.exp(-5 * h); u[0] -= sg * (gx - sag) * (out ? 420 : 120) * h; } if (Math.abs(p[2] - 34) > 3.55) { u[2] *= -.12; p[2] = 34 + Math.sign(p[2] - 34) * 3.55; } if (p[1] > 2.33) { p[1] = 2.33; u[1] *= -.1; } } } this.ph.push({ t0, T, P, N }); return this; }
+  held(t) { let i = this.ph.length - 1; while (i > 0 && this.ph[i].t0 > t) i--; return !!(this.ph[i] && this.ph[i].f); }
   at(t) { let i = this.ph.length - 1; while (i > 0 && this.ph[i].t0 > t) i--; const q = this.ph[i]; if (!q) return null; if (q.f) return q.f(t); const x = clamp((t - q.t0) / q.T) * q.N, a = Math.min(q.N - 1, Math.floor(x)), f = x - a, P = q.P; return [lerp(P[a * 3], P[a * 3 + 3], f), lerp(P[a * 3 + 1], P[a * 3 + 4], f), lerp(P[a * 3 + 2], P[a * 3 + 5], f)]; }
 }
 // foot-to-ball alignment: where to anchor a recorded kick so the boot meets the ball at the right moment
@@ -39,7 +41,7 @@ export function velOf(name, t, A, k, mirror) { const a = rootOf(name, t, A, k, m
 export const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 export class Show {
   constructor(eng, S) {
-    this.e = eng; this.S = S; this.st = eng.stage; this.cfg = eng.cfg; this.T = S.dur / 1000; this.r = rng(S.seed == null ? hash(S.type + S.name) : S.seed); this.A = []; this.shots = []; this.cues = []; this.ov = []; this.tags = []; this.ball = new Ball(); this.showBall = true; this.props = []; this.cheer = [[0, .25]]; this.fx = []; this.vfx = []; this.ready = false; this.fade = 0; this.key = new Set();
+    this.e = eng; this.S = S; this.st = eng.stage; this.cfg = eng.cfg; this.T = S.dur / 1000; this.r = rng(S.seed == null ? hash(S.type + S.name) : S.seed); this.A = []; this.shots = []; this.cues = []; this.ov = []; this.tags = []; this.ball = new Ball(); this.spin = new Spin(); this.showBall = true; this.props = []; this.cheer = [[0, .25]]; this.fx = []; this.vfx = []; this.ready = false; this.fade = 0; this.key = new Set();
   }
   rnd(a = 1, b) { return b == null ? this.r() * a : a + this.r() * (b - a); }
   pick(a) { return a[Math.floor(this.r() * a.length) % a.length]; }
@@ -83,11 +85,17 @@ export class Show {
   eff(t0, t1, f) { this.vfx.push({ t0, t1, f }); return this; }
   // ---- props
   prop(o, f) { o.visible = false; this.st.sc.add(o); this.props.push({ o, f }); return o; }
+  // how the supporters of both sides feel at a story moment: [home, away], -1 crushed .. 1 beside themselves
+  moodAt(s) {
+    const S = this.S, m = (a, b) => S.side ? [b, a] : [a, b]; switch (S.type) {
+      case 'shot': case 'fk': case 'pen': case 'corner': if (S.res === 'goal') return s > this.goalAt ? m(1, -1) : m(.3, 0); { const k = this.hitAt == null ? 0 : ss(this.hitAt, this.hitAt + .5, s); return m(lerp(.3, -.85, k), .45 * k); }
+      case 'celebrate': case 'trophy': return m(1, -1); case 'ftcel': return S.win == null ? [0, 0] : S.win ? [-1, 1] : [1, -1]; case 'card': return S.red ? m(-.7, .6) : [0, 0]; case 'drama': return S.kind === 'late' ? m(1, -1) : m(-1, .7); case 'ceremony': return [.35, .35]; } return [0, 0];
+  }
   // ---- one frame
   frame(r, ui) {
     const E = this.e, st = this.st, { q, s, u, e } = this.story(clamp(r, 0, this.T - 1e-4)); if (this._q !== q) { this._q = q; this.lagT = null; if (this.onCut) this.onCut(q); if (this.lastS != null && Math.abs(s - this.lastS) > .2) for (const a of this.A) a.body.fresh = true; } this.lastS = s; G.uT.value = s + (this.S.seed || 0) % 50; this.real = r;
     if (!q.hide) this.clearView(q); for (const a of this.A) { const v = (!a.vis || a.vis(s, q)) && !q.hide.has(a); a.per.group.visible = v; if (v) a.update(s); } for (const f of this.fx) f(s, r, q);
-    for (const p of this.props) { const v = p.f(p.o, s, r, q); p.o.visible = v !== false; } const b = this.showBall ? this.ball.at(s) : null, bm = st.ball; bm.visible = !!b; if (b) { const L = this.lb; if (L && Math.abs(s - this.lbs) < .2) { const dx = b[0] - L[0], dz = b[2] - L[2], dy = b[1] - L[1], d = Math.hypot(dx, dz); if (d > 1e-5) { const ax = new THREE.Vector3(dz / d, 0, -dx / d); bm.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, Math.min(1.2, Math.hypot(d, dy) / .11 * (b[1] < .16 ? 1 : .45)))); } } this.lb = b.slice(); this.lbs = s; bm.position.set(b[0], b[1] + .012, b[2]); }
+    for (const p of this.props) { const v = p.f(p.o, s, r, q); p.o.visible = v !== false; } const b = this.showBall ? this.ball.at(s) : null, bm = st.ball; bm.visible = !!b; if (b) { this.spin.step(bm.quaternion, b, s, b[1] > .3 && this.ball.held(s)); bm.position.set(b[0], b[1] + .012, b[2]); }
     { const n = this.ball.net; if (n && !this.netSim) { const X0 = n.side ? 105 : 0, d = n.side ? 1 : -1; this.netSim = st.nets[n.side].hit(t => { const b = this.ball.at(t); return b && [(b[0] - X0) * d, b[1], b[2] - 34]; }, n.t); } for (const i of [0, 1]) st.nets[i].pose(n && n.side === i ? this.netSim : null, s); }
     { const F = st.floor; F.begin(); for (const a of this.A) if (a.per.group.visible) { F.body(a.body.P, a.per.scale); st.wear.body(a.body.P, a, s); } if (b) F.ball(b[0], b[1], b[2]); }
     const c = q.cam(u, s), rm = E.calm ? 0 : 1, hh = (c.hand == null ? 1 : c.hand) * .011 * rm * Math.max(.35, (c.fov || 35) / 40), sk = c.shake ? (typeof c.shake === 'function' ? c.shake(s) : c.shake) * rm : 0, h = i => fbm(r * 1.35 + i * 17.3, i + 3) * hh * 2.1 + fbm(r * 11 + i * 7.1, i + 9) * sk; const cam = st.cam; cam.fov = clamp(c.fov, 8, 80); cam.position.set(c.p[0] + h(0), Math.max(.16, c.p[1] + h(1)), c.p[2] + h(2)); const d = Math.hypot(c.t[0] - c.p[0], c.t[1] - c.p[1], c.t[2] - c.p[2]); cam.up.set(0, 1, 0); cam.lookAt(c.t[0] + h(3) * d * .35, c.t[1] + h(4) * d * .35, c.t[2] + h(5) * d * .35); if (c.roll) cam.rotateZ(c.roll);
@@ -100,7 +108,7 @@ export class Show {
     // detail where the camera can see it
     const V = new THREE.Vector3(), tn = Math.tan(cam.fov * Math.PI / 360); let nn = 0; const cand = this.A.filter(a => a.per.group.visible && a.per.near && a.per.far).map(a => { const P = a.body.P; V.set(P[0], P[1], P[2]).applyMatrix4(cam.matrixWorldInverse); const dz = -V.z; return [a, dz < .3 || Math.abs(V.x) - .7 > dz * tn * cam.aspect ? 99 : dz * tn]; }).sort((x, y) => x[1] - y[1]); for (const [a, k] of cand) { a.per.lod(k < 3.2 && nn < (st.near || st.Q.near)); if (k < 3.2) nn++; }
     { const X = st.fx; X.begin(s, cam); X.rt = r; for (const v of this.vfx) if (s >= v.t0 && s <= v.t1) v.f(X, s - v.t0, s, q, e); if (push > .01) X.max('blur', push * .5, { cx: .5, cy: .5 }); X.end(); }
-    let ch = .2; const K = this.cheer; for (let i = 0; i < K.length; i++) if (K[i][0] <= s) { const a = K[i], b2 = K[i + 1]; ch = b2 ? lerp(a[1], b2[1], clamp((s - a[0]) / (b2[0] - a[0]))) : a[1]; } st.u.cheer.value = ch; E.level(ch); st.u.flash.value = this.flash ? this.flash(s, r) : 0;
+    let ch = .2; const K = this.cheer; for (let i = 0; i < K.length; i++) if (K[i][0] <= s) { const a = K[i], b2 = K[i + 1]; ch = b2 ? lerp(a[1], b2[1], clamp((s - a[0]) / (b2[0] - a[0]))) : a[1]; } st.u.cheer.value = ch; { const M = this.moodAt(s), g = this.S.res === 'goal' ? this.goalAt : null; st.u.mood.value.set(M[0], M[1]); st.u.goal.value.set((g || 0) + (this.S.seed || 0) % 50, this.S.side ? 0 : 105, 34, g != null && s > g ? 1 : 0); st.u.ola.value = -1; } E.level(ch); st.u.flash.value = this.flash ? this.flash(s, r) : 0;
     st.render({ focus: fo || 8, blur: fo ? (c.blur == null ? .8 : c.blur) * (E.dof === false ? 0 : 1) : 0, bokeh: c.bokeh, fade: this.fadeAt ? this.fadeAt(r) : 0, warm: c.warm, vig: c.vig });
     for (const k of this.cues) if (!k.done && s >= k.s && (!k.r || r >= k.r) && !q.replay) { k.done = 1; if (s - k.s < .5) E.play(k.k, k.k === 'rise' ? { left: Math.max(0, k.to != null && k.to <= q.s1 ? this.when(this.shots.indexOf(q), k.to) - r : q.r1 - r) } : undefined); }
     if (ui) { ui.begin(this.S); const T = []; if (q.tags) for (const a of q.tags === true ? this.A.filter(a => this.key.has(a.name)) : q.tags) { const P = a.body.P; if (!a.per.group.visible) continue; V.set(P[15], P[16] + .34, P[17]).project(cam); if (V.z < 1 && Math.abs(V.x) < 1) T.push({ x: (V.x + 1) / 2, y: (1 - V.y) / 2, s: a.name, bg: a.per.sp.kit.s }); } if (T.length) ui.tags(T); if (q.slow) ui.slow(q.replay); for (const o of this.ov) if (r >= o.r0 && r <= o.r1) o.f(ui, r, s); ui.end(this.S); }

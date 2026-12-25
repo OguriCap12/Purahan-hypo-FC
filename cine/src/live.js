@@ -7,7 +7,7 @@ import { clip, sample, newPose, blend, gait, strideAt, nearPh } from './anim.js'
 import { G } from './mats.js';
 import * as V from './vfx.js';
 import { SETS } from './sets.js';
-import { Path, send, flight, RB } from './ball.js';
+import { Path, send, flight, RB, Spin } from './ball.js';
 import * as F from './feet.js';
 import { Mind } from './mind.js';
 import { clamp, lerp, wrapA, ss, s5, noise, hash, qaxis, qmul } from './math.js';
@@ -232,7 +232,7 @@ export class Live {
   holder() { const r = this.car || this.rc || this.kk && this.kk.r; return r && r.i != null && r.sd === this.poss ? r.i : this.nearest(this.poss); }
   fx(t0, t1, f) { this.fxs.push({ t0, t1, f }); }
   cue(k, L) { if (this.e.play) this.e.play('live:' + k, { L }); }
-  cue2(k, i) { if (this.e.play) this.e.play(k, i); }
+  cue2(k, i) { if (k === 'ooh' || k === 'clang') this.pain = { sd: this.flt && this.flt.from ? this.flt.from.sd : this.poss, t: this.t }; if (this.e.play) this.e.play(k, i); }
   snap() { const c = this.cut2; this.cut2 = null; this.cx = this.mx = c ? c[0] : this.aimX(); this.cz = this.mz = c ? c[1] : this.aimZ(); this.cvx = this.cvz = 0; this.lb = null; }
   // nobody runs through anybody. Opponents side by side lean on each other, and a bump takes speed from both
   apart(dt) {
@@ -271,21 +271,29 @@ export class Live {
     const real = clamp(gap, 0, .05), n = real > .021 ? 2 : 1; this.real = real; for (let i = 0; i < n; i++) this.step(real / n, now);
     G.uT.value = this.t % 600; const cam = st.cam, t = this.t, tn = Math.tan(cam.fov * Math.PI / 360) * 1.04, V3 = this.v3 || (this.v3 = new THREE.Vector3()), on = new Set(this.live); this.shown = 0;
     for (const a of this.sh.A) { const r = this.find(a); if (!r || !on.has(r)) { a.per.group.visible = false; continue; } V3.set(r.x, .9, r.z).applyMatrix4(cam.matrixWorldInverse); const dz = -V3.z, vis = dz > .5 && Math.abs(V3.x) < dz * tn * cam.aspect + 2.4 && Math.abs(V3.y) < dz * tn + 2.6; a.per.group.visible = vis; if (!vis) { a.body.fresh = true; continue; } this.shown++; this.eyes(r, t); for (let i = a.acts.length - 1; i >= 0; i--) if (t > a.acts[i].t1 + a.acts[i].fo) a.acts.splice(i, 1); a.per.lod(false); a.update(t); }
-    const b = st.ball, p = this.bp; b.visible = true; if (this.lb) { const dx = p[0] - this.lb[0], dz = p[2] - this.lb[2], d = hyp(dx, dz); if (d > 1e-5 && d < 3) { const air = p[1] > .2, q = this.spq || (this.spq = new THREE.Quaternion()), x = this.spa || (this.spa = new THREE.Vector3()), L = this.flt, k = L && L.L > 26 ? -.55 : .35, c = air && L && L.A.curl ? clamp(L.A.curl * 2.5, -.8, .8) : 0; x.set(dz / d, 0, -dx / d); if (air) { x.multiplyScalar(k); x.y = c; x.normalize(); } b.quaternion.premultiply(q.setFromAxisAngle(x, Math.min(.55, d / RB * (air ? .35 : 1)))); } } this.lb = p.slice(); const bs = lerp(1, 1.4, ss(9, 17, this.W)); b.scale.setScalar(bs); b.position.set(p[0], p[1] + .012 + .11 * (bs - 1), p[2]);
+    const b = st.ball, p = this.bp; b.visible = true; (this.spin = this.spin || new Spin()).step(b.quaternion, p, this.t, this.hands || this.gripped); const bs = lerp(1, 1.4, ss(9, 17, this.W)); b.scale.setScalar(bs); b.position.set(p[0], p[1] + .012 + .11 * (bs - 1), p[2]);
     { const F2 = st.floor; F2.begin(); for (const a of this.sh.A) if (a.per.group.visible) { F2.body(a.body.P, a.per.scale); st.wear.body(a.body.P, a, t); } F2.ball(p[0], p[1], p[2]); }
     for (const i of [0, 1]) st.nets[i].pose(null, t); st.focus.set(this.tg[0], 0, this.tg[2]); st.aim(this.tg[0], this.tg[2] + 1, clamp(this.W * .85, 9, 30)); st.u.C.value.set(-99, 0, -99); const bl = st.bl && st.bl.visible; if (st.bl) st.bl.visible = false;
-    { const dg = ss(34, 10, Math.min(p[0], PW - p[0])) * .36 + .20; this.ch += (dg - this.ch) * (1 - Math.exp(-real / .7)); st.u.cheer.value = this.ch * .8; E.level(this.ch); st.u.flash.value = 0; }
+    { const dg = ss(34, 10, Math.min(p[0], PW - p[0])) * .36 + .20; this.ch += (dg - this.ch) * (1 - Math.exp(-real / .7)); st.u.cheer.value = this.ch * .8; E.level(this.ch); st.u.flash.value = 0; this.moods(L, now, real, dg); }
     const X = st.fx; X.begin(t, cam); X.rt = now % 600; for (let i = this.fxs.length - 1; i >= 0; i--) { const f = this.fxs[i]; if (t > f.t1) this.fxs.splice(i, 1); else if (t >= f.t0) f.f(X, t - f.t0, t); } X.end(); st.render({ focus: 8, blur: 0, vig: .16, ao: 0, sharp: .75, grade: [.03, .12, .20] }); if (st.bl) st.bl.visible = bl; if (ui) this.captions(ui);
   }
   step(h, now) {
     this.t += h; this.live = this.on(0).concat(this.on(1), this.off); if (this.set) { let done = true; try { done = this.set.step(h, now); } catch (e) { console.warn('live moment', e); for (const r of this.all()) r.sp = 0; } if (done) { this.set = null; this.hook = null; } } else this.mind.step(h);
     if (this.think <= 0) { this.think = .12; this.mind.shape(); } this.think -= h; for (const r of this.live) r.move(h, this.bp, this.t); this.apart(h); this.ball(h); this.camera(Math.max(h, this.real ? h * .92 : h));
   }
+  // the supporters follow the match: the side that attacks rises, a miss or a save hurts, after a goal one half sings and the other half suffers.
+  // Once in a while, when nothing is at stake any more, a wave runs round the ground
+  moods(L, now, dt, dg) {
+    const u = this.e.stage.u, g = L.mp && L.mpGoals || [L.ga, L.gb], M = this.md || (this.md = [0, 0]), J = this.joy, q = this.pain, T = [0, 0], t = this.t, w = this.gl; this.gl = [g[0], g[1]]; if (w && (g[0] > w[0] || g[1] > w[1])) this.joy = { sd: g[0] > w[0] ? 0 : 1, t };
+    T[this.poss ? 1 : 0] += .35 * Math.max(0, dg - .24) / .32; if (J && t - J.t < 16) { const k = 1 - (t - J.t) / 16; T[J.sd] += .8 * k; T[1 - J.sd] -= .9 * k; } if (q && t - q.t < 3) { T[q.sd] = -.75 * (1 - (t - q.t) / 3); T[1 - q.sd] += .3; }
+    for (const i of [0, 1]) { M[i] += (clamp(T[i], -1, 1) - M[i]) * (1 - Math.exp(-dt / .35)); } u.mood.value.set(M[0], M[1]); u.goal.value.w = 0;
+    const m = (L.now || 0) / (L.msMin || 1000), easy = Math.abs(g[0] - g[1]) >= 3 && m > 55 || m > 66 && m < 74 && (L.r && L.r.seed || 0) % 3 === 0; if (easy && !(this.ola > t - 70) && dg < .3 && !this.set) this.ola = t; const o = this.ola == null ? 9 : (t - this.ola) / 26; u.ola.value = o < 1 ? (o + .1) % 1 : -1;
+  }
   // where everybody looks: the ball - but the man on it lifts his head between two touches, and others look round for space and opponents before it comes
   eyes(r, t) { const n = this.nx, mine = r === this.car && n && n.r === r, up = mine ? n.k === 'tap' && n.t - t > .24 : r === this.rc ? n && n.t - t > .55 && noise(t * 1.9, r.seed) > .05 : r.v > 2 && noise(t * .8, r.seed) > .30 || noise(t * .45, r.seed + 9) > .55, s = noise(t * .9, r.seed + 3) * 1.2; r.gz = up && !this.set ? [r.x + r.vx * 1.4 + Math.sin(r.yaw + s) * 6, 1.2, r.z + r.vz * 1.4 + Math.cos(r.yaw + s) * 6] : [this.bp[0], this.bp[1] + .1, this.bp[2]]; }
   find(a) { for (const s of this.R) for (const r of s) if (r && r.a === a) return r; for (const r of this.off) if (r.a === a) return r; return null; }
   captions(ui) { const cam = this.e.stage.cam, V3 = this.v3, T = [], r = this.car || this.rc; if (r && r.a.per.group.visible) { const P = r.a.body.P; V3.set(P[15], P[16] + .36, P[17]).project(cam); if (V3.z < 1 && Math.abs(V3.x) < 1.05 && Math.abs(V3.y) < 1.05) T.push({ x: (V3.x + 1) / 2, y: (1 - V3.y) / 2, s: r.a.name, bg: r.a.per.sp.kit.s, k: 1 }); } ui.live({ tags: T, radar: this.radar(), lock: 0, w: this.W }); }
   radar() { return { p: [0, 1].map(sd => this.on(sd).map(r => [r.x, r.z, r === this.car ? 1 : 0, r.role === 'GK' ? 1 : 0])), b: [this.bp[0], this.bp[2]], v: [this.tg[0], this.tg[2], this.W] }; }
-  hide() { for (const a of this.sh ? this.sh.A : []) a.per.group.visible = false; this.lb = null; this.seen = -9; this.e.stage.ball.scale.setScalar(1); }
+  hide() { for (const a of this.sh ? this.sh.A : []) a.per.group.visible = false; if (this.spin) this.spin.cut(); this.seen = -9; this.e.stage.ball.scale.setScalar(1); }
   close() { this.dead = true; this.hide(); this.ready = false; }
 }
